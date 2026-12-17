@@ -1,0 +1,36 @@
+{
+  "role": "inventory",
+  "mode": "local-llm",
+  "artifact_id": "r0019",
+  "output": {
+    "region": "华东",
+    "rows": {
+      "A": {
+        "available": 300,
+        "warehouse": "EC",
+        "fact_id": "r0009"
+      },
+      "B": {
+        "available": 210,
+        "warehouse": "EC",
+        "fact_id": "r0011"
+      },
+      "C": {
+        "available": 110,
+        "warehouse": "EC",
+        "fact_id": "r0013"
+      },
+      "D": {
+        "available": 250,
+        "warehouse": "EC",
+        "fact_id": "r0015"
+      },
+      "E": {
+        "available": null,
+        "warehouse": null,
+        "fact_id": "r0017"
+      }
+    }
+  },
+  "trace": "evidence/real-model/independent/traces/47eb5145fb3a/trace.jsonl"
+}

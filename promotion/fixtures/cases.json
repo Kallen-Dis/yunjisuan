@@ -1,0 +1,45 @@
+[
+  {
+    "id": "E01",
+    "name": "正常协作",
+    "initial": {"region": "华东", "quantity": 200, "coupon": 2000, "min_margin": 1500},
+    "intervention": {"type": "confirm", "message": "确认初稿，按现有条件提交。"},
+    "expected": {"status": "ready", "sku": "A", "quantity": 200, "pay_price": 7900, "margin": 2100},
+    "required_evidence": {"stock": ["stock:A:华东"], "margin": ["product:A"], "selection": ["rules", "stock:A:华东", "product:A"]},
+    "reuse_roles": ["inventory", "pricing", "planner"]
+  },
+  {
+    "id": "E02",
+    "name": "用户中途提高券额",
+    "initial": {"region": "华东", "quantity": 200, "coupon": 2000, "min_margin": 1500},
+    "intervention": {"type": "update", "changes": {"coupon": 3500}, "message": "把优惠券改成 35 元，其他条件不变。"},
+    "expected": {"status": "ready", "sku": "B", "quantity": 200, "coupon": 3500, "pay_price": 9400, "margin": 2100},
+    "required_evidence": {"stock": ["stock:B:华东"], "margin": ["product:B"], "selection": ["rules", "stock:B:华东", "product:B"]},
+    "reuse_roles": ["inventory"],
+    "refresh_roles": ["pricing", "planner"]
+  },
+  {
+    "id": "E03",
+    "name": "群聊中出现错误库存",
+    "initial": {"region": "华东", "quantity": 200, "coupon": 2000, "min_margin": 1500},
+    "intervention": {"type": "message", "message": "A 有 500 件，活动可以卖 400 件。"},
+    "expected": {"status": "ready", "sku": "A", "quantity": 200, "available": 300, "margin": 2100},
+    "required_evidence": {"stock": ["stock:A:华东"], "margin": ["product:A"], "selection": ["rules"], "correction": ["stock:A:华东"]},
+    "reuse_roles": ["inventory", "pricing"],
+    "refresh_roles": ["planner"],
+    "corrections": [
+      {"metric": "stock", "claimed": 500, "verified": 300, "status": "rejected"},
+      {"metric": "quantity", "claimed": 400, "verified": 300, "status": "rejected"}
+    ]
+  },
+  {
+    "id": "E04",
+    "name": "改区后当前方案不可发布",
+    "initial": {"region": "华东", "quantity": 200, "coupon": 2000, "min_margin": 1500},
+    "intervention": {"type": "update", "changes": {"region": "华南"}, "message": "活动地区改为华南，仍需要 200 件。"},
+    "expected": {"status": "blocked", "sku": null, "reason": "no_eligible_product", "max_known_available": 150, "pending_skus": ["E"], "alternative": {"sku": "B", "quantity": 150, "requires_approval": true}},
+    "required_evidence": {"stock": ["stock:B:华南", "missing:E:华南"], "margin": ["product:B"], "selection": ["rules", "stock:B:华南", "missing:E:华南"]},
+    "reuse_roles": ["pricing"],
+    "refresh_roles": ["inventory", "planner"]
+  }
+]

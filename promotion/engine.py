@@ -1,0 +1,242 @@
+from dataclasses import asdict
+import re
+from time import perf_counter
+
+from .agents import Agents, ROLES, ROLE_FIELDS
+from .data import require_integer
+from .trace import Trace
+
+
+STRATEGIES = ("dynamic", "round-robin")
+CLAIM_ROLES = {"stock": "inventory", "quantity": "inventory", "margin": "pricing"}
+
+
+class Session:
+    def __init__(self, catalog, constraints, model, strategy="dynamic", max_turns=9):
+        if strategy not in STRATEGIES:
+            raise ValueError("未知调度策略。")
+        require_integer("调度预算", max_turns, len(ROLES))
+        self.catalog = catalog
+        self.constraints = constraints.validate(catalog.regions)
+        self.model = model
+        self.strategy = strategy
+        self.max_turns = max_turns
+        self.trace = Trace()
+        self.agents = Agents(catalog, self.trace, model)
+        self.artifacts = {}
+        self.draft_artifacts = {}
+        self.queue = []
+        self.corrections = {}
+        self.cursor = 0
+        self.turn = 0
+        self.version = 1
+        self.phase = "initial"
+        self.last_event = self.trace.add("event", {"type": "initial", "source": "user",
+                                                   "version": self.version, "constraints": asdict(constraints)})
+        self.fields = self.record_fields(asdict(constraints), self.last_event)
+        self.final_id = None
+        self.started_at = perf_counter()
+        self.trace.add("session", {"run_id": self.trace.run_id, "strategy": strategy, "model_mode": model.mode,
+                                  "model_name": model.name or None, "model_device": getattr(model, "device", None),
+                                  "dataset": catalog.dataset,
+                                  "max_turns": max_turns}, [self.last_event])
+
+    def record_fields(self, changes, event_id):
+        return {
+            field: self.trace.add("constraint", {"field": field, "value": value, "version": self.version}, [event_id])
+            for field, value in changes.items()
+        }
+
+    def invalidate(self, roles, event_id):
+        for role in ROLES:
+            if role in roles and role in self.artifacts:
+                stale = self.artifacts.pop(role)
+                self.trace.add("invalidation", {"role": role, "stale_id": stale.id}, [event_id, stale.id])
+
+    def current_ids(self):
+        return {role: artifact.id for role, artifact in self.artifacts.items()}
+
+    def start(self):
+        if self.draft_artifacts:
+            raise ValueError("当前会话已有初稿。")
+        self.advance()
+        self.draft_artifacts = self.current_ids()
+        self.trace.add("checkpoint", {"name": "draft_ready", "artifact_ids": self.draft_artifacts},
+                       self.draft_artifacts.values())
+        self.phase = "after_intervention"
+
+    def apply_event(self, event):
+        if self.final_id is not None:
+            raise ValueError("会话已结束。")
+        kind = event["type"]
+        if kind == "update":
+            updated = self.constraints.update(event["changes"], self.catalog.regions)
+            changes = {field: value for field, value in event["changes"].items()
+                       if value != getattr(self.constraints, field)}
+            if changes:
+                self.version += 1
+            self.last_event = self.trace.add("event", {"type": kind, "source": "user", "version": self.version,
+                                                       "changes": changes, "text": event.get("message", "")})
+            self.constraints = updated
+            self.fields.update(self.record_fields(changes, self.last_event))
+            self.invalidate({role for role in ROLES if ROLE_FIELDS[role] & changes.keys()}, self.last_event)
+            self.corrections = {
+                key: role for key, role in self.corrections.items()
+                if not ROLE_FIELDS[role] & changes.keys()
+            }
+        elif kind in {"message", "claim", "confirm"}:
+            claims = self.extract_claims(event)
+            self.last_event = self.trace.add("event", {"type": kind, "source": "group_chat",
+                                                       "version": self.version, "text": event.get("message", ""),
+                                                       "claims": claims})
+            self.queue.extend({**claim, "event": self.last_event} for claim in claims)
+            if claims:
+                self.invalidate({"planner"}, self.last_event)
+            elif kind == "message":
+                self.trace.add("resolution", {"status": "pending", "reason": "no_supported_claim"},
+                               [self.last_event])
+        else:
+            raise ValueError(f"未知会话事件：{kind}")
+        self.advance()
+
+    def extract_claims(self, event):
+        if event["type"] == "claim":
+            claims = event["claims"]
+            for claim in claims:
+                if claim["metric"] not in CLAIM_ROLES:
+                    raise ValueError("支持 stock、quantity 和 margin 主张。")
+                self.catalog.validate_skus([claim["sku"]])
+                if claim["metric"] == "margin":
+                    if type(claim["claimed"]) is not int:
+                        raise ValueError("利润主张须按整数分记录。")
+                else:
+                    require_integer("主张件数", claim["claimed"])
+            return claims
+        if event["type"] != "message":
+            return []
+        message = event["message"]
+        skus_pattern = "|".join(re.escape(sku) for sku in self.catalog.priority)
+        stock_pattern = rf"(?<!\w)({skus_pattern})\s*(?:可售|有|库存(?:为|是|有)?)\s*(\d+)\s*件"
+        mentions = re.findall(stock_pattern, message, flags=re.IGNORECASE | re.ASCII)
+        claims = [{"sku": sku.upper(), "metric": "stock", "claimed": int(value)} for sku, value in mentions]
+        quantity_match = re.search(r"(?:卖|销售|限量(?:为|提到)?)\s*(\d+)\s*件", message)
+        if quantity_match and len({claim["sku"] for claim in claims}) == 1:
+            claims.append({"sku": claims[0]["sku"], "metric": "quantity", "claimed": int(quantity_match[1])})
+        return claims
+
+    def find_actions(self):
+        actions = {}
+        for role in ROLES[:2]:
+            if any(CLAIM_ROLES[claim["metric"]] == role for claim in self.queue):
+                actions[role] = "verify"
+        for role in ROLES[:2]:
+            if role not in self.artifacts:
+                actions.setdefault(role, "produce")
+        if not actions and "planner" not in self.artifacts:
+            actions["planner"] = "produce"
+        return actions
+
+    def advance(self):
+        while self.turn < self.max_turns:
+            actions = self.find_actions()
+            if not actions:
+                break
+            if self.strategy == "dynamic":
+                role = next(iter(actions))
+                reason = "unverified_claim" if actions[role] == "verify" else "missing_or_stale_artifact"
+            else:
+                role = ROLES[self.cursor % len(ROLES)]
+                self.cursor += 1
+                reason = "fixed_rotation"
+            self.dispatch(role, actions, reason)
+
+    def dispatch(self, role, actions, reason):
+        self.turn += 1
+        action = actions.get(role, "no_work")
+        current = self.current_ids()
+        dispatch = self.trace.add("dispatch", {
+            "turn": self.turn, "phase": self.phase, "strategy": self.strategy, "role": role,
+            "reason": reason, "action": action, "ready_actions": dict(actions), "valid_artifacts": current,
+        }, [self.last_event, *current.values()])
+        if action == "verify":
+            claims = [claim for claim in self.queue if CLAIM_ROLES[claim["metric"]] == role]
+            artifact, results = self.agents.verify(role, claims, self.constraints, self.fields, dispatch)
+            self.corrections.update(dict.fromkeys(results, role))
+            self.queue = [claim for claim in self.queue if CLAIM_ROLES[claim["metric"]] != role]
+        elif action == "produce":
+            if role == "planner":
+                artifact = self.agents.planner(self.constraints, self.fields, self.artifacts["inventory"],
+                                               self.artifacts["pricing"], self.corrections.keys(), dispatch)
+            else:
+                agent = getattr(self.agents, role)
+                artifact = agent(self.constraints, self.fields, self.catalog.priority, dispatch)
+            self.artifacts[role] = artifact
+        else:
+            self.trace.add("dispatch_result", {"role": role, "status": "no_work"}, [dispatch])
+            return
+        self.trace.add("dispatch_result", {"role": role, "status": "completed", "artifact_id": artifact.id},
+                       [dispatch, artifact.id])
+
+    def finish(self):
+        if self.final_id is not None:
+            return self.trace.index[self.final_id]["data"]
+        plan = self.artifacts.get("planner")
+        reason = "constraints_evaluated"
+        if self.find_actions() or plan is None:
+            output = {"status": "blocked", "sku": None, "reason": "turn_budget_exhausted", "judgments": {}}
+            reason = "turn_budget_exhausted"
+        else:
+            output = plan.output
+            if output["status"] == "ready":
+                self.validate_plan(output)
+            else:
+                reason = output["reason"]
+        result = {
+            **output, "artifact_ids": self.current_ids(), "draft_artifact_ids": self.draft_artifacts,
+            "constraint_version": self.version, "finish_reason": reason,
+        }
+        self.final_id = self.trace.add("final", result, [self.last_event, *self.current_ids().values()])
+        return result
+
+    def validate_plan(self, plan):
+        constraints = self.constraints
+        stock = self.artifacts["inventory"].output
+        prices = self.artifacts["pricing"].output
+        sku = plan["sku"]
+        activity_matches = (
+            plan["constraints"] == asdict(constraints)
+            and stock["region"] == constraints.region
+            and prices["coupon"] == constraints.coupon
+            and prices["min_margin"] == constraints.min_margin
+            and plan["quantity"] == constraints.quantity
+            and plan["coupon"] == constraints.coupon
+        )
+        correct_stock = stock["rows"][sku]["available"] == plan["available"] and plan["available"] >= plan["quantity"]
+        row = prices["rows"][sku]
+        correct_price = row["pay_price"] == plan["pay_price"] > 0 and row["margin"] == plan["margin"] >= constraints.min_margin
+        if not (activity_matches and correct_stock and correct_price):
+            raise ValueError("方案没有通过当前版本的库存、价格或约束校验。")
+
+    def metrics(self):
+        calls = [row["data"] for row in self.trace.records if row["kind"] == "model_call"]
+        dispatches = [row["data"] for row in self.trace.records if row["kind"] == "dispatch"]
+        after = [row for row in dispatches if row["phase"] == "after_intervention"]
+        effective = [(index, row) for index, row in enumerate(after, start=1) if row["action"] != "no_work"]
+        first_index, first_action = effective[0] if effective else (None, {})
+        has_usage = bool(calls) and all(
+            isinstance(row[key], int) for row in calls for key in ("input_tokens", "output_tokens")
+        )
+        return {
+            "turns": len(dispatches),
+            "turns_after_intervention": len(after),
+            "role_actions": sum(row["action"] != "no_work" for row in dispatches),
+            "noop_turns": sum(row["action"] == "no_work" for row in dispatches),
+            "first_action_after_intervention": first_action.get("role"),
+            "turns_to_first_action": first_index,
+            "model_calls": len(calls), "failed_model_calls": sum(row["status"] == "failed" for row in calls),
+            "successful_model_calls": sum(row["status"] == "ok" for row in calls),
+            "input_tokens": sum(row["input_tokens"] for row in calls) if has_usage else None,
+            "output_tokens": sum(row["output_tokens"] for row in calls) if has_usage else None,
+            "total_tokens": sum(row["input_tokens"] + row["output_tokens"] for row in calls) if has_usage else None,
+            "elapsed_ms": round((perf_counter() - self.started_at) * 1000, 2),
+        }

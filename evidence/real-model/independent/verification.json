@@ -1,0 +1,89 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "device": "cpu",
+  "roles": [
+    {
+      "role": "inventory",
+      "verified_result": true,
+      "model_checks": [
+        {
+          "role": "库存与履约",
+          "model": "qwen2.5-0.5b-instruct",
+          "status": "ok",
+          "input_tokens": 203,
+          "output_tokens": 108
+        }
+      ],
+      "annotation": {
+        "speaker": "inventory",
+        "text": "库存与履约助手确认了以下产品的可售数量：A 300 件，B 210 件，C 110 件，D 250 件，E 库存待核实。",
+        "evidence_ids": [
+          "r0009",
+          "r0011",
+          "r0013",
+          "r0015",
+          "r0017"
+        ],
+        "origin": "llm"
+      },
+      "trace": "evidence/real-model/independent/traces/47eb5145fb3a/trace.jsonl"
+    },
+    {
+      "role": "pricing",
+      "verified_result": true,
+      "model_checks": [
+        {
+          "role": "定价与利润",
+          "model": "qwen2.5-0.5b-instruct",
+          "status": "ok",
+          "input_tokens": 251,
+          "output_tokens": 118
+        }
+      ],
+      "annotation": {
+        "speaker": "pricing",
+        "text": "优惠券打折后，最低单件利润为15元，A单件利润为6元，不达标；B单件利润为21元，达标；C单件利润为22元，达标；D单件利润为0元，不达标；E单件利润为36元，达标",
+        "evidence_ids": [
+          "r0009",
+          "r0011",
+          "r0013",
+          "r0015",
+          "r0017"
+        ],
+        "origin": "llm"
+      },
+      "trace": "evidence/real-model/independent/traces/33749965a2d0/trace.jsonl"
+    },
+    {
+      "role": "planner",
+      "verified_result": true,
+      "model_checks": [
+        {
+          "role": "活动策划",
+          "model": "qwen2.5-0.5b-instruct",
+          "status": "ok",
+          "input_tokens": 202,
+          "output_tokens": 82
+        }
+      ],
+      "annotation": {
+        "speaker": "planner",
+        "text": "核验结论",
+        "evidence_ids": [
+          "r0018",
+          "r0029",
+          "rules",
+          "r0003",
+          "r0004",
+          "r0005",
+          "r0006",
+          "r0011",
+          "r0022",
+          "r0030"
+        ],
+        "origin": "llm"
+      },
+      "trace": "evidence/real-model/independent/traces/3572b7857666/trace.jsonl"
+    }
+  ]
+}

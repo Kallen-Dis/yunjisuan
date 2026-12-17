@@ -1,0 +1,90 @@
+from dataclasses import dataclass
+import json
+import os
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+
+@dataclass(frozen=True)
+class Model:
+    url: str = ""
+    name: str = ""
+    key: str = ""
+
+    @classmethod
+    def from_env(cls, offline=False, local_model=None):
+        if offline:
+            if local_model:
+                raise ValueError("--offline 与 --local-model 不能同时使用。")
+            return cls()
+        if local_model:
+            from .local_model import LocalModel
+            return LocalModel(local_model)
+        url = os.getenv("PROMO_MODEL_URL", "").strip()
+        name = os.getenv("PROMO_MODEL_NAME", "").strip()
+        if bool(url) != bool(name):
+            raise ValueError("请同时配置 PROMO_MODEL_URL 和 PROMO_MODEL_NAME，或使用 --offline。")
+        endpoint = urlsplit(url)
+        if url and (endpoint.scheme not in {"http", "https"} or not endpoint.hostname):
+            raise ValueError("PROMO_MODEL_URL 须为完整的 HTTP 或 HTTPS 请求地址。")
+        return cls(url, name, os.getenv("PROMO_MODEL_API_KEY", ""))
+
+    @property
+    def mode(self):
+        return "llm" if self.url else "offline"
+
+    def describe(self, trace, role, facts, fallback, refs):
+        if self.mode == "offline":
+            return {"text": fallback, "evidence_ids": [], "origin": "offline"}
+        payload = {
+            "model": self.name,
+            "temperature": 0,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        f"你是电商促销群聊中的{role}助手。用中文简短复述 verified_summary 的核验结论。"
+                        "准确保留其中的单位与待核实状态，不添加或更改金额、件数、商品和通过结论。"
+                        "只输出 JSON，用一句话说明，并引用给定的证据编号。"
+                        f'格式示例 {{ "summary": "核验结论", "evidence_ids": ["{refs[0]}"] }}。'
+                    ),
+                },
+                {"role": "user", "content": json.dumps(facts, ensure_ascii=False)},
+            ],
+        }
+        usage = {}
+        try:
+            result = self.request(payload)
+            if not isinstance(result, dict):
+                raise ValueError("响应必须是 JSON 对象")
+            usage = result.get("usage") or {}
+            if not isinstance(usage, dict):
+                usage = {}
+            content = result["choices"][0]["message"]["content"].strip()
+            if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
+                content = content.partition("\n")[2][:-3].strip()
+            reply = json.loads(content)
+            summary, citations = reply["summary"], reply["evidence_ids"]
+            if (not isinstance(summary, str) or not summary.strip() or len(summary) > 300
+                or not isinstance(citations, list) or not citations
+                or any(not isinstance(ref, str) or ref not in refs for ref in citations)):
+                raise ValueError("模型结论结构或证据引用无效")
+        except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
+            trace.add("model_call", {"role": role, "model": self.name, "status": "failed",
+                                     "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
+                                     "output_tokens": usage.get("completion_tokens")}, refs)
+            return {"text": fallback + "（本回合模型请求或校验失败，使用规则说明。）",
+                    "evidence_ids": [], "origin": "fallback"}
+        trace.add("model_call", {"role": role, "model": self.name, "status": "ok",
+                                 "input_tokens": usage.get("prompt_tokens"),
+                                 "output_tokens": usage.get("completion_tokens")}, refs)
+        return {"text": summary.strip(), "evidence_ids": list(dict.fromkeys(citations)), "origin": "llm"}
+
+    def request(self, payload):
+        headers = {"Content-Type": "application/json"}
+        if self.key:
+            headers["Authorization"] = f"Bearer {self.key}"
+        request = Request(self.url, json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers)
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)

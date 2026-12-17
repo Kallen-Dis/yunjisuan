@@ -1,0 +1,77 @@
+{
+  "role": "pricing",
+  "mode": "local-llm",
+  "artifact_id": "r0019",
+  "output": {
+    "coupon": 3500,
+    "min_margin": 1500,
+    "rows": {
+      "A": {
+        "pay_price": 6400,
+        "margin": 600,
+        "max_coupon": 2600,
+        "eligible": false,
+        "formula": [
+          9900,
+          3500,
+          5000,
+          800
+        ],
+        "fact_id": "r0009"
+      },
+      "B": {
+        "pay_price": 9400,
+        "margin": 2100,
+        "max_coupon": 4100,
+        "eligible": true,
+        "formula": [
+          12900,
+          3500,
+          6500,
+          800
+        ],
+        "fact_id": "r0011"
+      },
+      "C": {
+        "pay_price": 8400,
+        "margin": 2200,
+        "max_coupon": 4200,
+        "eligible": true,
+        "formula": [
+          11900,
+          3500,
+          5400,
+          800
+        ],
+        "fact_id": "r0013"
+      },
+      "D": {
+        "pay_price": 5000,
+        "margin": 0,
+        "max_coupon": 2000,
+        "eligible": false,
+        "formula": [
+          8500,
+          3500,
+          4200,
+          800
+        ],
+        "fact_id": "r0015"
+      },
+      "E": {
+        "pay_price": 11400,
+        "margin": 3600,
+        "max_coupon": 5600,
+        "eligible": true,
+        "formula": [
+          14900,
+          3500,
+          7000,
+          800
+        ],
+        "fact_id": "r0017"
+      }
+    }
+  },
+  "trace": "evidence/real-model/independent/traces/33749965a2d0/trace.jsonl"
+}
