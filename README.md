@@ -3,20 +3,34 @@
 三个智能体共同决定一次单品促销能否发布、选择哪个 SKU、券额和限量。角色可独立运行，群聊可选择动态调度或固定轮询。模拟数据和实验问题都存放在本项目内。
 
 - [两人后续工作分工](docs/work-plan.md)
+- [三个智能体现场抽测](docs/agent-spot-checks.md)
+- [十分钟答辩演示脚本](docs/defense-demo.md)
 - [首轮真实模型实验与复现记录](evidence/real-model/README.md)
 
-## 运行
+## 从仓库克隆到启动
 
-需要 Python 3.10 或更高版本。项目只用标准库。在本目录运行以下命令。
+需要 Git 和 Python 3.10 或更高版本。在 Windows PowerShell 中进入准备存放项目的目录，然后执行以下命令。离线运行只需要 Python 标准库。
 
 ```powershell
-python -m promotion chat --offline --case E02
-python -m promotion chat --offline --case E03 --strategy round-robin
-python -m promotion compare --offline
+git clone https://github.com/Kallen-Dis/yunjisuan.git
+Set-Location yunjisuan
+python --version
 python -m unittest discover -s tests -v
+python -m promotion chat --offline --case E02
 ```
 
-群聊输出含每回合的调度和角色发言。结束时给出结论 ID 与日志路径。实验默认跑 4 个案例 × 2 种策略，也可用 `--case E02 --case E03` 缩小范围，用 `--repeat 3` 做三次配对运行。
+启动成功时，E02 先选 A，再因优惠券从 20 元提高到 35 元改选 B。最终输出应包含 `status=ready`、`sku=B`、`quantity=200` 和 `margin=2100`，即单件利润 21 元。终端会展示调度与角色发言，并给出结论 ID 和 `runs/chat/` 下的日志路径。
+
+如果 Git 提示本地代理连接失败，而且当前网络可直连 GitHub，可用 `git -c http.proxy= clone https://github.com/Kallen-Dis/yunjisuan.git` 重试。此设置只适用于同一条命令。
+
+可从同一目录运行其他案例与对照。
+
+```powershell
+python -m promotion chat --offline --case E03 --strategy round-robin
+python -m promotion compare --offline
+```
+
+实验默认跑 4 个案例 × 2 种策略，也可用 `--case E02 --case E03` 缩小范围，用 `--repeat 3` 做三次配对运行。输出目录为 `runs/experiments/`，每次运行生成独立目录。解析器找不到 `promotion` 时，检查终端当前目录是否为包含 `promotion/` 的仓库根目录。
 
 ## 三个独立入口
 
@@ -24,10 +38,8 @@ python -m unittest discover -s tests -v
 python -m promotion agent inventory --offline --sku A --region 华南
 python -m promotion agent pricing --offline --sku A --coupon 35 --min-margin 15
 
-# 为单独运行策划助手准备两份业务产物；保存路径须尚未存在
-python -m promotion agent inventory --offline --region 华东 --save inventory-demo.json
-python -m promotion agent pricing --offline --coupon 35 --min-margin 15 --save pricing-demo.json
-python -m promotion agent planner --offline --region 华东 --quantity 200 --coupon 35 --min-margin 15 --inventory inventory-demo.json --pricing pricing-demo.json
+# 独立策划读取仓库归档的两份业务产物
+python -m promotion agent planner --offline --region 华东 --quantity 200 --coupon 35 --min-margin 15 --inventory evidence/real-model/independent/inventory.json --pricing evidence/real-model/independent/pricing.json
 ```
 
 独立抽测可核对 A 华南可售 120 件、A 在 35 元券下单件利润 6 元且最高可发 26 元券，以及 35 元券活动应选 B。省略 `--sku` 时查全部商品。策划助手读取两份已保存的输入产物，分别引用其中的行。CLI 金额参数用元，数据、日志和 JSON 结果统一用整数分。
@@ -72,7 +84,14 @@ python -m promotion trace "实际运行目录/trace.jsonl" "stock:A:华东"
 
 ### 本地模型
 
-本次实测使用公开权重 [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)，权重修订为 `7ae557604adf67be50417f59c2c2f167def9a775`。本机实测环境使用 PyTorch 2.12.1 CPU 版与 Transformers 4.57.4。模型目录中需有 Safetensors 权重、配置和分词器。
+首轮实测使用公开权重 [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)，权重修订为 `7ae557604adf67be50417f59c2c2f167def9a775`。本机实测环境为 Python 3.13.2、PyTorch 2.12.1 CPU 版与 Transformers 4.57.4。首次在新环境安装依赖并下载模型需要联网，模型权重约 1 GB。
+
+```powershell
+python -m pip install torch 'transformers==4.57.4' 'huggingface_hub==0.36.0'
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct', revision='7ae557604adf67be50417f59c2c2f167def9a775', local_dir='runs/model-cache/qwen2.5-0.5b-instruct', allow_patterns=['*.json', '*.safetensors', 'merges.txt', 'LICENSE'])"
+```
+
+把下载目录赋给 `$promoModelDir`。已有权重时可直接填入对应的绝对路径。该目录包含配置、分词器和 Safetensors 权重。
 
 ```powershell
 $promoModelDir = 'runs/model-cache/qwen2.5-0.5b-instruct'
@@ -80,7 +99,7 @@ python -m promotion chat --local-model $promoModelDir --case E02
 python -m promotion compare --local-model $promoModelDir
 ```
 
-在其他机器复现时，可用 `huggingface_hub.snapshot_download` 按权重修订取回模型文件。程序只从 `--local-model` 指定的目录加载权重。本地推理使用贪心解码，单次生成最多 128 Token；输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。后一项要求所有有效角色动作都有成功的模型调用及完整 Token 数据。
+E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码，单次生成最多 128 Token。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。后一项要求所有有效角色动作都有成功的模型调用及完整 Token 数据。
 
 ### 兼容端点
 

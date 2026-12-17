@@ -1,0 +1,56 @@
+# 三个智能体的现场抽测
+
+在仓库根目录选用下面对应的命令。老师任选一个角色并在表中范围内更换输入。运行前说明通过条件，运行后核对 JSON 的 `output`，用 `trace` 字段提供的路径回查证据。CLI 的金额参数用元，JSON 中的金额用分。答辩现场默认用 `--offline` 快速返回业务产物。
+
+## 1. 库存与履约智能体
+
+**任务**是根据商品和地区查询库存快照，计算可售量，并提供相关仓库与证据。现场支持将 `--sku` 换成 A 至 E，将 `--region` 换成华东或华南。
+
+```powershell
+python -m promotion agent inventory --offline --sku A --region 华南
+```
+
+| 现场输入 | 通过条件 |
+| --- | --- |
+| A，华南 | `output.region=华南`，`rows.A.available=120`，`warehouse=SC`。可售量为 150 − 20 − 10，证据为 `stock:A:华南`。 |
+| B，华南 | `rows.B.available=150`，`warehouse=SC`。可售量为 180 − 20 − 10，证据为 `stock:B:华南`。 |
+| E，华南 | `rows.E.available=null`，仓库为空，判断状态为 `pending`，引用 `missing:E:华南`。 |
+
+## 2. 定价与利润智能体
+
+**任务**是按售价、券额、成本和单件费用计算实付价及单件利润，并判断是否达标。现场可将 `--sku` 换成 A 至 E，更换 `--coupon` 或 `--min-margin`。金额支持非负数和至多两位小数。本表固定利润底线 15 元。
+
+```powershell
+python -m promotion agent pricing --offline --sku D --coupon 21 --min-margin 15
+```
+
+| 现场输入 | 通过条件 |
+| --- | --- |
+| D，21 元券 | `pay_price=6400`，`margin=1400`，`eligible=false`，`max_coupon=2000`。用 `product:D`、券额和利润下限复算。 |
+| D，20 元券 | `pay_price=6500`，`margin=1500`，`eligible=true`。利润恰好等于底线。 |
+| A，35 元券 | `pay_price=6400`，`margin=600`，`eligible=false`。依据包括 `product:A` 和现场券额。 |
+
+## 3. 活动策划智能体
+
+**任务**是读取两份已归档的库存与定价产物，结合需求输出选品方案或指出可确认的替代方案。抽测时使用仓库随附的华东库存和 35 元券定价产物、利润底线 15 元。请老师更换正整数 `--quantity`。地区、券额或利润底线变动时，准备同样条件下的两份上游产物。
+
+```powershell
+$inputs = 'evidence/real-model/independent'
+python -m promotion agent planner --offline --region 华东 --coupon 35 --min-margin 15 --quantity 210 --inventory "$inputs/inventory.json" --pricing "$inputs/pricing.json"
+```
+
+| 现场输入 | 通过条件 |
+| --- | --- |
+| 210 件 | `status=ready`，`sku=B`，`quantity=210`，`margin=2100`。B 可售 210 件，利润满足下限。 |
+| 211 件 | `status=blocked`，`sku=null`。备选项为 `alternative.sku=B`、`quantity=210`、`requires_approval=true`，E 的库存仍待核实。 |
+| 200 件 | `status=ready`，`sku=B`，`quantity=200`。结论引用库存与定价的输入产物。 |
+
+这条命令只调度策划角色。从策划 `artifact_id` 追踪时，能看到两份上游产物是从文件导入的。库存和定价的原始运行记录随[独立验证材料](../evidence/real-model/independent/verification.json)提供。
+
+## 留存抽测记录
+
+记录实际更换的输入、预先声明的通过条件、输出分值或状态、追溯日志路径、是否通过和失败原因。复制实际输出的 `trace` 路径，用下方命令从产物开始追踪，或追加一个已知的判断 ID 精确查看。
+
+```powershell
+python -m promotion trace 'runs/agents/实际运行ID/trace.jsonl'
+```
