@@ -1,0 +1,59 @@
+from tempfile import TemporaryDirectory
+import unittest
+
+from promotion.data import Catalog
+from promotion.model import Model
+from promotion.web import Workspace
+
+
+class WebWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.workspace = Workspace(Catalog(), Model(), self.directory.name)
+
+    def test_live_flow_persists_auditable_history(self):
+        view = self.workspace.create_chat({})
+        self.assertEqual(view["output"]["sku"], "A")
+        session_id = view["id"]
+        view = self.workspace.apply(session_id, {"action": "coupon", "coupon": "35"})
+        self.assertEqual(view["output"]["sku"], "B")
+        self.assertEqual(view["artifact_ids"]["inventory"], view["draft_artifact_ids"]["inventory"])
+
+        self.workspace.apply(session_id, {"action": "stock-demo"})
+        final = self.workspace.apply(session_id, {"action": "finish"})
+        self.assertEqual(final["output"]["quantity"], 200)
+        self.assertFalse(final["editable"])
+        resolutions = [r["data"] for r in final["records"] if r["kind"] == "resolution"]
+        self.assertEqual([(r["claimed"], r["verified"], r["status"]) for r in resolutions],
+                         [(500, 210, "rejected"), (400, 210, "rejected")])
+        self.assertIn("stock:B:华东", {r["id"] for r in final["records"]})
+
+        restarted = Workspace(Catalog(), Model(), self.directory.name)
+        self.assertEqual(restarted.history()[0]["id"], session_id)
+        self.assertEqual(restarted.view(session_id)["final_id"], final["final_id"])
+        self.assertFalse(restarted.view(session_id)["editable"])
+
+    def test_spot_checks_call_only_selected_role(self):
+        cases = [
+            ({"role": "inventory", "sku": "A", "region": "华南"},
+             lambda out: out["rows"]["A"]["available"] == 120),
+            ({"role": "pricing", "sku": "D", "coupon": "21", "min_margin": "15"},
+             lambda out: out["rows"]["D"]["margin"] == 1400),
+            ({"role": "planner", "quantity": 211},
+             lambda out: out["status"] == "blocked" and out["alternative"]["quantity"] == 210),
+        ]
+        for payload, verify in cases:
+            with self.subTest(role=payload["role"]):
+                result = self.workspace.spot(payload)
+                self.assertTrue(verify(result["output"]))
+                self.assertEqual([r["data"]["role"] for r in result["records"] if r["kind"] == "dispatch"],
+                                 [payload["role"]])
+
+    def test_comparison_opens_exact_archived_trace(self):
+        run = next(row for row in self.workspace.comparisons if row["case"] == "E03")
+        trace = self.workspace.comparison_trace(run["run_id"])
+        self.assertEqual(trace["final_id"], run["final_record"])
+        self.assertIn(trace["final_id"], {r["id"] for r in trace["records"]})
+        with self.assertRaises(KeyError):
+            self.workspace.comparison_trace("../missing")

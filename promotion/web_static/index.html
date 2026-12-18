@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#131d33">
+    <link rel="icon" href="data:,">
+    <title>促销决策工作台</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <div class="workspace">
+        <aside class="sidebar" aria-label="会话记录">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+                <div><strong>促销决策</strong><span>多智能体答辩工作台</span></div>
+            </div>
+            <button class="new-session" id="new-chat" type="button"><span aria-hidden="true">＋</span>新建会话</button>
+            <div class="history-header"><h2>会话记录</h2><span id="history-count"></span></div>
+            <nav id="history" class="history"></nav>
+            <div class="sidebar-footer">
+                <span class="indicator"></span>
+                <div><strong id="model-label">正在连接</strong><span id="model-details"></span></div>
+            </div>
+        </aside>
+
+        <header class="topbar">
+            <button id="show-history" class="icon-button mobile-history" aria-label="显示会话记录" type="button">☰</button>
+            <div class="conversation-heading">
+                <h1 id="view-title">促销决策工作台</h1>
+                <span id="view-status" class="status neutral">正在连接</span>
+            </div>
+            <div class="top-actions">
+                <button class="outline-button" id="open-spot" type="button"><span aria-hidden="true">◇</span> 智能体抽测</button>
+                <button class="icon-button" id="open-settings" type="button" aria-label="设置" title="设置">⚙</button>
+                <button class="icon-button mobile-insights" id="show-insights" aria-label="显示证据与对照" type="button">▤</button>
+            </div>
+        </header>
+
+        <main class="conversation" aria-label="对话">
+            <div id="chat-scroll" class="chat-scroll" tabindex="0">
+                <div id="messages" class="messages" aria-live="polite"></div>
+            </div>
+            <div class="composer-area">
+                <div id="chat-actions" class="chat-actions">
+                    <button class="chip-button" id="open-coupon" type="button"><span aria-hidden="true">¥</span> 改券重调度</button>
+                    <button class="chip-button" id="stock-demo" type="button"><span aria-hidden="true">✓</span> 库存纠偏</button>
+                    <button class="chip-button submit-plan" id="finish-chat" type="button">提交方案</button>
+                </div>
+                <form id="composer" class="composer">
+                    <label for="message" class="sr-only">对话消息</label>
+                    <textarea id="message" rows="2" maxlength="500" placeholder="输入消息，或使用上方按钮演示条件变更"></textarea>
+                    <button id="send" class="primary-button" type="submit">发送</button>
+                </form>
+                <div class="composer-note"><span id="composer-status" role="status">正在启动工作台</span><span id="composer-caption">Enter 发送 · Shift+Enter 换行</span></div>
+            </div>
+        </main>
+
+        <aside class="insights" aria-label="证据与对照">
+            <div class="insight-tabs" aria-label="查看内容">
+                <button type="button" id="tab-evidence" aria-pressed="true">证据链</button>
+                <button type="button" id="tab-compare" aria-pressed="false">策略对照</button>
+            </div>
+            <div id="insight-content" class="insight-content"></div>
+        </aside>
+    </div>
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <dialog id="spot-dialog">
+        <form id="spot-form" class="settings-form">
+            <header class="modal-header"><div><h2>智能体现场抽测</h2><p>选择角色并更换输入，核对独立产物和证据。</p></div><button class="icon-button" type="button" data-close="spot-dialog" aria-label="关闭抽测">×</button></header>
+            <label>抽测角色<select id="spot-role" name="role"></select></label>
+            <div id="spot-fields" class="form-grid"></div>
+            <p id="spot-hint" class="form-hint"></p>
+            <footer class="modal-footer"><button class="outline-button" type="button" data-close="spot-dialog">取消</button><button class="primary-button" type="submit">运行抽测</button></footer>
+        </form>
+    </dialog>
+
+    <dialog id="coupon-dialog">
+        <form id="coupon-form" class="settings-form">
+            <header class="modal-header"><div><h2>修改优惠券</h2><p>更新正式券额，观察受影响的智能体重新执行。</p></div><button class="icon-button" type="button" data-close="coupon-dialog" aria-label="关闭改券">×</button></header>
+            <label>优惠券金额（元）<input id="coupon-amount" name="coupon" type="number" min="0" step="0.01" required></label>
+            <footer class="modal-footer"><button class="outline-button" type="button" data-close="coupon-dialog">取消</button><button class="primary-button" type="submit">确认改券</button></footer>
+        </form>
+    </dialog>
+
+    <dialog id="settings-dialog">
+        <form id="settings-form" class="settings-form">
+            <header class="modal-header"><div><h2>会话设置</h2><p>所选策略将在下一条新会话中生效。</p></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置">×</button></header>
+            <label>新会话的调度策略<select name="strategy" id="strategy"><option value="dynamic">动态调度</option><option value="round-robin">固定轮询</option></select></label>
+            <p id="settings-model" class="form-hint"></p>
+            <footer class="modal-footer"><button class="primary-button" type="submit">保存设置</button></footer>
+        </form>
+    </dialog>
+</body>
+</html>

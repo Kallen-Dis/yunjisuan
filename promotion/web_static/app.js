@@ -1,0 +1,578 @@
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const roleIcons = { inventory: "库", pricing: "价", planner: "策" };
+const strategyNames = { dynamic: "动态调度", "round-robin": "固定轮询" };
+const actionNames = { produce: "生成产物", verify: "复核主张", independent: "独立运行", no_work: "无需调用" };
+const metricNames = { stock: "库存主张", quantity: "限量主张", margin: "利润主张" };
+const judgmentNames = { stock: "库存依据", margin: "利润依据", selection: "选品依据", correction: "纠偏依据" };
+const state = { meta: null, view: null, history: [], report: null, busy: false,
+    tab: "evidence", proof: null, strategy: localStorage.getItem("promo-strategy") || "dynamic" };
+let noticeTimer;
+
+function node(tag, className = "", text = "") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+}
+
+function button(text, className, onClick) {
+    const element = node("button", className, text);
+    element.type = "button";
+    element.addEventListener("click", onClick);
+    return element;
+}
+
+function money(cents) {
+    return cents == null ? "待核实" : new Intl.NumberFormat("zh-CN", {
+        style: "currency", currency: "CNY", maximumFractionDigits: 2, minimumFractionDigits: 0,
+    }).format(cents / 100);
+}
+
+function number(value) {
+    return value == null ? "—" : value.toLocaleString("zh-CN");
+}
+
+function roleName(role) {
+    return role === "system" ? "系统" : state.meta?.roles[role] || role || "系统";
+}
+
+function productName(sku) {
+    return state.meta?.products.find((product) => product.sku === sku)?.name || sku;
+}
+
+function shortTime(iso) {
+    return new Intl.DateTimeFormat("zh-CN", {
+        month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(iso));
+}
+
+async function request(path, payload) {
+    const options = payload === undefined ? {} : {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    };
+    const response = await fetch(path, options);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "请求未完成。");
+    return result;
+}
+
+function showError(message) {
+    const notice = byId("notice");
+    notice.textContent = message;
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
+}
+
+function updateControls() {
+    const editable = state.view?.editable && !state.busy;
+    byId("chat-actions").hidden = !state.view?.editable;
+    for (const id of ["message", "open-coupon", "stock-demo", "finish-chat"]) {
+        byId(id).disabled = !editable;
+    }
+    byId("send").disabled = !editable || !byId("message").value.trim();
+    for (const id of ["new-chat", "open-spot", "open-settings"]) {
+        byId(id).disabled = state.busy || !state.meta;
+    }
+    byId("composer-status").textContent = state.busy ? "正在执行，请稍候…" :
+        editable ? "消息可用于提出待核实的库存主张。" : "当前记录可回看。";
+}
+
+async function task(work) {
+    if (state.busy) return;
+    state.busy = true;
+    updateControls();
+    try {
+        await work();
+    } catch (error) {
+        showError(error.message);
+    } finally {
+        state.busy = false;
+        updateControls();
+    }
+}
+
+function renderHistory() {
+    const history = byId("history");
+    history.replaceChildren();
+    byId("history-count").textContent = state.history.length || "";
+    for (const entry of state.history) {
+        const item = button("", "history-item", () => task(async () => {
+            setView(await request("/api/sessions/" + entry.id));
+            document.body.dataset.history = "false";
+        }));
+        const label = node("div");
+        label.append(node("strong", "", entry.title), node("small", "", shortTime(entry.updated)));
+        const icon = node("span", "history-icon", entry.kind === "spot" ? "◇" : "▤");
+        icon.setAttribute("aria-hidden", "true");
+        item.append(icon, label);
+        if (state.view?.id === entry.id) item.setAttribute("aria-current", "true");
+        history.append(item);
+    }
+}
+
+function setView(view, scroll = "end") {
+    state.view = view;
+    state.proof = null;
+    state.tab = "evidence";
+    localStorage.setItem("promo-current", view.id);
+    byId("view-title").textContent = view.title;
+    const status = byId("view-status");
+    status.textContent = view.kind === "spot" ? "独立抽测" :
+        view.editable ? strategyNames[view.strategy] : view.status === "finished" ? "已提交" : "历史会话";
+    status.className = "status " + (view.editable ? "neutral" : "");
+    renderHistory();
+    renderMessages(scroll);
+    renderInsights();
+    updateControls();
+}
+
+async function refreshHistory() {
+    state.history = await request("/api/sessions");
+    renderHistory();
+}
+
+function eventText(record, view) {
+    const event = record.data;
+    if (event.type === "initial") {
+        const c = event.constraints;
+        return `为${c.region}规划一场 ${c.quantity} 件的单品促销，优惠券 ${money(c.coupon)}，单件利润至少 ${money(c.min_margin)}。`;
+    }
+    if (event.type === "independent") {
+        if (view.role === "inventory") return `查询 ${view.skus[0]} 在${view.constraints.region}的可售库存。`;
+        if (view.role === "pricing") return `核算 ${view.skus[0]} 发放 ${money(view.constraints.coupon)} 优惠券后的单件利润，底线为 ${money(view.constraints.min_margin)}。`;
+        return `使用华东库存与 ${money(view.constraints.coupon)} 券的归档定价产物，验证 ${view.constraints.quantity} 件的活动方案。`;
+    }
+    return event.text;
+}
+
+function message(text, role, record, subtitle, content) {
+    const isUser = role === "user";
+    const item = node("article", "message" + (isUser ? " user" : ""));
+    const avatar = node("span", "avatar " + (isUser ? "user-avatar" : role), isUser ? "我" : roleIcons[role] || "✓");
+    avatar.setAttribute("aria-hidden", "true");
+    const bubble = node("div", "bubble");
+    const heading = node("div", "speaker", isUser ? "你" : roleName(role));
+    if (subtitle) heading.append(node("span", "speaker-tag", subtitle));
+    bubble.append(heading, node("p", "", text));
+    if (content) bubble.append(content);
+    if (record) bubble.append(button("查看产物与证据", "message-link", () => openProof(state.view, record)));
+    item.append(...(isUser ? [bubble, avatar] : [avatar, bubble]));
+    return item;
+}
+
+function resultTable(view) {
+    const rows = view.output.rows;
+    if (!rows) return planCard(view.output);
+    const table = node("table", "review-table spot-output");
+    const header = node("tr");
+    const titles = view.role === "inventory" ? ["商品", "仓库", "可售"] : ["商品", "券后价", "单件利润", "达标"];
+    for (const title of titles) header.append(node("th", "", title));
+    const head = node("thead");
+    head.append(header);
+    const body = node("tbody");
+    for (const [sku, row] of Object.entries(rows)) {
+        const values = view.role === "inventory" ?
+            [sku, row.warehouse || "待核实", row.available == null ? "待核实" : row.available + " 件"] :
+            [sku, money(row.pay_price), money(row.margin), row.eligible ? "通过" : "未通过"];
+        const line = node("tr");
+        for (const value of values) line.append(node("td", "", value));
+        body.append(line);
+    }
+    table.append(head, body);
+    return table;
+}
+
+function renderMessages(scroll) {
+    const list = byId("messages");
+    list.replaceChildren();
+    const view = state.view;
+    if (!view) {
+        list.append(node("p", "section-note", "新建会话即可开始促销决策。"));
+        return;
+    }
+    const intro = node("section", "thread-intro");
+    intro.append(node("h2", "", view.kind === "spot" ? "独立任务验证" : "促销方案讨论"));
+    intro.append(node("p", "", view.kind === "spot" ?
+        "本次仅执行选中的角色。结果可回查输入和所引用的资料。" :
+        `华东与华南模拟库存 · ${strategyNames[view.strategy]} · ${view.metrics.turns} 个调度回合`));
+    list.append(intro);
+    for (const record of view.records) {
+        const data = record.data;
+        if (record.kind === "event" && eventText(record, view)) {
+            list.append(message(eventText(record, view), "user"));
+        } else if (record.kind === "dispatch") {
+            const line = node("div", "dispatch");
+            const label = `${data.turn ? "回合 " + data.turn + " · " : ""}${roleName(data.role)} · ${actionNames[data.action]}`;
+            line.append(button(label, "message-link", () => openProof(view, record.id)));
+            list.append(line);
+        } else if (record.kind === "message") {
+            list.append(message(data.text, data.speaker, record.refs[0],
+                data.origin === "llm" ? "模型说明" : "核验结果",
+                view.kind === "spot" ? resultTable(view) : null));
+        } else if (record.kind === "final") {
+            const result = data.status === "ready" ? `已提交 ${data.sku} · 限量 ${data.quantity} 件` : "当前条件下方案无法发布。";
+            list.append(message(result, "system", record.id, "最终结论"));
+        }
+    }
+    const viewport = byId("chat-scroll");
+    viewport.scrollTop = scroll === "end" ? viewport.scrollHeight : 0;
+}
+
+function planCard(output) {
+    const card = node("section", "summary-card");
+    const header = node("div", "summary-header");
+    const heading = output.sku ? `${output.sku} · ${productName(output.sku)}` : "当前条件无法发布";
+    header.append(node("h3", "", heading), node("span", output.status === "ready" ? "status" : "status warn",
+        output.status === "ready" ? "可发布" : "待处理"));
+    card.append(header);
+    if (output.sku) {
+        const stats = node("dl", "stats");
+        for (const [title, value] of [["限量", output.quantity + " 件"], ["券额", money(output.coupon)], ["单件利润", money(output.margin)]]) {
+            const cell = node("div");
+            cell.append(node("dt", "", title), node("dd", "", value));
+            stats.append(cell);
+        }
+        card.append(stats);
+    } else if (output.alternative) {
+        card.append(node("p", "section-note", `备选 ${output.alternative.sku}，${output.alternative.quantity} 件，需批准`));
+    }
+    if (output.pending_skus?.length) {
+        const note = node("p", "section-note", `库存尚待核实 · ${output.pending_skus.join("、")}`);
+        note.style.marginTop = "7px";
+        card.append(note);
+    }
+    return card;
+}
+
+function openProof(source, id) {
+    state.proof = { source, id };
+    state.tab = "evidence";
+    document.body.dataset.insights = "true";
+    renderInsights();
+}
+
+function proofLabel(record) {
+    if (!record) return "缺少记录";
+    const data = record.data;
+    const labels = {
+        evidence: data.locator || record.id, artifact: roleName(data.role) + "产物",
+        judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
+        resolution: "主张处置", event: "会话输入", final: "最终结论",
+    };
+    return labels[record.kind] || record.kind;
+}
+
+function recordDetails(record) {
+    const data = record.data;
+    const detail = node("div", "proof-stack");
+    if (record.kind === "evidence") {
+        detail.append(node("p", "section-note", [data.source, data.json_pointer, data.snapshot].filter(Boolean).join(" · ")));
+        const source = data.value;
+        if (source?.on_hand != null) {
+            detail.append(node("p", "section-note",
+                `${source.on_hand} 现货 − ${source.reserved} 已锁定 − ${source.safety} 安全库存 = ${Math.max(0, source.on_hand - source.reserved - source.safety)} 件可售`));
+        }
+    }
+    if (record.kind === "resolution" && data.claimed != null) {
+        const quantities = data.metric === "margin" ? [money(data.claimed), money(data.verified)] :
+            [data.claimed + " 件", data.verified == null ? "待核实" : data.verified + " 件"];
+        detail.append(node("p", "section-note", `${metricNames[data.metric]} · ${quantities[0]} ｜核实 ${quantities[1]}`));
+    }
+    const raw = node("details");
+    raw.append(node("summary", "", "查看原始记录"), node("pre", "raw", JSON.stringify(record, null, 2)));
+    detail.append(raw);
+    return detail;
+}
+
+function proofCard(proof) {
+    const { source, id } = proof;
+    const index = new Map(source.records.map((record) => [record.id, record]));
+    const record = index.get(id);
+    if (!record) return node("p", "section-note", "未找到该证据记录。");
+    const card = node("section", "detail-card");
+    const header = node("div", "card-row");
+    header.append(node("h3", "", proofLabel(record)), button("返回概览", "evidence-link", () => {
+        state.proof = null;
+        renderInsights();
+    }));
+    card.append(header, node("code", "", record.id), recordDetails(record));
+    if (record.refs.length) {
+        card.append(node("h3", "", "直接引用"));
+        const refs = node("div", "proof-buttons");
+        for (const ref of record.refs) refs.append(button(`${proofLabel(index.get(ref))} · ${ref}`, "chip-button", () => openProof(source, ref)));
+        card.append(refs);
+    }
+    const found = new Set([id]);
+    const queue = [...record.refs];
+    const origins = [];
+    for (const ref of queue) {
+        if (found.has(ref) || !index.has(ref)) continue;
+        found.add(ref);
+        const child = index.get(ref);
+        if (child.kind === "evidence") origins.push(child);
+        queue.push(...child.refs);
+    }
+    if (origins.length) {
+        card.append(node("h3", "", "可回查的原始记录"));
+        const links = node("div", "proof-buttons");
+        for (const item of origins) links.append(button(item.id, "chip-button", () => openProof(source, item.id)));
+        card.append(links);
+    }
+    return card;
+}
+
+function renderEvidence(container) {
+    const view = state.view;
+    if (state.proof) {
+        container.append(node("h2", "section-title", "证据追溯"), proofCard(state.proof));
+        return;
+    }
+    container.append(node("h2", "section-title", view?.kind === "spot" ? "抽测产物" : "当前方案"));
+    if (!view?.output) {
+        container.append(node("p", "section-note", "生成产物后，这里会显示可回查的依据。"));
+        return;
+    }
+    if (view.output.status) container.append(planCard(view.output));
+    const links = node("div", "proof-buttons");
+    for (const [key, id] of Object.entries(view.output.judgments || {})) {
+        links.append(button(judgmentNames[key], "chip-button", () => openProof(view, id)));
+    }
+    if (view.final_id || view.artifact_id) {
+        links.append(button(view.final_id ? "最终结论" : "产物记录", "chip-button",
+            () => openProof(view, view.final_id || view.artifact_id)));
+    }
+    container.append(links);
+    const cards = node("section", "detail-card");
+    cards.append(node("h3", "", view.kind === "spot" ? "输入与证据" : "复核记录"));
+    if (view.kind === "spot") {
+        const output = view.output.rows || {};
+        for (const [sku, entry] of Object.entries(output)) {
+            cards.append(button(`${sku} · ${productName(sku)}`, "evidence-link", () => openProof(view, entry.fact_id)));
+        }
+        if (!Object.keys(output).length) cards.append(node("p", "section-note", "策划使用归档的库存与定价产物。"));
+    } else {
+        const resolutions = view.records.filter((item) => item.kind === "resolution");
+        if (view.draft_artifact_ids.inventory && view.artifact_ids.inventory === view.draft_artifact_ids.inventory) {
+            const reused = view.artifact_ids.planner !== view.draft_artifact_ids.planner;
+            cards.append(node("p", "section-note", `${reused ? "沿用初稿库存产物" : "当前库存产物"} · ${view.artifact_ids.inventory}`));
+        }
+        if (!resolutions.length) cards.append(node("p", "section-note", "尚无待核实主张。"));
+        for (const entry of resolutions) {
+            const data = entry.data;
+            const status = data.status === "rejected" ? "已拒绝" : data.status === "verified" ? "已核实" : "待核实";
+            const line = node("div", "card-row compare-row");
+            line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : "群聊主张",
+                "evidence-link", () => openProof(view, entry.id)),
+            node("span", "status " + (data.status === "verified" ? "" : "warn"), status));
+            cards.append(line);
+        }
+    }
+    container.append(cards);
+}
+
+function renderCompare(container) {
+    container.append(node("h2", "section-title", "动态调度与固定轮询"),
+        node("p", "section-note", "归档的 Qwen2.5 真实模型实测 · 4 个案例"));
+    if (!state.report) {
+        container.append(node("p", "section-note", "正在加载归档结果。"));
+        return;
+    }
+    const overview = node("div", "compare-overview");
+    for (const [key, label] of Object.entries(strategyNames)) {
+        const runs = state.report.filter((row) => row.strategy === key);
+        const sum = (metric) => runs.reduce((total, row) => total + (row[metric] || 0), 0);
+        const card = node("section", "summary-card");
+        card.append(node("strong", "", label), node("p", "", `${sum("turns")} 回合 · ${sum("model_calls")} 次调用`),
+            node("p", "", `${number(sum("total_tokens"))} Token`));
+        overview.append(card);
+    }
+    container.append(overview);
+    for (const caseId of new Set(state.report.map((row) => row.case))) {
+        const runs = state.report.filter((row) => row.case === caseId);
+        const card = node("section", "case-card");
+        card.append(node("h3", "", `${caseId} · ${runs[0].name}`));
+        for (const run of runs) {
+            const row = node("div", "compare-row");
+            const label = `${strategyNames[run.strategy]} · ${run.turns} 回合 · ${run.passed ? "通过" : "失败"}`;
+            row.append(node("span", "", label), button("查看记录", "evidence-link", () => task(async () => {
+                const trace = await request("/api/comparisons/" + run.run_id);
+                openProof(trace, trace.final_id);
+            })));
+            card.append(row);
+            card.append(node("p", "section-note", `${run.model_calls} 次调用 · ${number(run.total_tokens)} Token · 证据 ${run.evidence_valid}/${run.evidence_total}`));
+            const detail = node("details");
+            const correction = run.corrections_expected == null ? "" :
+                ` · 纠偏 ${run.corrections_handled}/${run.corrections_expected}`;
+            detail.append(node("summary", "", "用量明细"),
+                node("p", "section-note", `输入 ${number(run.input_tokens)} · 输出 ${number(run.output_tokens)} Token${correction}`));
+            card.append(detail);
+        }
+        container.append(card);
+    }
+}
+
+function renderInsights() {
+    const panel = byId("insight-content");
+    panel.replaceChildren();
+    byId("tab-evidence").setAttribute("aria-pressed", String(state.tab === "evidence"));
+    byId("tab-compare").setAttribute("aria-pressed", String(state.tab === "compare"));
+    if (state.tab === "compare") renderCompare(panel);
+    else renderEvidence(panel);
+    panel.scrollTop = 0;
+}
+
+function selectField(name, label, options, value) {
+    const field = node("label", "", label);
+    const input = node("select");
+    input.name = name;
+    for (const [key, text] of options) {
+        const item = node("option", "", text);
+        item.value = key;
+        input.append(item);
+    }
+    input.value = value;
+    field.append(input);
+    return field;
+}
+
+function numberField(name, label, value, min, step) {
+    const field = node("label", "", label);
+    const input = node("input");
+    Object.assign(input, { name, type: "number", min, step, value, required: true });
+    field.append(input);
+    return field;
+}
+
+function renderSpotFields() {
+    const role = byId("spot-role").value;
+    const fields = byId("spot-fields");
+    const hint = byId("spot-hint");
+    fields.replaceChildren();
+    if (role !== "planner") {
+        fields.append(selectField("sku", "商品", state.meta.products.map((p) => [p.sku, p.sku + " · " + p.name]),
+            role === "pricing" ? "D" : "A"));
+    }
+    if (role === "inventory") {
+        fields.append(selectField("region", "区域", state.meta.regions.map((name) => [name, name]), "华南"));
+        hint.textContent = "A 在华南可售 120 件。可现场改为 B 或库存待核实的 E。";
+    } else if (role === "pricing") {
+        fields.append(numberField("coupon", "券额（元）", 21, 0, 0.01),
+            numberField("min_margin", "最低利润（元）", 15, 0, 0.01));
+        hint.textContent = "D 发 21 元券时单件利润为 14 元。换成 20 元券时恰好达标。";
+    } else {
+        fields.append(numberField("quantity", "活动数量（件）", 210, 1, 1));
+        const inputs = state.meta.planner_inputs;
+        hint.textContent = `使用${inputs.region}库存与 ${money(inputs.coupon)} 券归档定价。可用 210 和 211 件测试库存上限。`;
+    }
+}
+
+async function sendAction(payload) {
+    await task(async () => {
+        const view = await request("/api/sessions/" + state.view.id + "/events", payload);
+        if (payload.action === "message") byId("message").value = "";
+        setView(view);
+        await refreshHistory();
+    });
+}
+
+async function newChat() {
+    const view = await request("/api/sessions", { strategy: state.strategy });
+    setView(view);
+    document.body.dataset.history = "false";
+    await refreshHistory();
+}
+
+byId("new-chat").addEventListener("click", () => task(newChat));
+byId("open-spot").addEventListener("click", () => {
+    renderSpotFields();
+    byId("spot-dialog").showModal();
+});
+byId("spot-role").addEventListener("change", renderSpotFields);
+byId("spot-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(event.target));
+    if (payload.quantity !== undefined) payload.quantity = Number(payload.quantity);
+    byId("spot-dialog").close();
+    task(async () => {
+        setView(await request("/api/spot-checks", payload));
+        await refreshHistory();
+    });
+});
+byId("open-coupon").addEventListener("click", () => {
+    const current = state.view.constraints.coupon / 100;
+    byId("coupon-amount").value = current === 35 ? 20 : 35;
+    byId("coupon-dialog").showModal();
+});
+byId("coupon-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const coupon = byId("coupon-amount").value;
+    byId("coupon-dialog").close();
+    sendAction({ action: "coupon", coupon });
+});
+byId("stock-demo").addEventListener("click", () => sendAction({ action: "stock-demo" }));
+byId("finish-chat").addEventListener("click", () => sendAction({ action: "finish" }));
+byId("message").addEventListener("input", updateControls);
+byId("message").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (!byId("send").disabled) byId("composer").requestSubmit();
+    }
+});
+byId("composer").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = byId("message").value.trim();
+    if (text && state.view?.editable) sendAction({ action: "message", text });
+});
+byId("tab-evidence").addEventListener("click", () => {
+    state.tab = "evidence";
+    renderInsights();
+});
+byId("tab-compare").addEventListener("click", async () => {
+    state.tab = "compare";
+    renderInsights();
+    if (state.report) return;
+    try {
+        state.report = await request("/api/comparisons");
+        if (state.tab === "compare") renderInsights();
+    } catch (error) {
+        showError(error.message);
+    }
+});
+byId("open-settings").addEventListener("click", () => {
+    byId("strategy").value = state.strategy;
+    byId("settings-dialog").showModal();
+});
+byId("settings-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    state.strategy = byId("strategy").value;
+    localStorage.setItem("promo-strategy", state.strategy);
+    byId("settings-dialog").close();
+});
+for (const control of document.querySelectorAll("[data-close]")) {
+    control.addEventListener("click", () => byId(control.dataset.close).close());
+}
+byId("show-insights").addEventListener("click", () => {
+    document.body.dataset.history = "false";
+    document.body.dataset.insights = String(document.body.dataset.insights !== "true");
+});
+byId("show-history").addEventListener("click", () => {
+    document.body.dataset.insights = "false";
+    document.body.dataset.history = String(document.body.dataset.history !== "true");
+});
+
+task(async () => {
+    const [meta, history] = await Promise.all([request("/api/meta"), request("/api/sessions")]);
+    state.meta = meta;
+    state.history = history;
+    const offline = meta.model.mode === "offline";
+    byId("model-label").textContent = offline ? "离线演示" : "真实模型";
+    byId("model-details").textContent = offline ? "本地规则与模拟数据" : meta.model.name;
+    byId("settings-model").textContent = offline ? "服务当前使用离线规则说明。" : `服务当前使用 ${meta.model.name}。`;
+    for (const [id, name] of Object.entries(meta.roles)) byId("spot-role").add(new Option(name, id));
+    const previous = state.history.find((entry) => entry.id === localStorage.getItem("promo-current")) || state.history[0];
+    if (previous) setView(await request("/api/sessions/" + previous.id));
+    else await newChat();
+});

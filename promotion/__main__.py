@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 import sys
 
-from .agents import Agents, Artifact, ROLE_NAMES, ROLES
-from .data import Catalog, money, read_json, require_integer
+from .agents import ROLE_NAMES, ROLES
+from .data import Catalog, money
 from .engine import CLAIM_ROLES, STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
 from .model import Model
-from .trace import Trace, read_trace, walk_records
+from .independent import run_independent
+from .trace import read_trace, walk_records
 
 
 def show_json(value):
@@ -24,63 +25,11 @@ def configured_constraints(args, catalog):
     return catalog.defaults.update(settings, catalog.regions)
 
 
-def import_standalone(path, role, agents, constraints):
-    data = read_json(path)
-    output = data["output"]
-    if data["role"] != role:
-        raise ValueError(f"{path} 不是 {ROLE_NAMES[role]}的结果。")
-    if role == "inventory" and output["region"] != constraints.region:
-        raise ValueError("独立策划的输入库存区域不匹配。")
-    if role == "pricing" and (output["coupon"], output["min_margin"]) != (constraints.coupon, constraints.min_margin):
-        raise ValueError("独立策划的输入券额或利润下限不匹配。")
-    imported_rows = {}
-    for sku, row in output["rows"].items():
-        agents.catalog.validate_skus([sku])
-        if role == "inventory":
-            if row["available"] is not None:
-                require_integer("可售量", row["available"])
-            status = "pending" if row["available"] is None else "verified"
-        else:
-            price, coupon, cost, fee = row["formula"]
-            for amount in (price, coupon, cost, fee):
-                require_integer("金额", amount)
-            if (coupon != constraints.coupon or row["pay_price"] != price - coupon
-                or row["margin"] != price - coupon - cost - fee
-                or row["eligible"] != (row["pay_price"] > 0 and row["margin"] >= constraints.min_margin)):
-                raise ValueError(f"商品 {sku} 的导入利润产物不一致。")
-            status = "verified"
-        evidence = agents.trace.add("evidence", {
-            "source": str(path), "locator": f"output.rows.{sku}", "value": row, "source_kind": "supplied_artifact",
-        })
-        fact_id = agents.fact("supplied_" + role, row, [evidence], status)
-        imported_rows[sku] = {**row, "fact_id": fact_id}
-    imported = {**output, "rows": imported_rows}
-    artifact = agents.trace.add("artifact", {"role": role, "output": imported, "imported": True},
-                                [row["fact_id"] for row in imported_rows.values()])
-    return Artifact(artifact, imported)
-
-
 def run_agent(args, catalog, model):
     constraints = configured_constraints(args, catalog)
-    trace = Trace()
-    agents = Agents(catalog, trace, model)
-    event = trace.add("event", {"type": "independent", "source": "user", "constraints": asdict(constraints)})
-    fields = {field: trace.add("constraint", {"field": field, "value": value, "version": 1}, [event])
-              for field, value in asdict(constraints).items()}
-    dispatch = trace.add("dispatch", {"role": args.role, "action": "independent"}, [event])
-    if args.role == "planner":
-        if not args.inventory or not args.pricing:
-            raise ValueError("独立策划需要 --inventory 和 --pricing 两份输入。")
-        if args.sku:
-            raise ValueError("独立策划从两份输入读取完整商品范围。")
-        inventory = import_standalone(args.inventory, "inventory", agents, constraints)
-        pricing = import_standalone(args.pricing, "pricing", agents, constraints)
-        result = agents.planner(constraints, fields, inventory, pricing, [], dispatch)
-    else:
-        if args.inventory or args.pricing:
-            raise ValueError("--inventory 和 --pricing 用于独立策划。")
-        skus = catalog.validate_skus([sku.upper() for sku in args.sku]) if args.sku else catalog.priority
-        result = getattr(agents, args.role)(constraints, fields, skus, dispatch)
+    result, trace = run_independent(
+        catalog, model, args.role, constraints, args.sku, args.inventory, args.pricing,
+    )
     path = trace.write(args.out)
     payload = {"role": args.role, "mode": model.mode, "artifact_id": result.id,
                "output": result.output, "trace": str(path)}
