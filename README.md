@@ -3,6 +3,7 @@
 三个智能体共同决定一次单品促销能否发布、选择哪个 SKU、券额和限量。角色可独立运行，群聊可选择动态调度或固定轮询。模拟数据和实验问题都存放在本项目内。
 
 - [两人后续工作分工](docs/work-plan.md)
+- [组员执行清单](docs/teammate-checklist.md)
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
 - [十分钟答辩演示脚本](docs/defense-demo.md)
 - [首轮真实模型实验与复现记录](evidence/real-model/README.md)
