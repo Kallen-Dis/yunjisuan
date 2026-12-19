@@ -233,7 +233,8 @@ function renderMessages(scroll) {
                     const proposed = r.metric === "margin" ? money(r.claimed) : r.claimed + " 件";
                     const fact = r.metric === "quantity" ? "可售上限" : "核实值";
                     const note = r.verified == null ? "" : `，${fact} ${value}`;
-                    return `${r.sku} · ${metricNames[r.metric]} ${proposed} · ${states[r.status]}${note}`;
+                    const verdict = r.metric === "quantity" && r.status === "verified" ? "库存足够" : states[r.status];
+                    return `${r.sku} · ${metricNames[r.metric]} ${proposed} · ${verdict}${note}`;
                 }).join("\n");
                 const content = node("div");
                 if (!result) content.append(resultTable({role: data.speaker, output}));
@@ -386,6 +387,30 @@ function renderEvidence(container) {
         return;
     }
     if (view.output.status) container.append(planCard(view.output));
+    if (view.kind === "chat") {
+        const c = view.constraints;
+        container.append(node("p", "section-note",
+            `${c.region} · 限量 ${c.quantity} 件 · 券额 ${money(c.coupon)} · 利润底线 ${money(c.min_margin)}`));
+        const alt = view.output.alternative;
+        if (alt?.requires_approval && view.editable && view.remaining > 0 && view.strategy === "reuse") {
+            const accept = button(`确认改为 ${alt.quantity} 件并重新策划`, "chip-button", () => {
+                if (state.busy || state.view !== view) return;
+                sendAction({action: "approve_limit", plan_id: view.artifact_id,
+                    sku: alt.sku, quantity: alt.quantity});
+            });
+            container.append(accept, node("p", "section-note", "只调整限量，核对新方案后再提交。"));
+        }
+        for (const review of view.output.limit_reviews || []) {
+            const labels = {
+                price_blocked: `库存足够，但券后价格或利润不达标（利润 ${money(review.margin)}）`,
+                different_limit: `库存足够，建议数量与正式限量 ${c.quantity} 件不同`,
+                lower_priority: `满足条件，按优先级选用 ${view.output.sku}`,
+                matches_plan: "符合当前方案"
+            };
+            container.append(button(`${review.sku} 建议 ${review.quantity} 件 · ${labels[review.status]}`,
+                "evidence-link", () => openProof(view, review.resolution)));
+        }
+    }
     const links = node("div", "proof-buttons");
     for (const [key, id] of Object.entries(view.output.judgments || {})) {
         links.append(button(judgmentNames[key], "chip-button", () => openProof(view, id)));
@@ -425,7 +450,8 @@ function renderEvidence(container) {
             const data = entry.data;
             const historical = data.metric && view.output.judgments?.selection && !active.has(entry.id);
             const status = historical ? "旧条件" : data.clauses ? "待澄清" :
-                data.status === "rejected" ? "已拒绝" : data.status === "verified" ? "已核实" : "待核实";
+                data.status === "rejected" ? "已拒绝" :
+                data.status === "verified" ? (data.metric === "quantity" ? "库存足够" : "已核实") : "待核实";
             const line = node("div", "card-row compare-row");
             line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : "群聊主张",
                 "evidence-link", () => openProof(view, entry.id)),
@@ -535,7 +561,8 @@ function renderSpotFields() {
 
 async function sendAction(payload) {
     await task(async () => {
-        const view = await request("/api/sessions/" + state.view.id + "/events", payload);
+        const last = state.view.records.at(-1).id;
+        const view = await request("/api/sessions/" + state.view.id + "/events", {...payload, last});
         if (payload.action === "message") byId("message").value = "";
         setView(view);
         await refreshHistory();

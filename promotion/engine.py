@@ -75,14 +75,32 @@ class Session:
         if self.history:
             self.history.check(self.catalog)
         kind = event["type"]
+        approval = None
+        if kind == "approve_limit":
+            plan = self.artifacts.get("planner")
+            alternative = plan.output.get("alternative") if plan else None
+            if (not alternative or plan.id != event.get("plan_id")
+                    or event.get("sku") != alternative["sku"]
+                    or type(event.get("quantity")) is not int
+                    or event["quantity"] != alternative["quantity"]):
+                raise ValueError("备选方案不存在或已失效，请重新查看当前方案。")
+            if self.turn >= self.max_turns:
+                raise ValueError("剩余回合不足，无法重新策划。")
+            approval = plan.id
+            kind = "update"
+            event = {"changes": {"quantity": alternative["quantity"]},
+                     "message": f"确认将限量调整为{alternative['quantity']}件，按当前条件重新策划。"}
         if kind == "update":
             updated = self.constraints.update(event["changes"], self.catalog.regions)
             changes = {field: value for field, value in event["changes"].items()
                        if value != getattr(self.constraints, field)}
             if changes:
                 self.version += 1
-            self.last_event = self.trace.add("event", {"type": kind, "source": "user", "version": self.version,
-                                                       "changes": changes, "text": event.get("message", "")})
+            update = {"type": kind, "source": "user", "version": self.version,
+                      "changes": changes, "text": event.get("message", "")}
+            if approval:
+                update["approved_plan"] = approval
+            self.last_event = self.trace.add("event", update, [approval] if approval else [])
             self.constraints = updated
             self.fields.update(self.record_fields(changes, self.last_event))
             self.invalidate({role for role in ROLES if ROLE_FIELDS[role] & changes.keys()}, self.last_event)

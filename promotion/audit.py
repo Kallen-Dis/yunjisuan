@@ -112,6 +112,21 @@ def check_plan(catalog, c, fields, record, index, active, resolutions):
             reasons.append("pricing_ineligible")
         candidates.append(dict(sku=sku, available=n, margin=price["margin"], reasons=reasons))
     require(out["candidates"] == candidates, rid, "候选商品或淘汰原因不符")
+    reviews = []
+    for ref in resolutions:
+        claim = index[ref]["data"]
+        if claim["metric"] != "quantity" or claim["status"] != "verified":
+            continue
+        sku = claim["sku"]
+        price = pricing(catalog, sku, c)
+        status = "matches_plan" if sku == expected["sku"] else "lower_priority"
+        if claim["claimed"] != c.quantity:
+            status = "different_limit"
+        if not price["eligible"]:
+            status = "price_blocked"
+        reviews.append(dict(resolution=ref, sku=sku, quantity=claim["claimed"],
+                            status=status, margin=price["margin"]))
+    require(out.get("limit_reviews", []) == reviews, rid, "库存核实与策划判断不一致")
     for item, role in (("stock", "inventory"), ("margin", "pricing")):
         rows = index[active[role]]["data"]["output"]["rows"]
         if expected["sku"]:
@@ -303,6 +318,13 @@ def audit(records, catalog=None):
                 pending_fields = set(data["constraints"])
             elif data["type"] == "update":
                 changes = data["changes"]
+                if "approved_plan" in data or refs:
+                    previous = active.get("planner")
+                    require(previous and data.get("approved_plan") == previous and refs == [previous]
+                            and data["source"] == "user", rid, "确认记录未引用当前方案")
+                    alt = index[previous]["data"]["output"].get("alternative")
+                    require(alt and alt["requires_approval"] and changes == {"quantity": alt["quantity"]},
+                            rid, "确认的数量与备选不符")
                 c = c.update(changes, catalog.regions)
                 version += bool(changes)
                 pending_fields = set(changes)

@@ -107,10 +107,15 @@ class Workspace:
             if not view["editable"]:
                 raise ValueError("这条记录已归档，请开启新会话继续演示。")
             session = self.sessions[session_id]
+            if "last" in payload and payload["last"] != session.trace.records[-1]["id"]:
+                raise ValueError("会话已更新，请刷新并核对最新方案后再操作。")
             action = payload.get("action")
             if session.turn >= session.max_turns and action != "finish":
                 raise ValueError("本次调度回合已用完，请结束并保存记录。")
-            if action == "conditions":
+            if action == "approve_limit":
+                session.apply_event(dict(type="approve_limit", plan_id=payload.get("plan_id"),
+                                         sku=payload.get("sku"), quantity=payload.get("quantity")))
+            elif action == "conditions":
                 area, quantity = payload.get("region"), payload.get("quantity")
                 if not isinstance(area, str) or area not in self.catalog.regions:
                     raise ValueError("请选择有效的活动地区。")

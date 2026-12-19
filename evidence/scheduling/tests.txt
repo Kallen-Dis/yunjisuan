@@ -8,6 +8,16 @@ test_model_call_attached_to_right_role (test_discussion.DiscussionTests.test_mod
 test_paired_evidence (test_discussion.DiscussionTests.test_paired_evidence) ... ok
 test_source_and_clarification_must_match (test_discussion.DiscussionTests.test_source_and_clarification_must_match) ... ok
 test_web_two_conditions_share_one_version (test_discussion.DiscussionTests.test_web_two_conditions_share_one_version) ... ok
+test_added_amounts_and_swapped_units (test_limit_review.LimitReviewTests.test_added_amounts_and_swapped_units) ... ok
+test_approval_ties_back_to_original_decision (test_limit_review.LimitReviewTests.test_approval_ties_back_to_original_decision) ... ok
+test_capacity_alone_does_not_imply_acceptance (test_limit_review.LimitReviewTests.test_capacity_alone_does_not_imply_acceptance) ... ok
+test_cross_role_review_and_cache (test_limit_review.LimitReviewTests.test_cross_role_review_and_cache) ... ok
+test_insufficient_budget (test_limit_review.LimitReviewTests.test_insufficient_budget) ... ok
+test_one_cent_boundary_with_same_inventory (test_limit_review.LimitReviewTests.test_one_cent_boundary_with_same_inventory) ... ok
+test_parallel_browser_views (test_limit_review.LimitReviewTests.test_parallel_browser_views) ... ok
+test_placeholder_is_not_a_successful_model_summary (test_limit_review.LimitReviewTests.test_placeholder_is_not_a_successful_model_summary) ... ok
+test_stale_or_edited_approval_does_not_change_state (test_limit_review.LimitReviewTests.test_stale_or_edited_approval_does_not_change_state) ... ok
+test_tampered_limit_verdict_is_rejected (test_limit_review.LimitReviewTests.test_tampered_limit_verdict_is_rejected) ... ok
 test_both_strategies_meet_all_case_assertions (test_promotion.PromotionTests.test_both_strategies_meet_all_case_assertions) ... ok
 test_claims_do_not_change_formal_conditions (test_promotion.PromotionTests.test_claims_do_not_change_formal_conditions) ... ok
 test_coupon_invalidation_and_baseline_turns (test_promotion.PromotionTests.test_coupon_invalidation_and_baseline_turns) ... ok
@@ -31,11 +41,13 @@ test_web_reversal_and_persisted_trace (test_reliability.ReliabilityTests.test_we
 test_wrong_sku_no_longer_reports_propagation (test_reliability.ReliabilityTests.test_wrong_sku_no_longer_reports_propagation) ... ok
 test_control_experiments (test_scheduling_archive.ArchiveTests.test_control_experiments) ... ok
 test_final_code_replays_business_records (test_scheduling_archive.ArchiveTests.test_final_code_replays_business_records) ... ok
+test_limit_experiment_replay (test_scheduling_archive.ArchiveTests.test_limit_experiment_replay) ... ok
+test_limit_pairs_change_explanation_only (test_scheduling_archive.ArchiveTests.test_limit_pairs_change_explanation_only) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 36 tests in 3.796s
+Ran 48 tests in 4.172s
 
 OK

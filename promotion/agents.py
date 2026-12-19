@@ -131,6 +131,26 @@ class Agents:
         judgments["selection"] = self.fact("promotion_decision", output.copy(), inputs)
         if corrections:
             judgments["correction"] = self.fact("claim_handling", "reviewed", corrections)
+        # Inventory verifies capacity only. Reassess suggested limits on every
+        # planner pass, including after a price or quantity update.
+        reviews = []
+        for ref in corrections:
+            claim = self.trace.index[ref]["data"]
+            if claim["metric"] != "quantity" or claim["status"] != "verified":
+                continue
+            sku = claim["sku"]
+            if not prices[sku]["eligible"]:
+                status = "price_blocked"
+            elif claim["claimed"] != constraints.quantity:
+                status = "different_limit"
+            elif output["sku"] != sku:
+                status = "lower_priority"
+            else:
+                status = "matches_plan"
+            reviews.append(dict(resolution=ref, sku=sku, quantity=claim["claimed"], status=status,
+                                margin=prices[sku]["margin"]))
+        if reviews:
+            output["limit_reviews"] = reviews
         output.update({"judgments": judgments, "candidates": candidates, "constraints": asdict(constraints)})
         return self.deliver("planner", output, [dispatch, *inputs, *judgments.values()], note)
 
@@ -166,5 +186,7 @@ def verification_note(row):
     else:
         label = "建议限量" if metric == "quantity" else "主张可售量"
         detail = f"{sku} {label} {claimed} 件，核实可售量为 {verified} 件"
+    if metric == "quantity" and row["status"] == "verified":
+        return f"{detail}，库存足够，是否采用由策划核查（{row['proof']}）"
     status = "拒绝该主张" if row["status"] == "rejected" else "通过数据核实"
     return f"{detail}，{status}（{row['proof']}）"

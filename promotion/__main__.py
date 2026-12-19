@@ -70,11 +70,15 @@ def display_messages(session, start=0):
                 print(f"[待澄清] {item['text']} · {item['reason']}")
         elif row["kind"] == "message":
             data = row["data"]
+            output = session.trace.index[row["refs"][0]]["data"]["output"]
             if data["origin"] == "llm":
-                output = session.trace.index[row["refs"][0]]["data"]["output"]
                 print(f"[{ROLE_NAMES[data['speaker']]} · 核实结果] {business_summary(output)}")
             else:
                 print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
+            for entry in output.get("limit_reviews", []):
+                label = {"price_blocked": "价格或利润不达标", "different_limit": "与正式限量不一致",
+                         "lower_priority": "其他商品优先", "matches_plan": "符合当前方案"}
+                print(f"[策划核验] {entry['sku']} 建议 {entry['quantity']} 件，{label[entry['status']]}")
 
 
 def interactive_event(value):

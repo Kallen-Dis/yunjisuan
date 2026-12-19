@@ -1,9 +1,12 @@
 """Replay saved annotations without contacting a model or rewriting raw traces."""
 import csv
+import json
 from pathlib import Path
 import unittest
 
-from promotion.model import Model
+from promotion.audit import audit
+from promotion.limit_check import exercise
+from promotion.model import Model, amounts_and_counts
 from promotion.scenarios import CASES
 from promotion.score import collect, read
 from promotion.sensitivity import measurements
@@ -26,6 +29,9 @@ class RecordedAnnotations:
         call = next(self.calls)
         trace.add("model_call", call["data"], refs)
         message = next(self.messages)["data"]
+        if getattr(self, "check_values", False) and message["origin"] == "llm":
+            if amounts_and_counts(message["text"]) - amounts_and_counts(fallback):
+                raise AssertionError(message["text"])
         return {k: v for k, v in message.items() if k != "speaker"}
 
 
@@ -46,6 +52,46 @@ class ArchiveTests(unittest.TestCase):
                         r["data"]["run_id"] = expected[seq]["data"]["run_id"]
                     self.assertEqual(r, expected[seq])
                 self.assertEqual(len(session.trace.records), len(expected))
+
+    def test_limit_pairs_change_explanation_only(self):
+        root = ROOT / "limits"
+
+        def by_input(folder):
+            pairs = {}
+            for path in (root / folder).glob("*/trace.jsonl"):
+                rows = read(path)
+                events = [r["data"] for r in rows if r["kind"] == "event"]
+                key = json.dumps(events, sort_keys=True)
+                self.assertNotIn(key, pairs)
+                pairs[key] = rows
+            return pairs
+
+        before, after = by_input("before"), by_input("after")
+        self.assertEqual(len(before), 3)
+        self.assertEqual(before.keys(), after.keys())
+        for key, rows in after.items():
+            audit(rows)
+            final = rows[-1]["data"].copy()
+            self.assertEqual(len(final.pop("limit_reviews")), 1)
+            self.assertEqual(final, before[key][-1]["data"])
+
+    def test_limit_experiment_replay(self):
+        for folder in ("model", "retest", "example", "validated"):
+            root = ROOT / "limits" / folder
+            result = json.loads((root / "result.json").read_text(encoding="utf-8"))
+            expected = read(root / result["trace"])
+            model = RecordedAnnotations(expected)
+            model.check_values = folder == "validated"
+            session, steps = exercise(model)
+            self.assertEqual(steps, result["steps"])
+            self.assertEqual(len(session.trace.records), len(expected))
+            for row, saved in zip(session.trace.records, expected):
+                if row["kind"] == "session":
+                    row["data"]["run_id"] = saved["data"]["run_id"]
+                self.assertEqual(row, saved)
+            for key, value in result["metrics"].items():
+                if key != "elapsed_ms":
+                    self.assertEqual(session.metrics()[key], value)
 
     def test_control_experiments(self):
         with (ROOT / "sensitivity.csv").open(encoding="utf-8-sig", newline="") as stream:

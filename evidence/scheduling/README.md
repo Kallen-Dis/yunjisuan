@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[第三轮限量确认、利润边界与模型复测](limits/README.md)
+
 [第二轮群聊核验与修复前后日志](discussion/README.md) · [混合主张的真实模型记录](discussion/model/982c2f742831/trace.jsonl)
 
 基线版本 `0d20ffc`。本组补充实验使用 SIM-001，原四个案例和网页的“策略对照”仍对应原报告。[逐例数据与日志路径](results.csv) · [输入及预期](../../promotion/scenarios.py) · [回合上限与分项实验](sensitivity.csv)

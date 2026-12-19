@@ -1,9 +1,17 @@
 from dataclasses import dataclass
+from decimal import Decimal
 import json
 import os
+import re
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+
+
+def amounts_and_counts(text):
+    """Compare explicit amounts and counts, allowing 36 and 36.00 to match."""
+    return {(Decimal(value), unit) for value, unit in
+            re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", text.replace("−", "-"))}
 
 
 @dataclass(frozen=True)
@@ -66,10 +74,13 @@ class Model:
                 content = content.partition("\n")[2][:-3].strip()
             reply = json.loads(content)
             summary, citations = reply["summary"], reply["evidence_ids"]
-            if (not isinstance(summary, str) or not summary.strip() or len(summary) > 300
+            if (not isinstance(summary, str) or not summary.strip().strip(" .。…！!") or len(summary) > 300
+                or summary.strip().rstrip("。.!！") in {"核验结论", "摘要", "核验结果", "summary", "verified_summary"}
                 or not isinstance(citations, list) or not citations
                 or any(not isinstance(ref, str) or ref not in refs for ref in citations)):
                 raise ValueError("模型结论结构或证据引用无效")
+            if not amounts_and_counts(summary) <= amounts_and_counts(fallback):
+                raise ValueError("模型添加了未经核验的金额或件数")
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
             trace.add("model_call", {"role": role, "model": self.name, "status": "failed",
                                      "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
