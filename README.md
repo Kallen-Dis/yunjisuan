@@ -7,6 +7,7 @@
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
 - [十分钟答辩演示脚本](docs/defense-demo.md)
 - [首轮真实模型实验与复现记录](evidence/real-model/README.md)
+- [提交版设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [本次实测与原始日志](evidence/final-submission/README.md)
 
 ## 从仓库克隆到启动
 

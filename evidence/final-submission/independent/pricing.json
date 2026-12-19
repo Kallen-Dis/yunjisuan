@@ -1,0 +1,25 @@
+{
+  "role": "pricing",
+  "mode": "local-llm",
+  "artifact_id": "r0011",
+  "output": {
+    "coupon": 2001,
+    "min_margin": 1500,
+    "rows": {
+      "D": {
+        "pay_price": 6499,
+        "margin": 1499,
+        "max_coupon": 2000,
+        "eligible": false,
+        "formula": [
+          8500,
+          2001,
+          4200,
+          800
+        ],
+        "fact_id": "r0009"
+      }
+    }
+  },
+  "trace": "evidence/final-submission/independent/traces/b2d888716feb/trace.jsonl"
+}

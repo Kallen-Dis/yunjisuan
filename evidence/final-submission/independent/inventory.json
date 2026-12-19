@@ -1,0 +1,16 @@
+{
+  "role": "inventory",
+  "mode": "local-llm",
+  "artifact_id": "r0011",
+  "output": {
+    "region": "华南",
+    "rows": {
+      "B": {
+        "available": 150,
+        "warehouse": "SC",
+        "fact_id": "r0009"
+      }
+    }
+  },
+  "trace": "evidence/final-submission/independent/traces/14d4d9dd4b72/trace.jsonl"
+}

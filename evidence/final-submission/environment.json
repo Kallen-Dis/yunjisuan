@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-19T07:23:02.600285+00:00",
+  "commit": "ab128d132d49399a952edcd610df80a35421428d",
+  "python": "3.13.2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.12.1+cpu",
+  "transformers": "4.57.4",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "model_device": "cpu",
+  "dataset": "SIM-001",
+  "repeat": 1,
+  "turn_budget": 9
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "role": "inventory",
+    "expected": {
+      "region": "华南",
+      "sku": "B",
+      "available": 150,
+      "warehouse": "SC"
+    },
+    "actual": {
+      "region": "华南",
+      "sku": "B",
+      "available": 150,
+      "warehouse": "SC"
+    },
+    "passed": true,
+    "model_checks": [
+      {
+        "role": "库存与履约",
+        "model": "qwen2.5-0.5b-instruct",
+        "status": "ok",
+        "input_tokens": 135,
+        "output_tokens": 23
+      }
+    ],
+    "result_file": "evidence/final-submission/independent/inventory.json",
+    "trace": "evidence/final-submission/independent/traces/14d4d9dd4b72/trace.jsonl"
+  },
+  {
+    "role": "pricing",
+    "expected": {
+      "sku": "D",
+      "coupon": 2001,
+      "min_margin": 1500,
+      "margin": 1499,
+      "eligible": false
+    },
+    "actual": {
+      "sku": "D",
+      "coupon": 2001,
+      "min_margin": 1500,
+      "margin": 1499,
+      "eligible": false
+    },
+    "passed": true,
+    "model_checks": [
+      {
+        "role": "定价与利润",
+        "model": "qwen2.5-0.5b-instruct",
+        "status": "ok",
+        "input_tokens": 160,
+        "output_tokens": 60
+      }
+    ],
+    "result_file": "evidence/final-submission/independent/pricing.json",
+    "trace": "evidence/final-submission/independent/traces/b2d888716feb/trace.jsonl"
+  },
+  {
+    "role": "planner",
+    "expected": {
+      "status": "blocked",
+      "sku": null,
+      "alternative": {
+        "sku": "B",
+        "quantity": 210,
+        "requires_approval": true
+      },
+      "pending_skus": [
+        "E"
+      ]
+    },
+    "actual": {
+      "status": "blocked",
+      "sku": null,
+      "alternative": {
+        "sku": "B",
+        "quantity": 210,
+        "requires_approval": true
+      },
+      "pending_skus": [
+        "E"
+      ]
+    },
+    "passed": true,
+    "model_checks": [
+      {
+        "role": "活动策划",
+        "model": "qwen2.5-0.5b-instruct",
+        "status": "ok",
+        "input_tokens": 192,
+        "output_tokens": 93
+      }
+    ],
+    "result_file": "evidence/final-submission/independent/planner.json",
+    "trace": "evidence/final-submission/independent/traces/99308f677eb5/trace.jsonl"
+  }
+]
