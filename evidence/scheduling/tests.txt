@@ -22,6 +22,12 @@ test_parallel_browser_views (test_limit_review.LimitReviewTests.test_parallel_br
 test_placeholder_is_not_a_successful_model_summary (test_limit_review.LimitReviewTests.test_placeholder_is_not_a_successful_model_summary) ... ok
 test_stale_or_edited_approval_does_not_change_state (test_limit_review.LimitReviewTests.test_stale_or_edited_approval_does_not_change_state) ... ok
 test_tampered_limit_verdict_is_rejected (test_limit_review.LimitReviewTests.test_tampered_limit_verdict_is_rejected) ... ok
+test_archived_inventory_summaries (test_paraphrases.ParaphraseTests.test_archived_inventory_summaries) ... ok
+test_claim_and_verified_value (test_paraphrases.ParaphraseTests.test_claim_and_verified_value) ... ok
+test_list_permutations_and_boundaries (test_paraphrases.ParaphraseTests.test_list_permutations_and_boundaries) ... ok
+test_malformed_lists_do_not_throw (test_paraphrases.ParaphraseTests.test_malformed_lists_do_not_throw) ... ok
+test_paired_paraphrases (test_paraphrases.ParaphraseTests.test_paired_paraphrases) ... ok
+test_scoped_lists (test_paraphrases.ParaphraseTests.test_scoped_lists) ... ok
 test_both_strategies_meet_all_case_assertions (test_promotion.PromotionTests.test_both_strategies_meet_all_case_assertions) ... ok
 test_claims_do_not_change_formal_conditions (test_promotion.PromotionTests.test_claims_do_not_change_formal_conditions) ... ok
 test_coupon_invalidation_and_baseline_turns (test_promotion.PromotionTests.test_coupon_invalidation_and_baseline_turns) ... ok
@@ -53,6 +59,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 53 tests in 4.054s
+Ran 59 tests in 4.296s
 
 OK

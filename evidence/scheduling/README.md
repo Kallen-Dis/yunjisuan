@@ -1,6 +1,6 @@
 # 促销条件撤销后的调度与证据核验
 
-[第四轮商品与数字核对及对照日志](grounding/README.md)
+[商品与数值核对、中文改写和误拦复查](grounding/README.md)
 
 [第三轮限量确认、利润边界与模型复测](limits/README.md)
 

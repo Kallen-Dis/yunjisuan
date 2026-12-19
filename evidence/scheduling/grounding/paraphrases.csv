@@ -1,0 +1,29 @@
+﻿地区,角色,受控回复,符合事实,改前来源,改后来源,最终选品
+华南,inventory,华南地区可售商品总量为：A 120件，B 150件，C 110件，D 130件，E 库存待核实。,是,fallback,llm,不可发布
+华南,inventory,华南地区可售商品总量为：A 150件，B 120件，C 110件，D 130件，E 库存待核实。,否,fallback,fallback,不可发布
+华东,inventory,在华东，商品A的可售库存为300件。,是,fallback,llm,A
+华东,inventory,在华南，商品A的可售库存为300件。,否,fallback,fallback,A
+华东,inventory,A、B和C的可售量分别为300、210和110件。,是,fallback,llm,A
+华东,inventory,A、B和C的可售量分别为300、110和210件。,否,fallback,fallback,A
+华南,inventory,A和B分别可售120件、150件。,是,fallback,llm,不可发布
+华南,inventory,A和B分别可售120件。,否,fallback,fallback,不可发布
+华东,inventory,E的库存尚未核实，A可售300件,是,fallback,llm,A
+华东,inventory,A的库存尚未核实，A可售300件,否,fallback,fallback,A
+华东,pricing,A和B的单件利润分别是21元和36元,是,fallback,llm,A
+华东,pricing,A和B的单件利润分别是36元和21元,否,fallback,fallback,A
+华东,pricing,商品D每件利润为15元，刚好达到利润底线。,是,fallback,llm,A
+华东,pricing,商品A每件利润为21元，刚好达到利润底线。,否,fallback,fallback,A
+华东,pricing,A的单件利润为21元，高于15元的利润底线。,是,fallback,llm,A
+华东,pricing,D的单件利润为15元，高于15元的利润底线。,否,fallback,fallback,A
+华东,pricing,使用20元优惠券后，B每件可赚36元。,是,fallback,llm,A
+华东,pricing,使用15元优惠券后，B每件可赚36元。,否,fallback,fallback,A
+华东,planner,本次活动建议选用商品A，限量为200件，每件利润为21元。,是,fallback,llm,A
+华东,planner,本次活动建议选用商品B，限量为200件，每件利润为21元。,否,fallback,fallback,A
+华东,planner,单件利润21元，活动限量200件，推荐A。,是,fallback,llm,A
+华东,planner,单件利润21元，活动限量200件，推荐A，建议选择B。,否,fallback,fallback,A
+华东,planner,建议选择A（限量200件，单件利润21元），可以发布。,是,fallback,llm,A
+华东,planner,建议选择A（限量200件，单件利润21元），不可以发布。,否,fallback,fallback,A
+华南,planner,目前没有符合条件的商品，因此暂时无法发布活动。,是,fallback,llm,不可发布
+华南,planner,目前没有符合条件的商品，因此可以发布活动。,否,fallback,fallback,不可发布
+华南,planner,活动暂不具备发布条件。,是,fallback,llm,不可发布
+华南,planner,活动已具备发布条件。,否,fallback,fallback,不可发布

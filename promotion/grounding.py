@@ -17,63 +17,153 @@ def compact(text):
     return re.sub(r"\s+", "", text).strip("。.!")
 
 
+NUMBER = r"[+-]?\d+(?:\.\d+)?"
+STOCK = r"(?:可售(?:库存|量|数量)?|库存)"
+PROFIT = r"(?:(?:单件|每件)?利润|每件可赚)"
+JOIN = r"(?:、|,|和|及|与)"
+ITEMS = rf"[A-Z](?:{JOIN}[A-Z])+"
+
+
+def expand_lists(sentence, stock):
+    """Expand a parallel list to individual facts. Keep any following clauses."""
+    metric, unit, number = (STOCK, "件", r"\d+") if stock else (PROFIT, "元", NUMBER)
+    prefix = rf"(?:商品)?({ITEMS})(?:的)?(?:{metric}分别|分别{metric})(?:为|是|:)?"
+    values = rf"((?:{number}{unit}?{JOIN})+{number}{unit})"
+    match = re.fullmatch(prefix + values + r"(?:,(.*))?", sentence)
+    if not match:
+        return None
+    skus = re.split(JOIN, match[1])
+    amounts = re.split(JOIN, match[2])
+    if len(skus) != len(amounts) or len(set(skus)) != len(skus):
+        return None
+    label = "可售" if stock else "利润"
+    facts = [sku + label + value.removesuffix(unit) + unit for sku, value in zip(skus, amounts)]
+    suffix = match[3]
+    if suffix is not None:
+        if not stock and suffix in ("均达标", "均不达标"):
+            facts = [fact + "," + suffix[1:] for fact in facts]
+        elif not suffix or not re.match(r"(?:商品)?[A-Z]", suffix):
+            return None
+        else:
+            facts.append(suffix)
+    return ",".join(facts)
+
+
 def check_stock(text, output):
     area = re.escape(output["region"])
     text = text.removeprefix("库存与履约助手").removeprefix("确认了")
-    text = re.sub(rf"^(?:区域)?{area}(?:地区)?", "", text)
-    text = re.sub(r"^(?:以下产品的可售数量|的库存情况|可售商品总量)?[:。]", "", text)
-    for part in re.split("[,;、。]", text):
-        match = re.fullmatch(r"([A-Z])(?:库存待核实|(?:可售|库存为?)?(\d+)件)", part)
-        if not match or match[1] not in output["rows"]:
-            return False
-        count = int(match[2]) if match[2] else None
-        if output["rows"][match[1]]["available"] != count:
-            return False
+    text = re.sub(rf"^(?:在|区域)?{area}(?:地区)?[,]?", "", text)
+    text = re.sub(r"^(?:以下产品的可售数量|的库存情况|可售商品总量|可售物品的数量|库存情况)?(?:为)?[:。]", "", text)
+    rows = output["rows"]
+    for sentence in re.split("[;。]", text):
+        if "分别" in sentence:
+            sentence = expand_lists(sentence, True)
+            if sentence is None:
+                return False
+        for part in re.split("[,、]", sentence):
+            part = re.sub(r"^库存待核实的是([A-Z])$", r"\1库存待核实", part)
+            match = re.fullmatch(
+                rf"(?:商品)?([A-Z])的?(?:(?:库存)?(?:待核实|尚未核实|有待核实|仍待核实|尚待核实)|(?:{STOCK}(?:为|是|:)?)?(\d+)件)", part)
+            if not match or match[1] not in rows:
+                return False
+            count = int(match[2]) if match[2] else None
+            if rows[match[1]]["available"] != count:
+                return False
     return True
+
+
+def price_verdict(part, row, minimum):
+    if part in ("达标", "不达标", "符合要求", "不符合要求"):
+        return row["eligible"] == (part in ("达标", "符合要求"))
+    match = re.fullmatch(rf"(高于|低于|达到|等于|刚好达到|恰好达到)(?:({NUMBER})元的?)?(?:利润底线|最低单件利润|最低利润要求)", part)
+    if not match or (match[2] and Decimal(match[2]) != Decimal(minimum) / 100):
+        return False
+    delta = row["margin"] - minimum
+    return {"高于": delta > 0, "低于": delta < 0, "达到": delta >= 0, "等于": delta == 0,
+            "刚好达到": delta == 0, "恰好达到": delta == 0}[match[1]]
 
 
 def check_prices(text, output):
     text = text.removeprefix("优惠券打折后,")
-    last = None
-    for part in re.split("[,;。]", text):
-        if part in ("达标", "不达标"):
-            if last is None or last["eligible"] != (part == "达标"):
+    rows = output["rows"]
+    for sentence in re.split("[;。]", text):
+        coupon = re.match(rf"^(?:使用|用)({NUMBER})元优惠券后,", sentence)
+        if coupon:
+            if Decimal(coupon[1]) != Decimal(output["coupon"]) / 100:
                 return False
-            last = None
-            continue
-        match = re.fullmatch(r"(优惠券|券额|最低(?:单件)?利润|([A-Z])(?:单件)?利润)为?([+-]?\d+(?:\.\d+)?)元", part)
-        if not match:
-            return False
+            sentence = sentence[coupon.end():]
+        if "分别" in sentence:
+            sentence = expand_lists(sentence, False)
+            if sentence is None:
+                return False
         last = None
-        if match[2]:
-            last = output["rows"].get(match[2])
-            if not last:
+        for part in sentence.split(","):
+            match = re.fullmatch(
+                rf"(优惠券|券额|最低(?:单件)?利润|利润底线|(?:商品)?([A-Z])的?{PROFIT})(?:为|是|:)?({NUMBER})元", part)
+            if not match:
+                if last is None or not price_verdict(part, last, output["min_margin"]):
+                    return False
+                last = None
+                continue
+            last = None
+            if match[2]:
+                last = rows.get(match[2])
+                if not last:
+                    return False
+                expected = last["margin"]
+            else:
+                expected = output["coupon" if match[1] in ("优惠券", "券额") else "min_margin"]
+            if Decimal(match[3]) != Decimal(expected) / 100:
                 return False
-            expected = last["margin"]
-        else:
-            expected = output["min_margin" if match[1].startswith("最低") else "coupon"]
-        if Decimal(match[3]) != Decimal(expected) / 100:
-            return False
     return True
 
 
 def check_plan(text, output):
     if output["status"] == "blocked":
-        return bool(re.fullmatch(
-            r"(?:当前|目前)?(?:(?:没有证据充分且满足全部条件的商品|无符合条件的商品)(?:,活动不可发布)?|活动不可发布)", text))
-    parts = re.split("[,;。]", text)
-    if not re.fullmatch(rf"(?:建议)?(?:选择|选用|选)?{re.escape(output['sku'])}", parts[0]):
-        return False
-    for part in parts[1:]:
-        count = re.fullmatch(r"(?:活动)?限量(\d+)件", part)
-        margin = re.fullmatch(r"(?:单件)?利润为?([+-]?\d+(?:\.\d+)?)元", part)
+        reason = r"(?:没有证据充分且满足全部条件的商品|(?:没有|无)符合条件的商品)"
+        stop = r"(?:暂时|暂)?(?:不可|不能|无法|不可以)"
+        verdict = rf"(?:活动{stop}发布|{stop}发布活动|活动暂不具备发布条件)"
+        return bool(re.fullmatch(rf"(?:当前|目前)?(?:{reason}(?:,(?:因此|所以)?{verdict})?|{verdict})", text))
+    # Parentheses may introduce details, but never discard the text within.
+    if "(" in text or ")" in text:
+        if not re.fullmatch(r"[^()]+\([^()]+\)[^()]*", text):
+            return False
+        text = text.replace("(", ",").replace(")", "")
+    text = re.sub(r"^限量(\d+)件的(?:商品)?([A-Z])(?:的)?(?=(?:单件|每件)?利润)", r"限量\1件,\2,", text)
+    selected = False
+    for part in re.split("[,;。]", text):
+        if re.fullmatch(rf"(?:本次活动)?(?:建议|推荐)?(?:选择|选用|选)?(?:商品)?{re.escape(output['sku'])}", part):
+            if selected:
+                return False
+            selected = True
+            continue
+        count = re.fullmatch(r"(?:活动)?限量(?:为|是|:)?(\d+)件", part)
+        margin = re.fullmatch(rf"{PROFIT}(?:为|是|:)?({NUMBER})元", part)
         if count and int(count[1]) == output["quantity"]:
             continue
         if margin and Decimal(margin[1]) == Decimal(output["margin"]) / 100:
             continue
-        if part != "活动可发布":
+        if not re.fullmatch(r"(?:活动)?可以?发布", part):
             return False
-    return True
+    return selected
+
+
+def check_resolution(text, row):
+    if text == compact(verification_note(row)):
+        return True
+    if row["verified"] is None:
+        return False
+    metric = row["metric"]
+    sku = re.escape(row["sku"])
+    claim = {"stock": "(?:声称可售|主张可售量)", "quantity": "建议限量", "margin": "(?:声称利润|主张利润)"}[metric]
+    actual = "(?:实际利润|核实利润)" if metric == "margin" else "(?:实际可售|核实可售量)"
+    scale, unit = (100, "元") if metric == "margin" else (1, "件")
+    verdict = "主张不成立|拒绝该主张" if row["status"] == "rejected" else (
+        "库存足够" if metric == "quantity" else "主张成立|通过数据核实")
+    pattern = rf"{sku}{claim}为?({NUMBER}){unit},{actual}为?({NUMBER}){unit},(?:{verdict})(?:\({re.escape(row['proof'])}\))?"
+    match = re.fullmatch(pattern, text)
+    return bool(match and Decimal(match[1]) == Decimal(row["claimed"]) / scale
+                and Decimal(match[2]) == Decimal(row["verified"]) / scale)
 
 
 def check_summary(summary, output):
@@ -89,8 +179,8 @@ def check_summary(summary, output):
         # A claimed quantity is not necessarily a verified quantity.
         role = "定价与利润" if output["resolutions"][0]["metric"] == "margin" else "库存与履约"
         text = text.removeprefix(role + "助手:")
-        verified = {compact(verification_note(row)) for row in output["resolutions"]}
-        return all(part in verified for part in text.split(";"))
+        return all(any(check_resolution(part, row) for row in output["resolutions"])
+                   for part in re.split("[;。]", text))
     if "status" in output:
         return check_plan(text, output)
     if "region" in output:
