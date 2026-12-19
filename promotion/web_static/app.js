@@ -224,6 +224,12 @@ function renderMessages(scroll) {
                     () => openProof(view, record.id)));
                 list.append(info);
             }
+            if (data.repeat_of?.length) {
+                const info = node("div", "dispatch");
+                info.append(button("本条消息合并了 " + data.repeat_of.length + " 项重复主张", "message-link",
+                    () => openProof(view, record.id)));
+                list.append(info);
+            }
             for (const ref of new Set(data.prior_checks || [])) {
                 if (!ref) continue;
                 const check = byRecord.get(ref).data;
@@ -254,6 +260,11 @@ function renderMessages(scroll) {
             const output = byRecord.get(record.refs[0])?.data.output;
             const call = view.records[record.seq - 3]; // model_call, artifact, message
             const gaps = call?.kind === "model_call" ? call.data.missing_results : null;
+            if (call?.kind === "model_call" && call.data.citation_error) {
+                const info = node("div", "dispatch");
+                info.append(button("模型引用不完整，查看未采用的说明", "message-link", () => openProof(view, call.id)));
+                list.append(info);
+            }
             if (data.origin === "llm" && (view.kind === "chat" || gaps?.length) && output) {
                 const details = node("details");
                 details.append(node("summary", "", gaps?.length ?
@@ -344,7 +355,7 @@ function proofLabel(record) {
         evidence: data.locator || record.id, artifact: roleName(data.role) + "产物",
         reuse: "历史复用", judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
         message: roleName(data.speaker) + "发言", dispatch_result: "执行结果",
-        resolution: "主张处置", event: "会话输入", final: "最终结论",
+        resolution: "主张处置", event: "会话输入", final: "最终结论", model_call: "模型调用",
     };
     return labels[record.kind] || record.kind;
 }
@@ -403,6 +414,12 @@ function discussionLinks(card, source, record, index) {
 function recordDetails(record, index) {
     const data = record.data;
     const detail = node("div", "proof-stack");
+    if (record.kind === "model_call" && data.citation_error) {
+        const issue = data.citation_error;
+        detail.append(node("p", "", "未采用的模型原文 · " + issue.summary),
+            node("p", "section-note", "模型已引用 " + issue.supplied.join("、")),
+            node("p", "", "缺少对应依据 " + issue.missing.join("、") + "，已采用规则说明。"));
+    }
     if (record.kind === "dispatch" && data.ready_actions) {
         const event = index.get(record.refs[0]);
         const trigger = event?.data;
@@ -481,6 +498,12 @@ function recordDetails(record, index) {
     }
     if (record.kind === "event" && data.type !== "independent") {
         detail.append(node("p", "section-note", eventText(record, {})));
+        for (const [pos, first] of data.repeat_of || []) {
+            const claim = data.claims[first - 1];
+            const n = claim.metric === "margin" ? money(claim.claimed) : claim.claimed + " 件";
+            detail.append(node("p", "section-note",
+                `第 ${pos} 项与第 ${first} 项合并核查 · ${claim.sku} ${metricNames[claim.metric]} ${n}`));
+        }
         if (data.retained_margins) {
             detail.append(node("p", "section-note", "下列核查仅沿用利润金额，达标结果以新定价产物为准。"));
         }

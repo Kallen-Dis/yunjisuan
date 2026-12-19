@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .agents import ROLE_NAMES
 from .claims import parse_message
-from .grounding import check_summary, missing_results
+from .grounding import check_summary, matches_resolutions, missing_results, uncited_results
 from .data import Catalog, Constraints, same_value, unique_fields
 from .reuse import snapshot
 
@@ -272,6 +272,9 @@ def check_turn(records, session, dispatch):
     expected = ["artifact", "message"] if offline else ["model_call", "artifact", "message"]
     require([r["kind"] for r in actions] == expected, rid, "单回合调用、产物或发言缺失或重复")
     product, message = actions[-2:]
+    if data["action"] == "verify":
+        resolved = [r["id"] for r in records if r["kind"] == "resolution"]
+        require(resolved and product["refs"] == [rid, *resolved], rid, "复核产物未逐项收录本回合处置记录")
     note = message["data"]
     require(message["refs"][0] == product["id"] and note["speaker"] == data["role"],
             rid, "发言未绑定本回合产物")
@@ -288,11 +291,27 @@ def check_turn(records, session, dispatch):
                 and call["summary_ref"] == product["data"]["output"]["judgments"]["selection"]
                 and (note["evidence_ids"] == [call["summary_ref"]] if call["status"] == "ok"
                      else not note["evidence_ids"]), rid, "策划说明未引用本次选品判断")
+    output = product["data"]["output"]
+    if "citation_error" in call or call.get("error") == "CitationMismatch":
+        issue = call.get("citation_error")
+        require(call["status"] == "failed" and call.get("error") == "CitationMismatch"
+                and not note["evidence_ids"] and isinstance(issue, dict)
+                and isinstance(issue.get("summary"), str) and check_summary(issue["summary"], output)
+                and isinstance(issue.get("supplied"), list) and issue["supplied"]
+                and all(ref in actions[0]["refs"] for ref in issue["supplied"]),
+                rid, "引用异常记录不完整")
+        missing = uncited_results(issue["summary"], output, issue["supplied"])
+        require(missing and issue.get("missing") == missing, rid, "缺少的引用与模型原文不符")
     if call["status"] == "ok":
+        if call.get("per_resolution"):
+            checks = output.get("resolutions", [])
+            require(len(checks) > 1 and note["evidence_ids"] == [r["id"] for r in checks]
+                    and matches_resolutions(note["text"].split("；"), checks), rid, "核查编号与对应说明不符")
         if call.get("checked_summary"):
-            require(check_summary(note["text"], product["data"]["output"]), rid, "模型说明与本回合产物不符")
+            require(check_summary(note["text"], output), rid, "模型说明与本回合产物不符")
+        require(not uncited_results(note["text"], output, note["evidence_ids"]), rid, "模型引用未覆盖所述结果")
         if "missing_results" in call:
-            actual = missing_results(note["text"], product["data"]["output"])
+            actual = missing_results(note["text"], output)
             require(call.get("checked_summary") and call["missing_results"] == actual,
                     rid, "模型说明遗漏项与原文不符")
         require(note["evidence_ids"] and all(type(call[k]) is int and call[k] > 0
@@ -398,6 +417,20 @@ def audit(records, catalog=None):
                         source = index[ref]["data"]
                         require(claim == {k: source[k] for k in ("sku", "metric", "claimed")},
                                 rid, "重复主张的商品、指标或数值不一致")
+                if "repeat_of" in data:
+                    # Rebuild the complete mapping independently, before removing any positions.
+                    seen, expected, pending = {}, [], []
+                    for pos, claim in enumerate(incoming, 1):
+                        if "prior_checks" in data and data["prior_checks"][pos - 1] is not None:
+                            continue
+                        key = (claim["sku"], claim["metric"], claim["claimed"])
+                        if key in seen:
+                            expected.append([pos, seen[key]])
+                        else:
+                            seen[key] = pos
+                            pending.append(claim)
+                    require(session["strategy"] == "reuse" and expected and same_value(data["repeat_of"], expected),
+                            rid, "同一消息的重复主张位置或内容不符")
                 if pending and "planner" in active:
                     invalidated["planner"] = active.pop("planner")
                 claims.extend((rid, claim) for claim in pending)

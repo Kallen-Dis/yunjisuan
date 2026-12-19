@@ -7,15 +7,32 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from .data import unique_fields
-from .grounding import UnverifiedSummary, check_summary, missing_results
+from .agents import verification_note
 from .brief import yuan
+from .data import unique_fields
+from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, matches_resolutions,
+                        missing_results, uncited_results)
 
 
 def amounts_and_counts(text):
     """Compare explicit amounts and counts, allowing 36 and 36.00 to match."""
     return {(Decimal(value), unit) for value, unit in
             re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", text.replace("−", "-"))}
+
+
+def resolution_prompt(row):
+    """Keep the proposed and observed quantities distinct within a short reply."""
+    sku, n, value = row["sku"], row["claimed"], row["verified"]
+    if value is None:
+        return verification_note(row).replace(" ", "")
+    if row["metric"] == "margin":
+        fact = f"{sku}主张利润{yuan(n)}，实际利润{yuan(value)}"
+    else:
+        label = "建议限量" if row["metric"] == "quantity" else "主张可售量"
+        fact = f"{sku}{label}{n}件，实际可售{value}件"
+    verdict = "主张不成立" if row["status"] == "rejected" else (
+        "库存足够" if row["metric"] == "quantity" else "主张成立")
+    return f"{fact}，{verdict}"
 
 
 @dataclass(frozen=True)
@@ -68,7 +85,16 @@ class Model:
         selection = (output or {}).get("judgments", {}).get("selection")
         allowed = refs
         context = {}
-        if selection and selection in refs:
+        checks = (output or {}).get("resolutions", [])
+        if len(checks) > 1:
+            context["per_resolution"] = True
+            payload["messages"][0]["content"] = (
+                "你是促销核查助手。按证据编号逐条简述核查结果，保留各项主张、核实值和结论。"
+                "只输出一个 JSON 对象，键为原证据编号，值为对应的中文字符串。"
+            )
+            payload["messages"][1]["content"] = json.dumps(
+                {row["id"]: resolution_prompt(row) for row in checks}, ensure_ascii=False)
+        elif selection and selection in refs:
             # The selection links both upstream artifacts, constraints and corrections.
             # Keep the full provenance in the trace, send only the relevant ID.
             allowed = [selection]
@@ -109,7 +135,16 @@ class Model:
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
                 content = content.partition("\n")[2][:-3].strip()
             reply = json.loads(content, object_pairs_hook=unique_fields)
-            summary, citations = reply["summary"], reply["evidence_ids"]
+            if len(checks) > 1:
+                citations = [row["id"] for row in checks]
+                if not isinstance(reply, dict) or set(reply) != set(citations):
+                    raise UnverifiedSummary("核查编号缺失或多余")
+                parts = [reply[ref] for ref in citations]
+                if not matches_resolutions(parts, checks):
+                    raise UnverifiedSummary("核查编号与对应说明不符")
+                summary = "；".join(part.strip().rstrip("。.!") for part in parts)
+            else:
+                summary, citations = reply["summary"], reply["evidence_ids"]
             if (not isinstance(summary, str) or not summary.strip().strip(" .。…！!") or len(summary) > 300
                 or summary.strip().rstrip("。.!！") in {"核验结论", "摘要", "核验结果", "summary", "verified_summary"}
                 or not isinstance(citations, list) or not citations
@@ -119,14 +154,23 @@ class Model:
                 raise ValueError("模型添加了未经核验的金额或件数")
             if output is not None and not check_summary(summary, output):
                 raise UnverifiedSummary("模型说明与当前回合的已核实事实不匹配")
+            if output:
+                missing = uncited_results(summary, output, citations)
+                if missing:
+                    context["citation_error"] = dict(summary=summary, supplied=citations, missing=missing)
+                    raise CitationMismatch("发言未引用对应的核查依据")
+                context["missing_results"] = missing_results(summary, output)
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
             trace.add("model_call", {**context, "role": role, "model": self.name, "status": "failed",
                                      "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
                                      "output_tokens": usage.get("completion_tokens")}, refs)
-            return {"text": fallback + "（本回合模型请求或校验失败，使用规则说明。）",
+            reason = "本回合模型请求或校验失败"
+            if isinstance(exc, CitationMismatch):
+                reason = "模型引用未覆盖所述结果"
+            elif len(checks) > 1 and isinstance(exc, UnverifiedSummary):
+                reason = "模型未按编号准确说明全部核查结果"
+            return {"text": fallback + f"（{reason}，使用规则说明。）",
                     "evidence_ids": [], "origin": "fallback"}
-        if output:
-            context["missing_results"] = missing_results(summary, output)
         trace.add("model_call", {**context, "role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
                                  "input_tokens": usage.get("prompt_tokens"),
                                  "output_tokens": usage.get("completion_tokens")}, refs)

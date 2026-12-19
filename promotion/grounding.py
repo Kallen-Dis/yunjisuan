@@ -10,6 +10,10 @@ class UnverifiedSummary(ValueError):
     pass
 
 
+class CitationMismatch(ValueError):
+    pass
+
+
 def compact(text):
     text = unicodedata.normalize("NFKC", text).replace("−", "-")
     if re.search(r"\d\s+\d", text):
@@ -85,7 +89,7 @@ def price_verdict(part, row, minimum):
             "刚好达到": delta == 0, "恰好达到": delta == 0}[match[1]]
 
 
-def check_prices(text, output, covered=None):
+def check_prices(text, output, covered=None, *, mentioned=None):
     text = text.removeprefix("优惠券打折后,")
     rows = output["rows"]
     for sentence in re.split("[;。]", text):
@@ -116,6 +120,8 @@ def check_prices(text, output, covered=None):
                 last = match[2]
                 if last not in rows:
                     return False
+                if mentioned is not None:
+                    mentioned.add(last)
                 expected = rows[last]["margin"]
             else:
                 expected = output["coupon" if match[1] in ("优惠券", "券额") else "min_margin"]
@@ -178,6 +184,14 @@ def check_resolution(text, row, *, single=True):
                 and Decimal(match[2]) == Decimal(row["verified"]) / scale)
 
 
+def matches_resolutions(parts, rows):
+    """Check each explanation against its own resolution, including conflicting amounts."""
+    return len(parts) == len(rows) and all(
+        isinstance(text, str) and check_resolution(compact(text), row, single=False)
+        for text, row in zip(parts, rows)
+    )
+
+
 def check_summary(summary, output):
     """Only accept supported phrasing. Unknown claims get the verified explanation."""
     text = compact(summary)
@@ -199,6 +213,25 @@ def check_summary(summary, output):
     if "region" in output:
         return check_stock(text, output)
     return check_prices(text, output)
+
+
+def uncited_results(summary, output, citations):
+    """A valid reference to another item cannot support a reported result."""
+    cited = set(citations)
+    if "rows" in output:
+        mentioned = set()
+        if "region" in output:
+            check_stock(compact(summary), output, mentioned)
+        else:
+            # A profit figure needs support even without an eligibility verdict.
+            check_prices(compact(summary), output, mentioned=mentioned)
+        return [row["fact_id"] for sku, row in output["rows"].items()
+                if sku in mentioned and row["fact_id"] not in cited]
+    if "resolutions" in output:
+        skipped = set(missing_results(summary, output))
+        return [row["id"] for row in output["resolutions"]
+                if row["id"] not in skipped and row["id"] not in cited]
+    return []  # Planner citations are restricted to the selection judgment.
 
 
 def missing_results(summary, output):

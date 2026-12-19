@@ -7,6 +7,15 @@ test_other_floor_cannot_supply_a_coupon_and_no_extra_choices_after_finish (test_
 test_preview_equals_dispatch_including_idle_and_restored_roles (test_budget_preview.BudgetPreviewTests.test_preview_equals_dispatch_including_idle_and_restored_roles) ... ok
 test_rejected_edit_preserves_session_and_acceptance_requires_current_version (test_budget_preview.BudgetPreviewTests.test_rejected_edit_preserves_session_and_acceptance_requires_current_version) ... ok
 test_round_robin_approval_includes_idle_turns (test_budget_preview.BudgetPreviewTests.test_round_robin_approval_includes_idle_turns) ... ok
+test_artifact_cannot_drop_a_resolution_together_with_its_link (test_claim_binding.BindingTests.test_artifact_cannot_drop_a_resolution_together_with_its_link) ... ok
+test_citation_grid (test_claim_binding.BindingTests.test_citation_grid) ... ok
+test_collapsing_repeats_preserves_disagreement_and_original (test_claim_binding.BindingTests.test_collapsing_repeats_preserves_disagreement_and_original) ... ok
+test_historical_and_new_claims_share_neither_metric_nor_product (test_claim_binding.BindingTests.test_historical_and_new_claims_share_neither_metric_nor_product) ... ok
+test_multi_claim_key_order_not_value_order (test_claim_binding.BindingTests.test_multi_claim_key_order_not_value_order) ... ok
+test_partial_summary_and_swapped_trace (test_claim_binding.BindingTests.test_partial_summary_and_swapped_trace) ... ok
+test_recorded_pair (test_claim_binding.BindingTests.test_recorded_pair) ... ok
+test_same_turn_wrong_reference_and_replay (test_claim_binding.BindingTests.test_same_turn_wrong_reference_and_replay) ... ok
+test_unknown_stock_and_no_budget (test_claim_binding.BindingTests.test_unknown_stock_and_no_budget) ... ok
 test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests.test_ambiguous_does_not_imply_the_last_product) ... ok
 test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
 test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
@@ -111,6 +120,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 111 tests in 8.519s
+Ran 120 tests in 9.202s
 
 OK

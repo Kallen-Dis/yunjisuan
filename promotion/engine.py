@@ -129,8 +129,20 @@ class Session:
             links = [prior.get((c["sku"], c["metric"], c["claimed"])) for c in claims]
             if any(links):
                 data["prior_checks"] = links
+            # Positions refer to parsed claims (one-based), not punctuation or raw clauses.
+            first, repeats, fresh = {}, [], []
+            for pos, (claim, ref) in enumerate(zip(claims, links), 1):
+                if ref:
+                    continue
+                key = claim["sku"], claim["metric"], claim["claimed"]
+                if self.history and key in first:
+                    repeats.append([pos, first[key]])
+                else:
+                    first[key] = pos
+                    fresh.append(claim)
+            if repeats:
+                data["repeat_of"] = repeats
             self.last_event = self.trace.add("event", data, [ref for ref in links if ref])
-            fresh = [claim for claim, ref in zip(claims, links) if not ref]
             self.queue.extend({**claim, "event": self.last_event} for claim in fresh)
             if fresh:
                 self.invalidate({"planner"}, self.last_event)
