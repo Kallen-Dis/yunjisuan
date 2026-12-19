@@ -116,6 +116,9 @@ def check_plan(catalog, c, fields, record, index, active, resolutions):
     reviews = []
     for ref in resolutions:
         claim = index[ref]["data"]
+        if claim["metric"] == "margin":
+            fresh = index[active["pricing"]]["data"]["output"]["rows"][claim["sku"]]
+            require(claim["verified"] == fresh["margin"], rid, "利润主张核实值与当前定价不符")
         if claim["metric"] != "quantity" or claim["status"] != "verified":
             continue
         sku = claim["sku"]
@@ -235,8 +238,16 @@ def check_reuse(record, index, session, catalog, c, fields, event, version, orig
             and data["inputs"] == values and data["version"] == version
             and refs == [event, data["from"], *(fields[k] for k in values)], rid, "历史复用条件错误")
     origin = index[data["from"]]["data"]
-    require(origin["role"] == role and all(origin["output"][k] == v for k, v in values.items()),
-            rid, "历史来源与当前约束不符")
+    require(origin["role"] == role, rid, "历史产物角色不符")
+    if data.get("operation") == "rescreen":
+        changes = index[event]["data"].get("changes", {})
+        require(role == "pricing" and "min_margin" in changes and "coupon" not in changes
+                and origin["output"]["coupon"] == c.coupon
+                and origin["output"]["min_margin"] != c.min_margin,
+                rid, "利润筛选未使用同券额的定价依据")
+    else:
+        require("operation" not in data and all(origin["output"][k] == v for k, v in values.items()),
+                rid, "历史来源与当前约束不符")
 
 
 def claims_for_review(claims):
@@ -321,7 +332,14 @@ def audit(records, catalog=None):
                 pending_fields = set(data["constraints"])
             elif data["type"] == "update":
                 changes = data["changes"]
-                if "approved_plan" in data or refs:
+                retained = data.get("retained_margins", [])
+                if "retained_margins" in data:
+                    require(session["strategy"] == "reuse" and data["source"] == "user"
+                            and "approved_plan" not in data and "min_margin" in changes
+                            and "coupon" not in changes and retained and refs == retained
+                            and retained == [i for i, role in resolutions.items() if role == "pricing"],
+                            rid, "利润金额核查不适用于当前条件")
+                elif "approved_plan" in data or refs:
                     previous = active.get("planner")
                     require(previous and data.get("approved_plan") == previous and refs == [previous]
                             and data["source"] == "user", rid, "确认记录未引用当前方案")
@@ -335,7 +353,7 @@ def audit(records, catalog=None):
                     if keys.intersection(changes) and role in active:
                         invalidated[role] = active.pop(role)
                 resolutions = {i: role for i, role in resolutions.items()
-                               if not DEPENDENCIES[role].intersection(changes)}
+                               if i in retained or not DEPENDENCIES[role].intersection(changes)}
             elif data["type"] in ("claim", "message", "confirm"):
                 incoming = data["claims"]
                 require(data["source"] == "group_chat" and (data["type"] != "confirm" or not incoming),

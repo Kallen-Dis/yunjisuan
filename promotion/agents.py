@@ -16,6 +16,14 @@ class Artifact:
     output: dict
 
 
+def apply_floor(pay_price, margin, formula, minimum):
+    """Screen fixed unit economics against the current profit requirement."""
+    price, coupon, _, _ = formula
+    ceiling = min(price - 1, margin + coupon - minimum)
+    return dict(max_coupon=ceiling if ceiling >= 0 else None,
+                eligible=pay_price > 0 and margin >= minimum)
+
+
 class Agents:
     def __init__(self, catalog, trace, model):
         self.catalog = catalog
@@ -61,11 +69,9 @@ class Agents:
         source = self.catalog.source(self.trace, f"product:{sku}", row)
         pay_price = row["price"] - constraints.coupon
         margin = pay_price - row["cost"] - row["fee"]
-        max_coupon = min(row["price"] - 1, row["price"] - row["cost"] - row["fee"] - constraints.min_margin)
-        result = {"pay_price": pay_price, "margin": margin,
-                  "max_coupon": max_coupon if max_coupon >= 0 else None,
-                  "eligible": pay_price > 0 and margin >= constraints.min_margin,
-                  "formula": [row["price"], constraints.coupon, row["cost"], row["fee"]]}
+        formula = [row["price"], constraints.coupon, row["cost"], row["fee"]]
+        result = dict(pay_price=pay_price, margin=margin, formula=formula,
+                      **apply_floor(pay_price, margin, formula, constraints.min_margin))
         fact_id = self.fact("unit_economics", result, [source, fields["coupon"], fields["min_margin"]])
         return {**result, "fact_id": fact_id}
 

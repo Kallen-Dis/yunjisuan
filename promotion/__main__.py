@@ -68,7 +68,8 @@ def display_messages(session, start=0):
                 print(f"[重复主张] {check['sku']} · 沿用核查 {ref} · {check['status']}")
         elif row["kind"] == "reuse":
             data = row["data"]
-            print(f"[历史复用] {ROLE_NAMES[data['role']]} · {data['from']} · {data['inputs']}")
+            action = "利润底线重新筛选" if data.get("operation") == "rescreen" else "历史复用"
+            print(f"[{action}] {ROLE_NAMES[data['role']]} · {data['from']} · {data['inputs']}")
         elif row["kind"] == "resolution" and row["data"].get("clauses"):
             for item in row["data"]["clauses"]:
                 print(f"[待澄清] {item['text']} · {item['reason']}")

@@ -100,13 +100,20 @@ class Session:
                       "changes": changes, "text": event.get("message", "")}
             if approval:
                 update["approved_plan"] = approval
-            self.last_event = self.trace.add("event", update, [approval] if approval else [])
+            # The margin claim is about the amount, never the eligibility verdict.
+            # Keep that evidence only with the same coupon and frozen price data.
+            retained = []
+            if self.history and "min_margin" in changes and "coupon" not in changes:
+                retained = [ref for ref, role in self.corrections.items() if role == "pricing"]
+                if retained:
+                    update["retained_margins"] = retained
+            self.last_event = self.trace.add("event", update, [approval] if approval else retained)
             self.constraints = updated
             self.fields.update(self.record_fields(changes, self.last_event))
             self.invalidate({role for role in ROLES if ROLE_FIELDS[role] & changes.keys()}, self.last_event)
             self.corrections = {
                 key: role for key, role in self.corrections.items()
-                if not ROLE_FIELDS[role] & changes.keys()
+                if key in retained or not ROLE_FIELDS[role] & changes.keys()
             }
         elif kind in {"message", "claim", "confirm"}:
             claims, unclear = self.parse_event(event)

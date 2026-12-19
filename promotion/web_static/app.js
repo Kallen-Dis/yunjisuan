@@ -209,6 +209,12 @@ function renderMessages(scroll) {
         const data = record.data;
         if (record.kind === "event" && eventText(record, view)) {
             list.append(message(eventText(record, view), "user"));
+            if (data.retained_margins?.length) {
+                const info = node("div", "dispatch");
+                info.append(button("券额未变，保留利润金额核查，按新底线重新判断是否达标", "message-link",
+                    () => openProof(view, record.id)));
+                list.append(info);
+            }
             for (const ref of new Set(data.prior_checks || [])) {
                 if (!ref) continue;
                 const check = byRecord.get(ref).data;
@@ -225,7 +231,9 @@ function renderMessages(scroll) {
             list.append(message(text, "system", record.id, "待澄清，未采纳"));
         } else if (record.kind === "reuse") {
             const line = node("div", "dispatch");
-            const label = `${roleName(data.role)} · 条件恢复，复用 ${data.from}，未调用模型`;
+            const label = data.operation === "rescreen" ?
+                `定价与利润 · 按新底线 ${money(data.inputs.min_margin)} 重新筛选，沿用 ${data.from} 的金额` :
+                `${roleName(data.role)} · 条件恢复，复用 ${data.from}，未调用模型`;
             line.append(button(label, "message-link", () => openProof(view, record.id)));
             list.append(line);
         } else if (record.kind === "dispatch") {
@@ -315,18 +323,45 @@ function proofLabel(record) {
     return labels[record.kind] || record.kind;
 }
 
-function recordDetails(record) {
+function recordDetails(record, index) {
     const data = record.data;
     const detail = node("div", "proof-stack");
     if (record.kind === "reuse") {
         const v = data.inputs;
         const match = data.role === "inventory" ? v.region :
             `券额 ${money(v.coupon)}，利润底线 ${money(v.min_margin)}`;
-        detail.append(node("p", "section-note",
+        detail.append(node("p", "section-note", data.operation === "rescreen" ?
+            `券额仍为 ${money(v.coupon)}，沿用 ${data.from} 的券后价和单件利润。按新底线 ${money(v.min_margin)} 重新核算是否达标和最大可发券额，未调用模型。` :
             `${match} 与 ${data.from} 一致。商品与库存快照未变，已关联第 ${data.version} 版约束，策划仍需重新执行。`));
+    }
+    if (record.kind === "judgment" && data.judgment === "unit_economics" && data.value?.formula?.length === 4) {
+        const result = data.value;
+        const [price, coupon, cost, fee] = result.formula;
+        const floor = record.refs.map(id => index.get(id)?.data).find(r => r?.field === "min_margin")?.value;
+        const sku = index.get(record.refs[0])?.data.value?.sku;
+        detail.append(node("p", "section-note", (sku ? sku + " · " : "") +
+            "售价 − 券额 − 成本 − 费用 = 单件利润"));
+        detail.append(node("p", "section-note",
+            [price, coupon, cost, fee].map(money).join(" − ") + " = " + money(result.margin)));
+        if (floor != null) {
+            const reason = result.pay_price <= 0 ? "券后价必须大于零" :
+                result.margin < floor ? "低于利润底线" : "达到利润底线";
+            detail.append(node("p", "section-note", `本次核算底线 ${money(floor)}，${reason}。`));
+            detail.append(node("p", "section-note", result.max_coupon == null ?
+                "不发券也无法达标。" : "最大可发券额 " + money(result.max_coupon)));
+        }
+    }
+    if (record.kind === "judgment" && data.judgment === "available_stock") {
+        const row = index.get(record.refs[0])?.data.value;
+        if (row?.sku) detail.append(node("p", "section-note",
+            `${row.region} · ${row.sku} · ` + (data.value == null ? "缺少库存记录，仍待核实" :
+                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存，可售 ${data.value} 件`)));
     }
     if (record.kind === "event" && data.text) {
         detail.append(node("p", "section-note", data.text));
+        if (data.retained_margins) {
+            detail.append(node("p", "section-note", "下列核查仅沿用利润金额，达标结果以新定价产物为准。"));
+        }
     }
     if (record.kind === "evidence") {
         detail.append(node("p", "section-note", [data.source, data.json_pointer, data.snapshot].filter(Boolean).join(" · ")));
@@ -358,7 +393,7 @@ function proofCard(proof) {
         state.proof = null;
         renderInsights();
     }));
-    card.append(header, node("code", "", record.id), recordDetails(record));
+    card.append(header, node("code", "", record.id), recordDetails(record, index));
     if (record.refs.length) {
         card.append(node("h3", "", "直接引用"));
         const refs = node("div", "proof-buttons");
@@ -392,6 +427,62 @@ function proofCard(proof) {
         card.append(links);
     }
     return card;
+}
+
+function conditionComparison(view) {
+    const x = view.impact;
+    const labels = { region: "地区", quantity: "限量", coupon: "券额", min_margin: "利润底线" };
+    const value = (name, c) => name === "region" ? c[name] :
+        name === "quantity" ? c[name] + "件" : money(c[name]);
+    const combination = fields => fields.map(k => labels[k]).join("＋");
+    const outcome = sku => sku || "不可发布";
+    const first = x.cases[0].sku, last = x.cases.at(-1).sku;
+    const section = node("section", "detail-card");
+    section.append(node("h3", "", "最近一次条件调整 · " + outcome(first) + " → " + outcome(last)));
+    section.append(node("p", "section-note", x.changed.map(k =>
+        labels[k] + " " + value(k, x.before) + " → " + value(k, x.after)).join("，")));
+    if (x.changed.length > 1) {
+        const causes = x.minimal.map(combination).join(" 或 ");
+        section.append(node("p", "section-note", causes ?
+            "从原条件出发，得到新选品结果的最小组合为 " + causes + "。" :
+            "全部调整后选品结果未变。"));
+    }
+    const evidence = (label, id) => button(label, "evidence-link", () => openProof(view, id));
+    for (const item of x.details) {
+        const issues = [];
+        if (item.available == null) issues.push(["库存待核实", item.stock]);
+        else if (item.available < x.after.quantity) issues.push(["可售 " + item.available + " 件，低于限量", item.stock]);
+        if (item.pay_price <= 0) issues.push(["券后价不大于零", item.price]);
+        if (item.margin < x.after.min_margin) issues.push(["利润 " + money(item.margin) + "，低于底线", item.price]);
+        if (!issues.length && item.sku !== last) issues.push(["满足条件，" + last + " 优先", "rules"]);
+        for (const [reason, id] of issues) {
+            const line = node("div", "proof-buttons");
+            line.append(evidence(item.sku + " · " + reason, id));
+            section.append(line);
+        }
+    }
+    const details = node("details");
+    details.append(node("summary", "", "查看条件对照与依据"));
+    const refs = node("div", "proof-buttons");
+    refs.append(evidence("调整前方案", x.previous), evidence("调整后方案", x.current));
+    details.append(refs);
+    if (x.cases.length > 2) {
+        details.append(node("p", "section-note", "只改变列出的条件，其余沿用调整前的值。以下为试算，不改变正式方案。"));
+        for (const row of x.cases.slice(1, -1)) {
+            details.append(node("p", "section-note", combination(row.fields) + " → " + outcome(row.sku)));
+        }
+    }
+    for (const item of x.comparisons) {
+        const amount = n => n == null ? "待核实" : item.metric === "margin" ? money(n) : n + "件";
+        const metric = item.metric === "margin" ? "利润" : "可售量";
+        const line = node("div", "proof-buttons");
+        line.append(evidence("原核查", item.resolution), evidence("新依据", item.proof));
+        details.append(node("p", "section-note", item.sku + " 原" + metricNames[item.metric] + " " +
+            amount(item.claimed) + "。调整前" + metric + " " + amount(item.was) +
+            "，调整后" + metric + " " + amount(item.now) + "。原核查仅适用于当时条件。"), line);
+    }
+    section.append(details);
+    return section;
 }
 
 function renderEvidence(container) {
@@ -444,6 +535,7 @@ function renderEvidence(container) {
             () => openProof(view, view.final_id || view.artifact_id)));
     }
     container.append(links);
+    if (view.impact) container.append(conditionComparison(view));
     const cards = node("section", "detail-card");
     cards.append(node("h3", "", view.kind === "spot" ? "输入与证据" : "复核记录"));
     if (view.kind === "spot") {
@@ -465,10 +557,11 @@ function renderEvidence(container) {
             const repeated = view.records.reduce((total, r) =>
                 total + (r.data.prior_checks?.filter(Boolean).length || 0), 0);
             cards.append(node("p", "section-note",
-                `实际调度 ${view.metrics.turns} 回合 · 历史复用 ${restored.length} 次` +
-                (repeated ? ` · 沿用核查 ${repeated} 条` : "")));
+                `实际调度 ${view.metrics.turns} 回合 · 历史复用 ${restored.length} 次`));
+            if (repeated) cards.append(node("p", "section-note", `沿用核查 ${repeated} 条`));
             for (const r of restored) {
-                cards.append(button(`第 ${r.data.version} 版 · 复用${roleName(r.data.role)} ${r.data.from}`,
+                const action = r.data.operation === "rescreen" ? "按新底线筛选" : "复用" + roleName(r.data.role);
+                cards.append(button(`第 ${r.data.version} 版 · ${action} ${r.data.from}`,
                     "evidence-link", () => openProof(view, r.id)));
             }
         }

@@ -13,6 +13,7 @@ from .agents import ROLE_NAMES
 from .data import Catalog, money, read_json
 from .engine import SESSION_STRATEGIES, Session
 from .independent import run_independent
+from .impact import latest_change
 from .model import Model
 from .trace import read_trace
 
@@ -87,6 +88,7 @@ class Workspace:
             "remaining": session.max_turns - session.turn, "pending": list(session.queue),
             "artifact_id": plan.id if plan else None, "artifact_ids": session.current_ids(),
             "draft_artifact_ids": session.draft_artifacts, "records": list(session.trace.records),
+            "impact": latest_change(session.trace.records) if session.strategy == "reuse" else None,
             "metrics": session.metrics(), "mode": session.model.mode,
         }
 

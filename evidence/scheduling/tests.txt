@@ -12,6 +12,16 @@ test_all_product_permutations (test_grounding.GroundingTests.test_all_product_pe
 test_audit_rejects_rewritten_message (test_grounding.GroundingTests.test_audit_rejects_rewritten_message) ... ok
 test_paired_model_replies (test_grounding.GroundingTests.test_paired_model_replies) ... ok
 test_resolution_claim_is_not_observed_value (test_grounding.GroundingTests.test_resolution_claim_is_not_observed_value) ... ok
+test_all_combinations_against_new_runs (test_impact.ImpactTests.test_all_combinations_against_new_runs) ... ok
+test_boundary_and_budget (test_impact.ImpactTests.test_boundary_and_budget) ... ok
+test_claim_preserved_when_unrelated_scope_changes (test_impact.ImpactTests.test_claim_preserved_when_unrelated_scope_changes) ... ok
+test_floor_proof (test_impact.ImpactTests.test_floor_proof) ... ok
+test_joint_change_and_prior_claim (test_impact.ImpactTests.test_joint_change_and_prior_claim) ... ok
+test_margin_claim_survives_only_floor_change (test_impact.ImpactTests.test_margin_claim_survives_only_floor_change) ... ok
+test_preserved_claim_logs (test_impact.ImpactTests.test_preserved_claim_logs) ... ok
+test_real_logs (test_impact.ImpactTests.test_real_logs) ... ok
+test_repricing_grid (test_impact.ImpactTests.test_repricing_grid) ... ok
+test_separate_sufficient_changes (test_impact.ImpactTests.test_separate_sufficient_changes) ... ok
 test_added_amounts_and_swapped_units (test_limit_review.LimitReviewTests.test_added_amounts_and_swapped_units) ... ok
 test_approval_ties_back_to_original_decision (test_limit_review.LimitReviewTests.test_approval_ties_back_to_original_decision) ... ok
 test_capacity_alone_does_not_imply_acceptance (test_limit_review.LimitReviewTests.test_capacity_alone_does_not_imply_acceptance) ... ok
@@ -66,6 +76,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 66 tests in 5.445s
+Ran 76 tests in 4.980s
 
 OK
