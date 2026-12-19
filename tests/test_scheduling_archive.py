@@ -8,6 +8,7 @@ from promotion.audit import audit
 from promotion.limit_check import exercise
 from promotion.model import Model, amounts_and_counts
 from promotion.scenarios import CASES
+from promotion.repetition import measure as repeat_measure
 from promotion.score import collect, read
 from promotion.sensitivity import measurements
 from promotion.trials import run
@@ -77,7 +78,7 @@ class ArchiveTests(unittest.TestCase):
             pairs = {}
             for path in (root / folder).glob("*/trace.jsonl"):
                 rows = read(path)
-                events = [r["data"] for r in rows if r["kind"] == "event"]
+                events = [r["data"].copy() for r in rows if r["kind"] == "event"]
                 key = json.dumps(events, sort_keys=True)
                 self.assertNotIn(key, pairs)
                 pairs[key] = rows
@@ -91,6 +92,39 @@ class ArchiveTests(unittest.TestCase):
             final = rows[-1]["data"].copy()
             self.assertEqual(len(final.pop("limit_reviews")), 1)
             self.assertEqual(final, before[key][-1]["data"])
+
+    def test_repeat_study_archives(self):
+        root = ROOT / "repetition"
+        originals = {}
+        for folder in ("before", "after", "offline"):
+            for report in read(root / folder / "runs.jsonl"):
+                rows = read(root / folder / report["trace"])
+                audit(rows)
+                calls = [r["data"] for r in rows if r["kind"] == "model_call"]
+                self.assertEqual(report["model_calls"], len(calls))
+                self.assertEqual(report["failed_model_calls"], sum(d["status"] == "failed" for d in calls))
+                if calls:
+                    self.assertEqual(report["total_tokens"], sum(d["input_tokens"] + d["output_tokens"]
+                                                                 for d in calls))
+                events = [r["data"].copy() for r in rows if r["kind"] == "event"]
+                for event in events:
+                    event.pop("prior_checks", None)
+                if folder == "before":
+                    originals = events
+                    self.assertEqual(rows[-1]["data"]["finish_reason"], "turn_budget_exhausted")
+                    self.assertFalse(report["passed"])
+                    continue
+                self.assertEqual(events, originals)
+                model = RecordedAnnotations(rows) if calls else Model()
+                session, measured = repeat_measure(report["strategy"], model, report["budget"])
+                for key, value in measured.items():
+                    if key != "elapsed_ms":
+                        self.assertEqual(report[key], value)
+                # Compare full records with only run identifiers normalized.
+                for r in session.trace.records:
+                    if r["kind"] == "session":
+                        r["data"]["run_id"] = rows[r["seq"] - 1]["data"]["run_id"]
+                self.assertEqual(session.trace.records, rows)
 
     def test_limit_experiment_replay(self):
         for folder in ("model", "retest", "example", "validated"):

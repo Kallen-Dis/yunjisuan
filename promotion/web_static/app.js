@@ -209,6 +209,17 @@ function renderMessages(scroll) {
         const data = record.data;
         if (record.kind === "event" && eventText(record, view)) {
             list.append(message(eventText(record, view), "user"));
+            for (const ref of new Set(data.prior_checks || [])) {
+                if (!ref) continue;
+                const check = byRecord.get(ref).data;
+                const value = check.metric === "margin" ? money(check.claimed) : check.claimed + " 件";
+                const status = check.status === "pending" ? "仍待核实" :
+                    check.status === "rejected" ? "仍不采纳" : check.metric === "quantity" ? "库存足够" : "已核实";
+                const line = node("div", "dispatch");
+                const label = `${check.sku} ${metricNames[check.metric]} ${value} · ${status} · 沿用核查 ${ref}`;
+                line.append(button(label, "message-link", () => openProof(view, ref)));
+                list.append(line);
+            }
         } else if (record.kind === "resolution" && data.clauses) {
             const text = data.clauses.map(c => `“${c.text}” · ${c.reason}`).join("\n");
             list.append(message(text, "system", record.id, "待澄清，未采纳"));
@@ -314,6 +325,9 @@ function recordDetails(record) {
         detail.append(node("p", "section-note",
             `${match} 与 ${data.from} 一致。商品与库存快照未变，已关联第 ${data.version} 版约束，策划仍需重新执行。`));
     }
+    if (record.kind === "event" && data.text) {
+        detail.append(node("p", "section-note", data.text));
+    }
     if (record.kind === "evidence") {
         detail.append(node("p", "section-note", [data.source, data.json_pointer, data.snapshot].filter(Boolean).join(" · ")));
         const source = data.value;
@@ -350,6 +364,16 @@ function proofCard(proof) {
         const refs = node("div", "proof-buttons");
         for (const ref of record.refs) refs.append(button(`${proofLabel(index.get(ref))} · ${ref}`, "chip-button", () => openProof(source, ref)));
         card.append(refs);
+    }
+    if (record.kind === "resolution") {
+        const repeats = source.records.filter(r => r.kind === "event" && r.data.prior_checks?.includes(id));
+        if (repeats.length) {
+            card.append(node("h3", "", "沿用本次核查的消息"));
+            for (const r of repeats) {
+                card.append(button(`${r.id} · ${r.data.text || "结构化主张"}`,
+                    "evidence-link", () => openProof(source, r.id)));
+            }
+        }
     }
     const found = new Set([id]);
     const queue = [...record.refs];
@@ -438,8 +462,11 @@ function renderEvidence(container) {
         }
         if (view.strategy === "reuse") {
             const restored = view.records.filter(r => r.kind === "reuse");
+            const repeated = view.records.reduce((total, r) =>
+                total + (r.data.prior_checks?.filter(Boolean).length || 0), 0);
             cards.append(node("p", "section-note",
-                `实际调度 ${view.metrics.turns} 回合 · 历史复用 ${restored.length} 次`));
+                `实际调度 ${view.metrics.turns} 回合 · 历史复用 ${restored.length} 次` +
+                (repeated ? ` · 沿用核查 ${repeated} 条` : "")));
             for (const r of restored) {
                 cards.append(button(`第 ${r.data.version} 版 · 复用${roleName(r.data.role)} ${r.data.from}`,
                     "evidence-link", () => openProof(view, r.id)));

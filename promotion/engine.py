@@ -110,11 +110,22 @@ class Session:
             }
         elif kind in {"message", "claim", "confirm"}:
             claims, unclear = self.parse_event(event)
-            self.last_event = self.trace.add("event", {"type": kind, "source": "group_chat",
-                                                       "version": self.version, "text": event.get("message", ""),
-                                                       "claims": claims})
-            self.queue.extend({**claim, "event": self.last_event} for claim in claims)
-            if claims:
+            data = {"type": kind, "source": "group_chat", "version": self.version,
+                    "text": event.get("message", ""), "claims": claims}
+            # Only prior resolutions still active under this snapshot are reusable.
+            # The original message and every clause remain in the log.
+            prior = {}
+            if self.history and claims:
+                for ref in self.corrections:
+                    row = self.trace.index[ref]["data"]
+                    prior[row["sku"], row["metric"], row["claimed"]] = ref
+            links = [prior.get((c["sku"], c["metric"], c["claimed"])) for c in claims]
+            if any(links):
+                data["prior_checks"] = links
+            self.last_event = self.trace.add("event", data, [ref for ref in links if ref])
+            fresh = [claim for claim, ref in zip(claims, links) if not ref]
+            self.queue.extend({**claim, "event": self.last_event} for claim in fresh)
+            if fresh:
                 self.invalidate({"planner"}, self.last_event)
             if unclear:
                 self.trace.add("resolution", {"status": "pending", "reason": "clarification_required",

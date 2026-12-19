@@ -67,18 +67,23 @@ def score(record, rows):
         failures.append("rejected_value")
     calls = [r["data"] for r in rows if r["kind"] == "model_call"]
     dispatches = [r["data"] for r in rows if r["kind"] == "dispatch"]
+    failed = sum(r["status"] == "failed" for r in calls)
     for r in calls:
-        require(r["status"] == "ok" and all(type(r[k]) is int and r[k] > 0
-                for k in ("input_tokens", "output_tokens")), key, "模型调用或用量异常")
+        require(all(r[k] is None or (type(r[k]) is int and r[k] >= 0)
+                    for k in ("input_tokens", "output_tokens")), key, "模型用量异常")
+    complete = bool(calls) and all(r[k] is not None for r in calls for k in ("input_tokens", "output_tokens"))
     offline = metadata["model_mode"] == "offline"
     noops = sum(d["action"] == "no_work" for d in dispatches)
     require(len(calls) == (0 if offline else len(dispatches) - noops), key, "模型调用数与调度不符")
-    usage = {k: None if offline else sum(r[k] for r in calls) for k in ("input_tokens", "output_tokens")}
+    usage = {k: sum(r[k] for r in calls) if complete else None for k in ("input_tokens", "output_tokens")}
     counts = dict(turns=len(dispatches), noop_turns=noops, model_calls=len(calls), **usage,
-                  total_tokens=None if offline else sum(usage.values()))
-    require(record["successful_model_calls"] == len(calls) and record["failed_model_calls"] == 0
+                  total_tokens=sum(usage.values()) if complete else None)
+    require(record["successful_model_calls"] == len(calls) - failed and record["failed_model_calls"] == failed
             and record["role_actions"] == len(dispatches) - noops, key, "调用记录汇总错误")
     require(all(record[k] == v for k, v in counts.items()), key, "成本汇总与日志不符")
+    # Historical zero-fallback CSVs keep their schema. Never count missing usage as zero.
+    if failed:
+        counts.update(failed_model_calls=failed, usage_complete=complete)
     return dict(case=key, name=case.name, strategy=record["strategy"], mode=metadata["model_mode"],
                 budget=case.budget, expected=case.expected, observed=observed,
                 passed=not failures, failures="|".join(failures), audited_plans=len(plans),
@@ -122,16 +127,21 @@ def main():
     rows = collect(args.root, args.directories)
     if args.out:
         with args.out.open("x", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+            writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(k for row in rows for k in row))
             writer.writeheader()
-            writer.writerows(rows)
+            for row in rows:
+                if "failed_model_calls" in writer.fieldnames and row["mode"] != "offline":
+                    row = dict({"failed_model_calls": 0, "usage_complete": True}, **row)
+                writer.writerow(row)
     for mode in sorted({r["mode"] for r in rows}):
         for strategy in SESSION_STRATEGIES:
             group = [r for r in rows if r["strategy"] == strategy and r["mode"] == mode]
-            print(mode, strategy, f'{sum(r["passed"] for r in group)}/{len(group)}',
+            print(mode, strategy, "业务通过", f'{sum(r["passed"] for r in group)}/{len(group)}',
                   {k: sum(r[k] for r in group) for k in ("turns", "restored", "model_calls")})
             if mode != "offline":
-                print("Token", sum(r["total_tokens"] for r in group))
+                total = sum(r["total_tokens"] for r in group) if all(
+                    r["total_tokens"] is not None for r in group) else "用量缺失"
+                print("Token", total, "模型回退", sum(r.get("failed_model_calls", 0) for r in group))
             for row in group:
                 if not row["passed"]:
                     print(row["case"], row["observed"], row["failures"])

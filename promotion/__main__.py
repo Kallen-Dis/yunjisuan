@@ -62,6 +62,10 @@ def display_messages(session, start=0):
         if row["kind"] == "dispatch":
             data = row["data"]
             print(f"[调度 {data['turn']}] {ROLE_NAMES[data['role']]} · {data['action']} · {data['reason']}")
+        elif row["kind"] == "event" and row["data"].get("prior_checks"):
+            for ref in row["refs"]:
+                check = session.trace.index[ref]["data"]
+                print(f"[重复主张] {check['sku']} · 沿用核查 {ref} · {check['status']}")
         elif row["kind"] == "reuse":
             data = row["data"]
             print(f"[历史复用] {ROLE_NAMES[data['role']]} · {data['from']} · {data['inputs']}")

@@ -49,16 +49,23 @@ test_snapshot_changed_during_session (test_reliability.ReliabilityTests.test_sna
 test_true_propagation_and_negative_controls (test_reliability.ReliabilityTests.test_true_propagation_and_negative_controls) ... ok
 test_web_reversal_and_persisted_trace (test_reliability.ReliabilityTests.test_web_reversal_and_persisted_trace) ... ok
 test_wrong_sku_no_longer_reports_propagation (test_reliability.ReliabilityTests.test_wrong_sku_no_longer_reports_propagation) ... ok
+test_fallback_cost_is_not_dropped_or_invented (test_repetition.RepeatTests.test_fallback_cost_is_not_dropped_or_invented) ... ok
+test_minimum_budget (test_repetition.RepeatTests.test_minimum_budget) ... ok
+test_mixed_message_only_checks_new_claims (test_repetition.RepeatTests.test_mixed_message_only_checks_new_claims) ... ok
+test_new_coupon_can_make_previous_error_true (test_repetition.RepeatTests.test_new_coupon_can_make_previous_error_true) ... ok
+test_region_change_reopens_stock_check (test_repetition.RepeatTests.test_region_change_reopens_stock_check) ... ok
+test_repetition_does_not_confirm_missing_stock_or_override_user (test_repetition.RepeatTests.test_repetition_does_not_confirm_missing_stock_or_override_user) ... ok
 test_control_experiments (test_scheduling_archive.ArchiveTests.test_control_experiments) ... ok
 test_final_code_replays_business_records (test_scheduling_archive.ArchiveTests.test_final_code_replays_business_records) ... ok
 test_grounding_model_keeps_original_business_results (test_scheduling_archive.ArchiveTests.test_grounding_model_keeps_original_business_results) ... ok
 test_limit_experiment_replay (test_scheduling_archive.ArchiveTests.test_limit_experiment_replay) ... ok
 test_limit_pairs_change_explanation_only (test_scheduling_archive.ArchiveTests.test_limit_pairs_change_explanation_only) ... ok
+test_repeat_study_archives (test_scheduling_archive.ArchiveTests.test_repeat_study_archives) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 59 tests in 4.296s
+Ran 66 tests in 5.445s
 
 OK

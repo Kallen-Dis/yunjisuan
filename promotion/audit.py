@@ -336,10 +336,31 @@ def audit(records, catalog=None):
                         invalidated[role] = active.pop(role)
                 resolutions = {i: role for i, role in resolutions.items()
                                if not DEPENDENCIES[role].intersection(changes)}
-            elif data.get("claims"):
-                if "planner" in active:
+            elif data["type"] in ("claim", "message", "confirm"):
+                incoming = data["claims"]
+                require(data["source"] == "group_chat" and (data["type"] != "confirm" or not incoming),
+                        rid, "群聊来源或确认内容错误")
+                pending = incoming
+                if "prior_checks" in data or refs:
+                    links = data.get("prior_checks")
+                    require(session["strategy"] == "reuse" and isinstance(links, list)
+                            and len(links) == len(incoming) and refs
+                            and refs == list(dict.fromkeys(x for x in links if x is not None)),
+                            rid, "重复主张与核查记录未逐项对应")
+                    pending = []
+                    for claim, ref in zip(incoming, links):
+                        if ref is None:
+                            pending.append(claim)
+                            continue
+                        require(ref in resolutions, rid, "重复主张沿用了失效的核查记录")
+                        source = index[ref]["data"]
+                        require(claim == {k: source[k] for k in ("sku", "metric", "claimed")},
+                                rid, "重复主张的商品、指标或数值不一致")
+                if pending and "planner" in active:
                     invalidated["planner"] = active.pop("planner")
-                claims.extend((rid, claim) for claim in data["claims"])
+                claims.extend((rid, claim) for claim in pending)
+            else:
+                raise AuditError(f"{rid}: 未知事件类型")
             require(version == data["version"], rid, "事件版本错误")
         elif kind == "invalidation":
             stale = invalidated.pop(data["role"], None)
