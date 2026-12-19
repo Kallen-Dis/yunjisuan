@@ -12,6 +12,15 @@ test_all_product_permutations (test_grounding.GroundingTests.test_all_product_pe
 test_audit_rejects_rewritten_message (test_grounding.GroundingTests.test_audit_rejects_rewritten_message) ... ok
 test_paired_model_replies (test_grounding.GroundingTests.test_paired_model_replies) ... ok
 test_resolution_claim_is_not_observed_value (test_grounding.GroundingTests.test_resolution_claim_is_not_observed_value) ... ok
+test_budget_prediction_matches_actual_dispatch_including_idle_turns (test_handoff.HandoffTests.test_budget_prediction_matches_actual_dispatch_including_idle_turns) ... ok
+test_full_sessions_match_independent_inputs (test_handoff.HandoffTests.test_full_sessions_match_independent_inputs) ... ok
+test_imported_rows_keep_both_sources_and_one_dispatch (test_handoff.HandoffTests.test_imported_rows_keep_both_sources_and_one_dispatch) ... ok
+test_malformed_or_stale_input_never_reaches_description (test_handoff.HandoffTests.test_malformed_or_stale_input_never_reaches_description) ... ok
+test_missing_rows_null_values_and_repeated_keys (test_handoff.HandoffTests.test_missing_rows_null_values_and_repeated_keys) ... ok
+test_model_cannot_cite_an_unrelated_valid_record (test_handoff.HandoffTests.test_model_cannot_cite_an_unrelated_valid_record) ... ok
+test_no_old_alternative_or_stale_claim_after_interruption (test_handoff.HandoffTests.test_no_old_alternative_or_stale_claim_after_interruption) ... ok
+test_option_label_checks_all_facts (test_handoff.HandoffTests.test_option_label_checks_all_facts) ... ok
+test_supplied_files_original_traces_and_real_planner_runs (test_handoff.HandoffTests.test_supplied_files_original_traces_and_real_planner_runs) ... ok
 test_all_combinations_against_new_runs (test_impact.ImpactTests.test_all_combinations_against_new_runs) ... ok
 test_boundary_and_budget (test_impact.ImpactTests.test_boundary_and_budget) ... ok
 test_claim_preserved_when_unrelated_scope_changes (test_impact.ImpactTests.test_claim_preserved_when_unrelated_scope_changes) ... ok
@@ -76,6 +85,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 76 tests in 4.980s
+Ran 85 tests in 6.321s
 
 OK

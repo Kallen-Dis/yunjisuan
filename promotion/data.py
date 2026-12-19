@@ -7,8 +7,28 @@ from pathlib import Path
 FIXTURES = Path(__file__).with_name("fixtures")
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"JSON 字段重复：{key}")
+        result[key] = value
+    return result
+
+
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
+
+
+def same_value(actual, expected):
+    """JSON equality that does not equate true, 1 and 1.0."""
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(same_value(actual[k], v) for k, v in expected.items())
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(same_value(a, b) for a, b in zip(actual, expected))
+    return actual == expected
 
 
 def money(value):

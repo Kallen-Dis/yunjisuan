@@ -124,6 +124,8 @@ def check_plan(text, output):
         stop = r"(?:暂时|暂)?(?:不可|不能|无法|不可以)"
         verdict = rf"(?:活动{stop}发布|{stop}发布活动|活动暂不具备发布条件)"
         return bool(re.fullmatch(rf"(?:当前|目前)?(?:{reason}(?:,(?:因此|所以)?{verdict})?|{verdict})", text))
+    # An option label must name the chosen SKU and precede a quantity.
+    text = re.sub(r"^([A-Z])选项:(?=(?:活动)?限量)", r"\1,", text)
     # Parentheses may introduce details, but never discard the text within.
     if "(" in text or ")" in text:
         if not re.fullmatch(r"[^()]+\([^()]+\)[^()]*", text):

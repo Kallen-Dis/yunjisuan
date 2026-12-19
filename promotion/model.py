@@ -7,6 +7,7 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from .data import unique_fields
 from .grounding import UnverifiedSummary, check_summary
 
 
@@ -63,6 +64,20 @@ class Model:
                 {"role": "user", "content": json.dumps(facts, ensure_ascii=False)},
             ],
         }
+        selection = (output or {}).get("judgments", {}).get("selection")
+        allowed = refs
+        context = {}
+        if selection and selection in refs:
+            # The selection links both upstream artifacts, constraints and corrections.
+            # Keep the full provenance in the trace, send only the relevant ID.
+            allowed = [selection]
+            context = {"summary_ref": selection}
+            payload["messages"][0]["content"] = (
+                "你是电商促销群聊中的活动策划助手。请输出一个 JSON 对象，只含 summary 和 evidence_ids 两个字段。"
+                "summary 用一句中文复述 verified_summary，保留商品、限量、单件利润或不可发布的结论，不能新增事实。"
+                "evidence_ids 是数组，只引用给定的选品判断编号。"
+            )
+            payload["messages"][1]["content"] = json.dumps(dict(facts, evidence_ids=allowed), ensure_ascii=False)
         usage = {}
         try:
             result = self.request(payload)
@@ -74,24 +89,24 @@ class Model:
             content = result["choices"][0]["message"]["content"].strip()
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
                 content = content.partition("\n")[2][:-3].strip()
-            reply = json.loads(content)
+            reply = json.loads(content, object_pairs_hook=unique_fields)
             summary, citations = reply["summary"], reply["evidence_ids"]
             if (not isinstance(summary, str) or not summary.strip().strip(" .。…！!") or len(summary) > 300
                 or summary.strip().rstrip("。.!！") in {"核验结论", "摘要", "核验结果", "summary", "verified_summary"}
                 or not isinstance(citations, list) or not citations
-                or any(not isinstance(ref, str) or ref not in refs for ref in citations)):
+                or any(not isinstance(ref, str) or ref not in allowed for ref in citations)):
                 raise ValueError("模型结论结构或证据引用无效")
             if not amounts_and_counts(summary) <= amounts_and_counts(fallback):
                 raise ValueError("模型添加了未经核验的金额或件数")
             if output is not None and not check_summary(summary, output):
                 raise UnverifiedSummary("模型说明与当前回合的已核实事实不匹配")
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
-            trace.add("model_call", {"role": role, "model": self.name, "status": "failed",
+            trace.add("model_call", {**context, "role": role, "model": self.name, "status": "failed",
                                      "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
                                      "output_tokens": usage.get("completion_tokens")}, refs)
             return {"text": fallback + "（本回合模型请求或校验失败，使用规则说明。）",
                     "evidence_ids": [], "origin": "fallback"}
-        trace.add("model_call", {"role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
+        trace.add("model_call", {**context, "role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
                                  "input_tokens": usage.get("prompt_tokens"),
                                  "output_tokens": usage.get("completion_tokens")}, refs)
         return {"text": summary.strip(), "evidence_ids": list(dict.fromkeys(citations)), "origin": "llm"}

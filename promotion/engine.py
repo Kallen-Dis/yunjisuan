@@ -164,17 +164,36 @@ class Session:
             return [dict(c) for c in claims], []
         return [], []
 
-    def find_actions(self):
-        actions = {}
+    @staticmethod
+    def _ready(missing, checks):
+        actions = {r: "verify" for r in ROLES[:2] if r in checks}
         for role in ROLES[:2]:
-            if any(CLAIM_ROLES[claim["metric"]] == role for claim in self.queue):
-                actions[role] = "verify"
-        for role in ROLES[:2]:
-            if role not in self.artifacts:
+            if role in missing:
                 actions.setdefault(role, "produce")
-        if not actions and "planner" not in self.artifacts:
+        if not actions and "planner" in missing:
             actions["planner"] = "produce"
         return actions
+
+    def _outstanding(self):
+        return set(ROLES).difference(self.artifacts), {CLAIM_ROLES[q["metric"]] for q in self.queue}
+
+    def find_actions(self):
+        return self._ready(*self._outstanding())
+
+    def remaining_steps(self):
+        """Project the unchanged schedule after advance(), without dispatching any role."""
+        missing, checks = self._outstanding()
+        steps = []
+        while actions := self._ready(missing, checks):
+            role = (ROLES[(self.cursor + len(steps)) % len(ROLES)] if self.strategy == "round-robin"
+                    else next(iter(actions)))
+            action = actions.get(role, "no_work")
+            steps.append(dict(role=role, action=action))
+            if action == "verify":
+                checks.remove(role)
+            elif action == "produce":
+                missing.remove(role)
+        return steps
 
     def advance(self):
         if self.history:

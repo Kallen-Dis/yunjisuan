@@ -86,6 +86,7 @@ class Workspace:
             "updated": datetime.now(timezone.utc).isoformat(), "strategy": session.strategy,
             "constraints": constraints, "output": current, "final_id": session.final_id,
             "remaining": session.max_turns - session.turn, "pending": list(session.queue),
+            "remaining_steps": session.remaining_steps(), "active_checks": list(session.corrections),
             "artifact_id": plan.id if plan else None, "artifact_ids": session.current_ids(),
             "draft_artifact_ids": session.draft_artifacts, "records": list(session.trace.records),
             "impact": latest_change(session.trace.records) if session.strategy == "reuse" else None,
@@ -134,7 +135,9 @@ class Workspace:
                 session.apply_event({"type": "update", "changes": {"coupon": coupon},
                                      "message": f"将优惠券调整为 {coupon / 100:g} 元。"})
             elif action == "finish":
-                session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
+                plan = session.artifacts.get("planner")
+                if plan and plan.output["status"] == "ready":
+                    session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
                 session.finish()
             else:
                 if action == "stock-demo":

@@ -148,8 +148,11 @@ def run_chat(args, catalog, model):
         if not args.json:
             display_messages(session)
     path = session.trace.write(args.out)
-    show_json({"final_record": session.final_id, "trace": str(path),
-               "final": session.finish(), "metrics": session.metrics()})
+    result = {"final_record": session.final_id, "trace": str(path),
+              "final": session.finish(), "metrics": session.metrics()}
+    if result["final"]["finish_reason"] == "turn_budget_exhausted":
+        result["remaining_steps"] = session.remaining_steps()
+    show_json(result)
 
 
 def add_conditions(parser):

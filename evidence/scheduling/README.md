@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[独立策划与群聊交叉核对](handoff/README.md) · [输入异常前后对比](handoff/comparison.jsonl) · [211件受阻到210件确认的完整日志](handoff/checked/18f3921eefdc/trace.jsonl)
+
 [利润底线复筛与多条件对照](impact/README.md) · [模型改前日志](impact/before/7a65d6aca0c6/trace.jsonl) · [改后日志](impact/after/6a4f0f3d406c/trace.jsonl)
 
 [重复误报与回合预算对照](repetition/README.md) · [本地模型改前日志](repetition/before/fbfaf6800977/trace.jsonl) · [改后日志](repetition/after/2ec15a45c11e/trace.jsonl)

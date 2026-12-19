@@ -1,0 +1,69 @@
+{
+  "role": "planner",
+  "mode": "local-llm",
+  "artifact_id": "r0042",
+  "output": {
+    "status": "ready",
+    "sku": "B",
+    "quantity": 210,
+    "available": 210,
+    "coupon": 3500,
+    "pay_price": 9400,
+    "margin": 2100,
+    "pending_skus": [
+      "E"
+    ],
+    "judgments": {
+      "stock": "r0013",
+      "margin": "r0029",
+      "selection": "r0040"
+    },
+    "candidates": [
+      {
+        "sku": "A",
+        "available": 300,
+        "margin": 600,
+        "reasons": [
+          "pricing_ineligible"
+        ]
+      },
+      {
+        "sku": "B",
+        "available": 210,
+        "margin": 2100,
+        "reasons": []
+      },
+      {
+        "sku": "C",
+        "available": 110,
+        "margin": 2200,
+        "reasons": [
+          "insufficient_stock"
+        ]
+      },
+      {
+        "sku": "D",
+        "available": 250,
+        "margin": 0,
+        "reasons": [
+          "pricing_ineligible"
+        ]
+      },
+      {
+        "sku": "E",
+        "available": null,
+        "margin": 3600,
+        "reasons": [
+          "stock_pending"
+        ]
+      }
+    ],
+    "constraints": {
+      "region": "华东",
+      "quantity": 210,
+      "coupon": 3500,
+      "min_margin": 1500
+    }
+  },
+  "trace": "evidence\\scheduling\\handoff\\model\\84aad21b395b\\trace.jsonl"
+}

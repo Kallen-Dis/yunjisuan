@@ -148,7 +148,7 @@ function eventText(record, view) {
     if (event.type === "independent") {
         if (view.role === "inventory") return `查询 ${view.skus[0]} 在${view.constraints.region}的可售库存。`;
         if (view.role === "pricing") return `核算 ${view.skus[0]} 发放 ${money(view.constraints.coupon)} 优惠券后的单件利润，底线为 ${money(view.constraints.min_margin)}。`;
-        return `使用华东库存与 ${money(view.constraints.coupon)} 券的归档定价产物，验证 ${view.constraints.quantity} 件的活动方案。`;
+        return `使用${view.constraints.region}库存与 ${money(view.constraints.coupon)} 券的归档定价产物，验证 ${view.constraints.quantity} 件的活动方案。`;
     }
     return event.text;
 }
@@ -265,7 +265,8 @@ function renderMessages(scroll) {
                     view.kind === "spot" ? resultTable(view) : null));
             }
         } else if (record.kind === "final") {
-            const result = data.status === "ready" ? `已提交 ${data.sku} · 限量 ${data.quantity} 件` : "当前条件下方案无法发布。";
+            const result = data.status === "ready" ? `已提交 ${data.sku} · 限量 ${data.quantity} 件` :
+                data.reason === "turn_budget_exhausted" ? "调度回合已用完，评估未完成，未提交方案。" : "当前条件下方案无法发布。";
             list.append(message(result, "system", record.id, "最终结论"));
         }
     }
@@ -273,18 +274,29 @@ function renderMessages(scroll) {
     viewport.scrollTop = scroll === "end" ? viewport.scrollHeight : 0;
 }
 
-function planCard(output) {
+function planCard(output, view) {
     const card = node("section", "summary-card");
     const header = node("div", "summary-header");
-    const heading = output.sku ? `${output.sku} · ${productName(output.sku)}` : "当前条件无法发布";
+    const unfinished = output.reason === "turn_budget_exhausted";
+    const heading = unfinished ? "评估未完成" : output.sku ? `${output.sku} · ${productName(output.sku)}` : "当前条件无法发布";
     header.append(node("h3", "", heading), node("span", output.status === "ready" ? "status" : "status warn",
         output.status === "ready" ? "可发布" : "待处理"));
     card.append(header);
-    if (output.reason === "turn_budget_exhausted") {
-        card.append(node("p", "section-note", "回合耗尽，尚未完成评估。"));
-        for (const q of output.unverified_claims || []) {
-            card.append(node("p", "section-note", `${q.sku} · ${metricNames[q.metric]}未复核`));
+    if (unfinished) {
+        card.append(node("p", "section-note", "调度回合已用完，旧方案已失效。"));
+        const steps = view?.remaining_steps || [];
+        if (steps.length) {
+            const work = steps.map(step => roleName(step.role) + " · " +
+                (step.action === "no_work" ? "轮询等待" : actionNames[step.action]));
+            card.append(node("p", "section-note", `条件不变时还需 ${steps.length} 回合 · ` + work.join(" → ")));
         }
+        for (const q of output.unverified_claims || view?.pending || []) {
+            const amount = q.metric === "margin" ? money(q.claimed) : q.claimed + " 件";
+            const label = `${q.sku} · ${metricNames[q.metric]} ${amount} 未复核`;
+            card.append(view && q.event ? button(label, "evidence-link", () => openProof(view, q.event)) :
+                node("p", "section-note", label));
+        }
+        return card;
     }
     if (output.sku) {
         const stats = node("dl", "stats");
@@ -334,7 +346,7 @@ function recordDetails(record, index) {
             `券额仍为 ${money(v.coupon)}，沿用 ${data.from} 的券后价和单件利润。按新底线 ${money(v.min_margin)} 重新核算是否达标和最大可发券额，未调用模型。` :
             `${match} 与 ${data.from} 一致。商品与库存快照未变，已关联第 ${data.version} 版约束，策划仍需重新执行。`));
     }
-    if (record.kind === "judgment" && data.judgment === "unit_economics" && data.value?.formula?.length === 4) {
+    if (record.kind === "judgment" && ["unit_economics", "supplied_pricing"].includes(data.judgment) && data.value?.formula?.length === 4) {
         const result = data.value;
         const [price, coupon, cost, fee] = result.formula;
         const floor = record.refs.map(id => index.get(id)?.data).find(r => r?.field === "min_margin")?.value;
@@ -351,11 +363,17 @@ function recordDetails(record, index) {
                 "不发券也无法达标。" : "最大可发券额 " + money(result.max_coupon)));
         }
     }
-    if (record.kind === "judgment" && data.judgment === "available_stock") {
+    if (record.kind === "judgment" && ["available_stock", "supplied_inventory"].includes(data.judgment)) {
         const row = index.get(record.refs[0])?.data.value;
+        const value = data.judgment === "supplied_inventory" ? data.value.available : data.value;
         if (row?.sku) detail.append(node("p", "section-note",
-            `${row.region} · ${row.sku} · ` + (data.value == null ? "缺少库存记录，仍待核实" :
-                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存，可售 ${data.value} 件`)));
+            `${row.region} · ${row.sku} · ` + (value == null ? "缺少库存记录，仍待核实" :
+                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存，可售 ${value} 件`)));
+    }
+    if (record.kind === "judgment" && data.judgment?.startsWith("supplied_")) {
+        const raw = index.get(record.refs[0])?.data;
+        if (raw?.snapshot) detail.append(node("p", "section-note",
+            `导入行 ${data.value.fact_id} · 已与 ${raw.snapshot} 核对`));
     }
     if (record.kind === "event" && data.text) {
         detail.append(node("p", "section-note", data.text));
@@ -492,21 +510,17 @@ function renderEvidence(container) {
         return;
     }
     container.append(node("h2", "section-title", view?.kind === "spot" ? "抽测产物" : "当前方案"));
-    if (!view?.output) {
-        const note = view?.remaining === 0 ? "回合已用完，无法形成新方案。旧方案不再有效。" :
-            "生成产物后，这里会显示可回查的依据。";
-        container.append(node("p", "section-note", note));
-        for (const q of view?.pending || []) {
-            container.append(node("p", "section-note", `${q.sku} · ${metricNames[q.metric]}未复核`));
-        }
+    if (!view?.output && view?.remaining !== 0) {
+        container.append(node("p", "section-note", "生成产物后，这里会显示可回查的依据。"));
         return;
     }
-    if (view.output.status) container.append(planCard(view.output));
+    const output = view.output || {reason: "turn_budget_exhausted"};
+    if (output.status || !view.output) container.append(planCard(output, view));
     if (view.kind === "chat") {
         const c = view.constraints;
         container.append(node("p", "section-note",
             `${c.region} · 限量 ${c.quantity} 件 · 券额 ${money(c.coupon)} · 利润底线 ${money(c.min_margin)}`));
-        const alt = view.output.alternative;
+        const alt = output.alternative;
         if (alt?.requires_approval && view.editable && view.remaining > 0 && view.strategy === "reuse") {
             const accept = button(`确认改为 ${alt.quantity} 件并重新策划`, "chip-button", () => {
                 if (state.busy || state.view !== view) return;
@@ -515,11 +529,11 @@ function renderEvidence(container) {
             });
             container.append(accept, node("p", "section-note", "只调整限量，核对新方案后再提交。"));
         }
-        for (const review of view.output.limit_reviews || []) {
+        for (const review of output.limit_reviews || []) {
             const labels = {
                 price_blocked: `库存足够，但券后价格或利润不达标（利润 ${money(review.margin)}）`,
                 different_limit: `库存足够，建议数量与正式限量 ${c.quantity} 件不同`,
-                lower_priority: `满足条件，按优先级选用 ${view.output.sku}`,
+                lower_priority: `满足条件，按优先级选用 ${output.sku}`,
                 matches_plan: "符合当前方案"
             };
             container.append(button(`${review.sku} 建议 ${review.quantity} 件 · ${labels[review.status]}`,
@@ -527,7 +541,7 @@ function renderEvidence(container) {
         }
     }
     const links = node("div", "proof-buttons");
-    for (const [key, id] of Object.entries(view.output.judgments || {})) {
+    for (const [key, id] of Object.entries(output.judgments || {})) {
         links.append(button(judgmentNames[key], "chip-button", () => openProof(view, id)));
     }
     if (view.final_id || view.artifact_id) {
@@ -539,15 +553,15 @@ function renderEvidence(container) {
     const cards = node("section", "detail-card");
     cards.append(node("h3", "", view.kind === "spot" ? "输入与证据" : "复核记录"));
     if (view.kind === "spot") {
-        const output = view.output.rows || {};
-        for (const [sku, entry] of Object.entries(output)) {
+        const rows = output.rows || {};
+        for (const [sku, entry] of Object.entries(rows)) {
             cards.append(button(`${sku} · ${productName(sku)}`, "evidence-link", () => openProof(view, entry.fact_id)));
         }
-        if (!Object.keys(output).length) cards.append(node("p", "section-note", "策划使用归档的库存与定价产物。"));
+        if (!Object.keys(rows).length) cards.append(node("p", "section-note", "策划使用归档的库存与定价产物。"));
     } else {
         const resolutions = view.records.filter((item) => item.kind === "resolution");
-        const correction = view.output.judgments?.correction;
-        const active = new Set(view.records.find(r => r.id === correction)?.refs || []);
+        const correction = output.judgments?.correction;
+        const active = new Set(view.active_checks ?? view.records.find(r => r.id === correction)?.refs ?? []);
         if (view.draft_artifact_ids.inventory && view.artifact_ids.inventory === view.draft_artifact_ids.inventory) {
             const reused = view.artifact_ids.planner !== view.draft_artifact_ids.planner;
             cards.append(node("p", "section-note", `${reused ? "沿用初稿库存产物" : "当前库存产物"} · ${view.artifact_ids.inventory}`));
@@ -568,8 +582,9 @@ function renderEvidence(container) {
         if (!resolutions.length && !view.pending?.length) cards.append(node("p", "section-note", "尚无待核实主张。"));
         for (const entry of resolutions) {
             const data = entry.data;
-            const historical = data.metric && view.output.judgments?.selection && !active.has(entry.id);
-            const status = historical ? "旧条件" : data.clauses ? "待澄清" :
+            const known = view.active_checks != null || output.judgments?.selection;
+            const historical = data.metric && known && !active.has(entry.id);
+            const status = historical ? "旧条件" : data.metric && !known ? "历史记录" : data.clauses ? "待澄清" :
                 data.status === "rejected" ? "已拒绝" :
                 data.status === "verified" ? (data.metric === "quantity" ? "库存足够" : "已核实") : "待核实";
             const line = node("div", "card-row compare-row");

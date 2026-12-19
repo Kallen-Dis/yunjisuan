@@ -7,7 +7,7 @@ from pathlib import Path
 from .agents import ROLE_NAMES
 from .claims import parse_message
 from .grounding import check_summary
-from .data import Catalog, Constraints
+from .data import Catalog, Constraints, same_value, unique_fields
 from .reuse import snapshot
 
 # Reference dependencies are deliberately independent of scheduler configuration.
@@ -80,7 +80,7 @@ def check_rows(catalog, c, fields, role, record, index):
         else:
             value = expected = pricing(catalog, sku, c)
             source, name = f"product:{sku}", "unit_economics"
-        require(row == dict(expected, fact_id=fid), rid, f"{sku} 计算值不一致")
+        require(same_value(row, dict(expected, fact_id=fid)), rid, f"{sku} 计算值不一致")
         require(fact["kind"] == "judgment" and fact["data"] == dict(
             judgment=name, value=value, status=state), fid, "事实值或核实状态错误")
         require(fact["refs"] == [source, *(fields[k] for k in required)], fid, "来源或约束版本过期")
@@ -131,6 +131,10 @@ def check_plan(catalog, c, fields, record, index, active, resolutions):
         reviews.append(dict(resolution=ref, sku=sku, quantity=claim["claimed"],
                             status=status, margin=price["margin"]))
     require(out.get("limit_reviews", []) == reviews, rid, "库存核实与策划判断不一致")
+    full = dict(expected, judgments=ids, candidates=candidates, constraints=asdict(c))
+    if reviews:
+        full["limit_reviews"] = reviews
+    require(same_value(out, full), rid, "策划字段或类型不一致")
     for item, role in (("stock", "inventory"), ("margin", "pricing")):
         rows = index[active[role]]["data"]["output"]["rows"]
         if expected["sku"]:
@@ -158,8 +162,8 @@ def check_evidence(record, catalog):
         if raw is None:
             raw = dict(sku=sku, region=area, found=False)
     require(not refs, rid, "原始记录不应有上游引用")
-    require(data == dict(source=catalog.path.name, locator=rid, json_pointer=catalog.pointers.get(rid),
-                         snapshot=catalog.dataset, value=raw), rid, "原始资料不一致")
+    require(same_value(data, dict(source=catalog.path.name, locator=rid, json_pointer=catalog.pointers.get(rid),
+                                  snapshot=catalog.dataset, value=raw)), rid, "原始资料不一致")
 
 
 def check_dispatch(record, session, event, active, claims, turns, expected_dispatch):
@@ -277,6 +281,11 @@ def check_turn(records, session, dispatch):
             and actions[0]["refs"] == product["refs"][1:], rid, "模型调用角色或依据与产物不符")
     require((call["status"], note["origin"]) in (("ok", "llm"), ("failed", "fallback")),
             rid, "模型调用状态与发言来源不符")
+    if "summary_ref" in call:
+        require(data["role"] == "planner"
+                and call["summary_ref"] == product["data"]["output"]["judgments"]["selection"]
+                and (note["evidence_ids"] == [call["summary_ref"]] if call["status"] == "ok"
+                     else not note["evidence_ids"]), rid, "策划说明未引用本次选品判断")
     if call["status"] == "ok":
         if call.get("checked_summary"):
             require(check_summary(note["text"], product["data"]["output"]), rid, "模型说明与本回合产物不符")
@@ -452,17 +461,17 @@ def audit(records, catalog=None):
             if "planner" in active:
                 plan = index[active["planner"]]["data"]["output"]
                 expected_reason = plan.get("reason", "constraints_evaluated")
-                require(final == dict(plan, artifact_ids=active, draft_artifact_ids=draft,
-                                      constraint_version=version, finish_reason=expected_reason),
+                require(same_value(final, dict(plan, artifact_ids=active, draft_artifact_ids=draft,
+                                               constraint_version=version, finish_reason=expected_reason)),
                         rid, "终稿与策划不符")
             else:
-                require(final.get("unverified_claims", []) == claims_for_review(claims),
-                        rid, "未核实主张与终稿不符")
-                require(turns == session["max_turns"] and final["status"] == "blocked"
-                        and final["reason"] == "turn_budget_exhausted" and final["sku"] is None
-                        and not final["judgments"] and final["finish_reason"] == final["reason"]
-                        and not ({"quantity", "margin", "available", "pay_price"} & final.keys()),
-                        rid, "预算耗尽后错误发布")
+                stopped = dict(status="blocked", sku=None, reason="turn_budget_exhausted", judgments={},
+                               artifact_ids=active, draft_artifact_ids=draft, constraint_version=version,
+                               finish_reason="turn_budget_exhausted")
+                if claims:
+                    stopped["unverified_claims"] = claims_for_review(claims)
+                require(turns == session["max_turns"] and same_value(final, stopped),
+                        rid, "预算耗尽后终稿含过期内容或未核实主张不符")
     require(final is not None and session is not None, "EOF", "缺少会话或终稿")
     return plans
 
@@ -473,7 +482,7 @@ def main():
     args = parser.parse_args()
     try:
         with args.trace.open(encoding="utf-8-sig") as stream:
-            plans = audit([json.loads(line) for line in stream])
+            plans = audit([json.loads(line, object_pairs_hook=unique_fields) for line in stream])
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError) as exc:
         parser.error(str(exc))
     print(f"结构化判断核验通过，策划产物 {len(plans)} 份：{', '.join(plans)}")
