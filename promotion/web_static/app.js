@@ -67,9 +67,13 @@ function showError(message) {
 }
 
 function updateControls() {
-    const editable = state.view?.editable && !state.busy;
+    const exhausted = state.view?.remaining === 0;
+    const editable = state.view?.editable && !state.busy && !exhausted;
+    byId("conditions").hidden = state.view?.strategy !== "reuse";
+    byId("finish-chat").disabled = !state.view?.editable || state.busy;
+    byId("finish-chat").textContent = state.view?.output?.status === "ready" ? "提交方案" : "结束并保存";
     byId("chat-actions").hidden = !state.view?.editable;
-    for (const id of ["message", "open-coupon", "stock-demo", "finish-chat"]) {
+    for (const id of ["message", "open-coupon", "stock-demo", "conditions"]) {
         byId(id).disabled = !editable;
     }
     byId("send").disabled = !editable || !byId("message").value.trim();
@@ -77,7 +81,8 @@ function updateControls() {
         byId(id).disabled = state.busy || !state.meta;
     }
     byId("composer-status").textContent = state.busy ? "正在执行，请稍候…" :
-        editable ? "消息可用于提出待核实的库存主张。" : "当前记录可回看。";
+        exhausted && state.view.editable ? "回合已用完，请保存当前结果。" :
+        editable ? "可输入 A 有300件，C 限量200件，B 单件利润21元。消息只用于核实。" : "当前记录可回看。";
 }
 
 async function task(work) {
@@ -204,6 +209,9 @@ function renderMessages(scroll) {
         const data = record.data;
         if (record.kind === "event" && eventText(record, view)) {
             list.append(message(eventText(record, view), "user"));
+        } else if (record.kind === "resolution" && data.clauses) {
+            const text = data.clauses.map(c => `“${c.text}” · ${c.reason}`).join("\n");
+            list.append(message(text, "system", record.id, "待澄清，未采纳"));
         } else if (record.kind === "reuse") {
             const line = node("div", "dispatch");
             const label = `${roleName(data.role)} · 条件恢复，复用 ${data.from}，未调用模型`;
@@ -216,14 +224,16 @@ function renderMessages(scroll) {
             list.append(line);
         } else if (record.kind === "message") {
             const output = byRecord.get(record.refs[0])?.data.output;
-            if (data.origin === "llm" && view.strategy === "reuse" && output) {
+            if (data.origin === "llm" && view.kind === "chat" && output) {
                 const details = node("details");
-                details.append(node("summary", "", "模型原文（仅供参考）"), node("p", "", data.text));
+                details.append(node("summary", "", "模型原文（可能与核实值不一致，不参与决策）"), node("p", "", data.text));
                 const states = { pending: "待核实", verified: "已核实", rejected: "已拒绝" };
                 const result = (output.resolutions || []).map(r => {
                     const value = r.metric === "margin" ? money(r.verified) : r.verified + " 件";
-                    const note = r.verified == null ? "" : `，核实值 ${value}`;
-                    return `${r.sku} · ${metricNames[r.metric]} · ${states[r.status]}${note}`;
+                    const proposed = r.metric === "margin" ? money(r.claimed) : r.claimed + " 件";
+                    const fact = r.metric === "quantity" ? "可售上限" : "核实值";
+                    const note = r.verified == null ? "" : `，${fact} ${value}`;
+                    return `${r.sku} · ${metricNames[r.metric]} ${proposed} · ${states[r.status]}${note}`;
                 }).join("\n");
                 const content = node("div");
                 if (!result) content.append(resultTable({role: data.speaker, output}));
@@ -250,6 +260,12 @@ function planCard(output) {
     header.append(node("h3", "", heading), node("span", output.status === "ready" ? "status" : "status warn",
         output.status === "ready" ? "可发布" : "待处理"));
     card.append(header);
+    if (output.reason === "turn_budget_exhausted") {
+        card.append(node("p", "section-note", "回合耗尽，尚未完成评估。"));
+        for (const q of output.unverified_claims || []) {
+            card.append(node("p", "section-note", `${q.sku} · ${metricNames[q.metric]}未复核`));
+        }
+    }
     if (output.sku) {
         const stats = node("dl", "stats");
         for (const [title, value] of [["限量", output.quantity + " 件"], ["券额", money(output.coupon)], ["单件利润", money(output.margin)]]) {
@@ -361,7 +377,12 @@ function renderEvidence(container) {
     }
     container.append(node("h2", "section-title", view?.kind === "spot" ? "抽测产物" : "当前方案"));
     if (!view?.output) {
-        container.append(node("p", "section-note", "生成产物后，这里会显示可回查的依据。"));
+        const note = view?.remaining === 0 ? "回合已用完，无法形成新方案。旧方案不再有效。" :
+            "生成产物后，这里会显示可回查的依据。";
+        container.append(node("p", "section-note", note));
+        for (const q of view?.pending || []) {
+            container.append(node("p", "section-note", `${q.sku} · ${metricNames[q.metric]}未复核`));
+        }
         return;
     }
     if (view.output.status) container.append(planCard(view.output));
@@ -384,6 +405,8 @@ function renderEvidence(container) {
         if (!Object.keys(output).length) cards.append(node("p", "section-note", "策划使用归档的库存与定价产物。"));
     } else {
         const resolutions = view.records.filter((item) => item.kind === "resolution");
+        const correction = view.output.judgments?.correction;
+        const active = new Set(view.records.find(r => r.id === correction)?.refs || []);
         if (view.draft_artifact_ids.inventory && view.artifact_ids.inventory === view.draft_artifact_ids.inventory) {
             const reused = view.artifact_ids.planner !== view.draft_artifact_ids.planner;
             cards.append(node("p", "section-note", `${reused ? "沿用初稿库存产物" : "当前库存产物"} · ${view.artifact_ids.inventory}`));
@@ -397,14 +420,16 @@ function renderEvidence(container) {
                     "evidence-link", () => openProof(view, r.id)));
             }
         }
-        if (!resolutions.length) cards.append(node("p", "section-note", "尚无待核实主张。"));
+        if (!resolutions.length && !view.pending?.length) cards.append(node("p", "section-note", "尚无待核实主张。"));
         for (const entry of resolutions) {
             const data = entry.data;
-            const status = data.status === "rejected" ? "已拒绝" : data.status === "verified" ? "已核实" : "待核实";
+            const historical = data.metric && view.output.judgments?.selection && !active.has(entry.id);
+            const status = historical ? "旧条件" : data.clauses ? "待澄清" :
+                data.status === "rejected" ? "已拒绝" : data.status === "verified" ? "已核实" : "待核实";
             const line = node("div", "card-row compare-row");
             line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : "群聊主张",
                 "evidence-link", () => openProof(view, entry.id)),
-            node("span", "status " + (data.status === "verified" ? "" : "warn"), status));
+            node("span", "status " + (historical ? "neutral" : data.status === "verified" ? "" : "warn"), status));
             cards.append(line);
         }
     }
@@ -540,6 +565,25 @@ byId("spot-form").addEventListener("submit", (event) => {
         await refreshHistory();
     });
 });
+function fillConditions(c) {
+    const fields = byId("conditions-form").elements;
+    fields.region.value = c.region;
+    fields.quantity.value = c.quantity;
+    fields.coupon.value = c.coupon / 100;
+    fields.min_margin.value = c.min_margin / 100;
+}
+byId("conditions").addEventListener("click", () => {
+    fillConditions(state.view.constraints);
+    byId("conditions-dialog").showModal();
+});
+byId("restore-defaults").addEventListener("click", () => fillConditions(state.meta.defaults));
+byId("conditions-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    fields.quantity = Number(fields.quantity);
+    byId("conditions-dialog").close();
+    sendAction({action: "conditions", ...fields});
+});
 byId("open-coupon").addEventListener("click", () => {
     const current = state.view.constraints.coupon / 100;
     byId("coupon-amount").value = current === 35 ? 20 : 35;
@@ -605,6 +649,7 @@ byId("show-history").addEventListener("click", () => {
 task(async () => {
     const [meta, history] = await Promise.all([request("/api/meta"), request("/api/sessions")]);
     state.meta = meta;
+    for (const region of meta.regions) byId("area").add(new Option(region, region));
     state.history = history;
     const offline = meta.model.mode === "offline";
     byId("model-label").textContent = offline ? "离线演示" : "真实模型";

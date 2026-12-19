@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from .agents import ROLE_NAMES, ROLES
+from .agents import ROLE_NAMES, ROLES, verification_note
 from .data import Catalog, money
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
@@ -39,6 +39,24 @@ def run_agent(args, catalog, model):
     show_json(payload)
 
 
+def business_summary(output):
+    """Display the underlying artifact even if the model's wording is incomplete."""
+    if "resolutions" in output:
+        return "；".join(verification_note(r) for r in output["resolutions"])
+    if "rows" in output:
+        parts = []
+        for sku, row in output["rows"].items():
+            if "margin" in row:
+                value = f"利润 {row['margin']/100:.2f} 元，" + ("达标" if row["eligible"] else "未达标")
+            else:
+                value = "库存待核实" if row["available"] is None else f"可售 {row['available']} 件"
+            parts.append(f"{sku} {value}")
+        return "；".join(parts)
+    if output["status"] == "ready":
+        return f"{output['sku']} 限量 {output['quantity']} 件，单件利润 {output['margin']/100:.2f} 元"
+    return "无符合条件的商品，无法发布"
+
+
 def display_messages(session, start=0):
     for row in session.trace.records[start:]:
         if row["kind"] == "dispatch":
@@ -47,9 +65,16 @@ def display_messages(session, start=0):
         elif row["kind"] == "reuse":
             data = row["data"]
             print(f"[历史复用] {ROLE_NAMES[data['role']]} · {data['from']} · {data['inputs']}")
+        elif row["kind"] == "resolution" and row["data"].get("clauses"):
+            for item in row["data"]["clauses"]:
+                print(f"[待澄清] {item['text']} · {item['reason']}")
         elif row["kind"] == "message":
             data = row["data"]
-            print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
+            if data["origin"] == "llm":
+                output = session.trace.index[row["refs"][0]]["data"]["output"]
+                print(f"[{ROLE_NAMES[data['speaker']]} · 核实结果] {business_summary(output)}")
+            else:
+                print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
 
 
 def interactive_event(value):

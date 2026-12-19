@@ -1,5 +1,13 @@
 test_exhausted_budget_cannot_release_the_draft (test_boundary.BoundaryTests.test_exhausted_budget_cannot_release_the_draft) ... ok
 test_sequential_changes_do_not_reuse_obsolete_evidence (test_boundary.BoundaryTests.test_sequential_changes_do_not_reuse_obsolete_evidence) ... ok
+test_all_paired_cases (test_discussion.DiscussionTests.test_all_paired_cases) ... ok
+test_all_product_pairs_in_both_regions (test_discussion.DiscussionTests.test_all_product_pairs_in_both_regions) ... ok
+test_ambiguous_and_negated_messages (test_discussion.DiscussionTests.test_ambiguous_and_negated_messages) ... ok
+test_budget_exhaustion_records_unchecked_claim (test_discussion.DiscussionTests.test_budget_exhaustion_records_unchecked_claim) ... ok
+test_model_call_attached_to_right_role (test_discussion.DiscussionTests.test_model_call_attached_to_right_role) ... ok
+test_paired_evidence (test_discussion.DiscussionTests.test_paired_evidence) ... ok
+test_source_and_clarification_must_match (test_discussion.DiscussionTests.test_source_and_clarification_must_match) ... ok
+test_web_two_conditions_share_one_version (test_discussion.DiscussionTests.test_web_two_conditions_share_one_version) ... ok
 test_both_strategies_meet_all_case_assertions (test_promotion.PromotionTests.test_both_strategies_meet_all_case_assertions) ... ok
 test_claims_do_not_change_formal_conditions (test_promotion.PromotionTests.test_claims_do_not_change_formal_conditions) ... ok
 test_coupon_invalidation_and_baseline_turns (test_promotion.PromotionTests.test_coupon_invalidation_and_baseline_turns) ... ok
@@ -28,6 +36,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 3.311s
+Ran 36 tests in 3.796s
 
 OK

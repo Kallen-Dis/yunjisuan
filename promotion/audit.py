@@ -4,6 +4,8 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
+from .agents import ROLE_NAMES
+from .claims import parse_message
 from .data import Catalog, Constraints
 from .reuse import snapshot
 
@@ -221,6 +223,38 @@ def check_reuse(record, index, session, catalog, c, fields, event, version, orig
             rid, "历史来源与当前约束不符")
 
 
+def claims_for_review(claims):
+    return [dict(claim, event=event) for event, claim in claims]
+
+
+def check_turn(records, session, dispatch):
+    """Tie calls and messages to a single dispatch, not just an aggregate count."""
+    rid = dispatch["id"]
+    data = dispatch["data"]
+    actions = [r for r in records if r["kind"] in {"model_call", "message", "artifact"}]
+    if data["action"] == "no_work":
+        require(not actions, rid, "空转回合不应产生模型调用或产物")
+        return
+    offline = session["model_mode"] == "offline"
+    expected = ["artifact", "message"] if offline else ["model_call", "artifact", "message"]
+    require([r["kind"] for r in actions] == expected, rid, "单回合调用、产物或发言缺失或重复")
+    product, message = actions[-2:]
+    note = message["data"]
+    require(message["refs"][0] == product["id"] and note["speaker"] == data["role"],
+            rid, "发言未绑定本回合产物")
+    if offline:
+        require(note["origin"] == "offline", rid, "离线发言来源错误")
+        return
+    call = actions[0]["data"]
+    require(call["role"] == ROLE_NAMES[data["role"]] and call["model"] == session["model_name"]
+            and actions[0]["refs"] == product["refs"][1:], rid, "模型调用角色或依据与产物不符")
+    require((call["status"], note["origin"]) in (("ok", "llm"), ("failed", "fallback")),
+            rid, "模型调用状态与发言来源不符")
+    if call["status"] == "ok":
+        require(note["evidence_ids"] and all(type(call[k]) is int and call[k] > 0
+                for k in ("input_tokens", "output_tokens")), rid, "成功调用缺少引用或有效用量")
+
+
 def audit(records, catalog=None):
     catalog = catalog or Catalog()
     index, active, fields, resolutions = {}, {}, {}, {}
@@ -233,6 +267,7 @@ def audit(records, catalog=None):
     session = final = None
     invalidated = {}
     pending_reuse = None
+    explanation = None
     draft = None
     for seq, record in enumerate(records, 1):
         rid, kind, data, refs = (record[k] for k in ("id", "kind", "data", "refs"))
@@ -240,12 +275,27 @@ def audit(records, catalog=None):
         require(final is None and record["seq"] == seq and rid not in index, rid, "日志顺序或编号错误")
         require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
         index[rid] = record
+        if explanation is not None and kind != "invalidation":
+            require(kind == "resolution" and data == explanation and refs == [event], rid,
+                    "缺失待澄清记录或原文不符")
+            explanation = None
+        elif kind == "resolution" and "metric" not in data:
+            raise AuditError(f"{rid}: 待澄清记录没有来源")
+        if kind in ("message", "model_call"):
+            require(expected_dispatch is not None, rid, "调度外的模型调用或发言")
         if kind != "constraint":
             require(not pending_fields, rid, "变更后的条件记录不完整")
         if kind not in ("invalidation", "constraint"):
             require(not invalidated, rid, "缺少产物失效记录")
         if kind == "event":
             event = rid
+            if data["type"] == "message":
+                parsed, unclear = parse_message(data["text"], catalog, c.region)
+                require(parsed == data["claims"], rid, "主张与群聊原文不符")
+                if unclear:
+                    explanation = dict(status="pending", reason="clarification_required", clauses=unclear)
+                elif not parsed:
+                    explanation = dict(status="pending", reason="no_supported_claim")
             if data["type"] == "initial":
                 require(version == 0 and seq == 2 and "rules" in index, rid, "初始事件重复")
                 c = Constraints(**data["constraints"]).validate(catalog.regions)
@@ -291,6 +341,8 @@ def audit(records, catalog=None):
                 record, session, event, active, claims, turns, expected_dispatch)
         elif kind == "dispatch_result":
             check_dispatch_result(record, index, expected_dispatch)
+            dispatch = index[expected_dispatch]
+            check_turn(records[dispatch["seq"]:seq-1], session, dispatch)
             expected_dispatch = None
         elif kind == "resolution" and "metric" in data:
             require(expected_dispatch and expected_dispatch in refs and
@@ -340,6 +392,8 @@ def audit(records, catalog=None):
                                       constraint_version=version, finish_reason=expected_reason),
                         rid, "终稿与策划不符")
             else:
+                require(final.get("unverified_claims", []) == claims_for_review(claims),
+                        rid, "未核实主张与终稿不符")
                 require(turns == session["max_turns"] and final["status"] == "blocked"
                         and final["reason"] == "turn_budget_exhausted" and final["sku"] is None
                         and not final["judgments"] and final["finish_reason"] == final["reason"]

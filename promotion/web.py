@@ -77,14 +77,14 @@ class Workspace:
         plan = session.artifacts.get("planner")
         final = session.trace.index[session.final_id]["data"] if session.final_id else None
         current = final if final is not None else plan.output if plan else None
-        previous = self.views.get(session.trace.run_id)
         constraints = asdict(session.constraints)
         return {
             "id": session.trace.run_id, "kind": "chat",
-            "title": previous["title"] if previous else f'{constraints["region"]}促销决策',
+            "title": f'{constraints["region"]}促销决策',
             "editable": final is None, "status": "finished" if final is not None else "active",
             "updated": datetime.now(timezone.utc).isoformat(), "strategy": session.strategy,
             "constraints": constraints, "output": current, "final_id": session.final_id,
+            "remaining": session.max_turns - session.turn, "pending": list(session.queue),
             "artifact_id": plan.id if plan else None, "artifact_ids": session.current_ids(),
             "draft_artifact_ids": session.draft_artifacts, "records": list(session.trace.records),
             "metrics": session.metrics(), "mode": session.model.mode,
@@ -108,7 +108,21 @@ class Workspace:
                 raise ValueError("这条记录已归档，请开启新会话继续演示。")
             session = self.sessions[session_id]
             action = payload.get("action")
-            if action == "coupon":
+            if session.turn >= session.max_turns and action != "finish":
+                raise ValueError("本次调度回合已用完，请结束并保存记录。")
+            if action == "conditions":
+                area, quantity = payload.get("region"), payload.get("quantity")
+                if not isinstance(area, str) or area not in self.catalog.regions:
+                    raise ValueError("请选择有效的活动地区。")
+                if type(quantity) is not int or not 1 <= quantity <= 999999999:
+                    raise ValueError("活动数量应为正整数。")
+                coupon = money(str(payload.get("coupon", "")))
+                floor = money(str(payload.get("min_margin", "")))
+                changes = dict(region=area, quantity=quantity, coupon=coupon, min_margin=floor)
+                label = (f"调整活动条件：{area}，限量{quantity}件，优惠券{coupon / 100:g}元，"
+                         f"单件利润至少{floor / 100:g}元。")
+                session.apply_event({"type": "update", "changes": changes, "message": label})
+            elif action == "coupon":
                 coupon = money(str(payload.get("coupon", "")))
                 session.apply_event({"type": "update", "changes": {"coupon": coupon},
                                      "message": f"将优惠券调整为 {coupon / 100:g} 元。"})

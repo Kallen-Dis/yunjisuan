@@ -45,6 +45,7 @@
             <div class="composer-area">
                 <div id="chat-actions" class="chat-actions">
                     <button class="chip-button" id="open-coupon" type="button"><span aria-hidden="true">¥</span> 改券重调度</button>
+                    <button class="chip-button" id="conditions" type="button" hidden>调整活动条件</button>
                     <button class="chip-button" id="stock-demo" type="button"><span aria-hidden="true">✓</span> 库存纠偏</button>
                     <button class="chip-button submit-plan" id="finish-chat" type="button">提交方案</button>
                 </div>
@@ -74,6 +75,22 @@
             <div id="spot-fields" class="form-grid"></div>
             <p id="spot-hint" class="form-hint"></p>
             <footer class="modal-footer"><button class="outline-button" type="button" data-close="spot-dialog">取消</button><button class="primary-button" type="submit">运行抽测</button></footer>
+        </form>
+    </dialog>
+
+    <dialog id="conditions-dialog" aria-labelledby="conditions-title">
+        <form id="conditions-form" class="settings-form">
+            <header class="modal-header"><h2 id="conditions-title">调整活动条件</h2>
+                <button class="icon-button" type="button" data-close="conditions-dialog" aria-label="关闭">×</button>
+            </header>
+            <label>活动地区<select id="area" name="region" required></select></label>
+            <label>限量（件）<input name="quantity" type="number" min="1" max="999999999" required></label>
+            <label>优惠券（元）<input name="coupon" type="number" min="0" step="0.01" required></label>
+            <label>最低单件利润（元）<input name="min_margin" type="number" min="0" step="0.01" required></label>
+            <footer class="modal-footer">
+                <button class="outline-button" type="button" id="restore-defaults">填入初始条件</button>
+                <button class="primary-button" type="submit">确认调整</button>
+            </footer>
         </form>
     </dialog>
 

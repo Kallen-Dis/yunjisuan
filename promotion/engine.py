@@ -1,9 +1,9 @@
 from dataclasses import asdict
-import re
 from time import perf_counter
 
 from .agents import Agents, ROLES, ROLE_FIELDS
 from .audit import audit
+from .claims import parse_message
 from .data import require_integer
 from .trace import Trace
 from .reuse import History
@@ -91,14 +91,17 @@ class Session:
                 if not ROLE_FIELDS[role] & changes.keys()
             }
         elif kind in {"message", "claim", "confirm"}:
-            claims = self.extract_claims(event)
+            claims, unclear = self.parse_event(event)
             self.last_event = self.trace.add("event", {"type": kind, "source": "group_chat",
                                                        "version": self.version, "text": event.get("message", ""),
                                                        "claims": claims})
             self.queue.extend({**claim, "event": self.last_event} for claim in claims)
             if claims:
                 self.invalidate({"planner"}, self.last_event)
-            elif kind == "message":
+            if unclear:
+                self.trace.add("resolution", {"status": "pending", "reason": "clarification_required",
+                                              "clauses": unclear}, [self.last_event])
+            elif kind == "message" and not claims:
                 self.trace.add("resolution", {"status": "pending", "reason": "no_supported_claim"},
                                [self.last_event])
         else:
@@ -106,6 +109,11 @@ class Session:
         self.advance()
 
     def extract_claims(self, event):
+        return self.parse_event(event)[0]
+
+    def parse_event(self, event):
+        if event["type"] == "message":
+            return parse_message(event["message"], self.catalog, self.constraints.region)
         if event["type"] == "claim":
             claims = event["claims"]
             for claim in claims:
@@ -116,19 +124,9 @@ class Session:
                     if type(claim["claimed"]) is not int:
                         raise ValueError("利润主张须按整数分记录。")
                 else:
-                    require_integer("主张件数", claim["claimed"])
-            return claims
-        if event["type"] != "message":
-            return []
-        message = event["message"]
-        skus_pattern = "|".join(re.escape(sku) for sku in self.catalog.priority)
-        stock_pattern = rf"(?<!\w)({skus_pattern})\s*(?:可售|有|库存(?:为|是|有)?)\s*(\d+)\s*件"
-        mentions = re.findall(stock_pattern, message, flags=re.IGNORECASE | re.ASCII)
-        claims = [{"sku": sku.upper(), "metric": "stock", "claimed": int(value)} for sku, value in mentions]
-        quantity_match = re.search(r"(?:卖|销售|限量(?:为|提到)?)\s*(\d+)\s*件", message)
-        if quantity_match and len({claim["sku"] for claim in claims}) == 1:
-            claims.append({"sku": claims[0]["sku"], "metric": "quantity", "claimed": int(quantity_match[1])})
-        return claims
+                    require_integer("主张件数", claim["claimed"], minimum=int(claim["metric"] == "quantity"))
+            return [dict(c) for c in claims], []
+        return [], []
 
     def find_actions(self):
         actions = {}
@@ -199,6 +197,8 @@ class Session:
         reason = "constraints_evaluated"
         if self.find_actions() or plan is None:
             output = {"status": "blocked", "sku": None, "reason": "turn_budget_exhausted", "judgments": {}}
+            if self.queue:
+                output["unverified_claims"] = list(self.queue)
             reason = "turn_budget_exhausted"
         else:
             output = plan.output

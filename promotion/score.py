@@ -76,6 +76,8 @@ def score(record, rows):
     usage = {k: None if offline else sum(r[k] for r in calls) for k in ("input_tokens", "output_tokens")}
     counts = dict(turns=len(dispatches), noop_turns=noops, model_calls=len(calls), **usage,
                   total_tokens=None if offline else sum(usage.values()))
+    require(record["successful_model_calls"] == len(calls) and record["failed_model_calls"] == 0
+            and record["role_actions"] == len(dispatches) - noops, key, "调用记录汇总错误")
     require(all(record[k] == v for k, v in counts.items()), key, "成本汇总与日志不符")
     return dict(case=key, name=case.name, strategy=record["strategy"], mode=metadata["model_mode"],
                 budget=case.budget, expected=case.expected, observed=observed,
