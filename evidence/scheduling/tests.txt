@@ -85,6 +85,13 @@ test_export_has_replayable_paths_and_final_ids (test_promotion.PromotionTests.te
 test_independent_roles_and_planner_supplied_inputs (test_promotion.PromotionTests.test_independent_roles_and_planner_supplied_inputs) ... ok
 test_model_annotations_and_usage_are_validated (test_promotion.PromotionTests.test_model_annotations_and_usage_are_validated) ... ok
 test_utf8_interactive_cli_with_pipe (test_promotion.PromotionTests.test_utf8_interactive_cli_with_pipe) ... ok
+test_changed_offline_and_fallback_statements_are_rejected (test_recovery.RecoveryTests.test_changed_offline_and_fallback_statements_are_rejected) ... ok
+test_cli_accept_and_cancel (test_recovery.RecoveryTests.test_cli_accept_and_cancel) ... ok
+test_corrupt_archives_do_not_hide_healthy_chats (test_recovery.RecoveryTests.test_corrupt_archives_do_not_hide_healthy_chats) ... ok
+test_failed_write_does_not_advance_or_finish_the_session (test_recovery.RecoveryTests.test_failed_write_does_not_advance_or_finish_the_session) ... ok
+test_seeded_schedules (test_recovery.RecoveryTests.test_seeded_schedules) ... ok
+test_usage_missing_or_malformed_is_not_a_model_pass (test_recovery.RecoveryTests.test_usage_missing_or_malformed_is_not_a_model_pass) ... ok
+test_warning_preserves_draft_and_binds_confirmation_to_turn (test_recovery.RecoveryTests.test_warning_preserves_draft_and_binds_confirmation_to_turn) ... ok
 test_audit_rejects_damaged_records (test_reliability.ReliabilityTests.test_audit_rejects_damaged_records) ... ok
 test_bad_claim_proof_prevents_publication (test_reliability.ReliabilityTests.test_bad_claim_proof_prevents_publication) ... ok
 test_budget_does_not_revive_stale_plan (test_reliability.ReliabilityTests.test_budget_does_not_revive_stale_plan) ... ok
@@ -120,6 +127,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 120 tests in 9.202s
+Ran 127 tests in 13.810s
 
 OK

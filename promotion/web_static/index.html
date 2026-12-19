@@ -95,6 +95,17 @@
         </form>
     </dialog>
 
+    <dialog id="budget-dialog" aria-labelledby="budget-title">
+        <form method="dialog" class="settings-form">
+            <header class="modal-header"><h2 id="budget-title">剩余回合不足</h2></header>
+            <p id="budget-warning"></p>
+            <footer class="modal-footer">
+                <button class="outline-button" value="cancel" autofocus>返回编辑</button>
+                <button class="primary-button" value="send">仍然发送</button>
+            </footer>
+        </form>
+    </dialog>
+
     <dialog id="coupon-dialog">
         <form id="coupon-form" class="settings-form">
             <header class="modal-header"><div><h2>修改优惠券</h2><p>更新正式券额，观察受影响的智能体重新执行。</p></div><button class="icon-button" type="button" data-close="coupon-dialog" aria-label="关闭改券">×</button></header>

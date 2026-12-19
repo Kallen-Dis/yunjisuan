@@ -14,6 +14,15 @@ class CitationMismatch(ValueError):
     pass
 
 
+def fallback_note(summary, call):
+    reason = "本回合模型请求或校验失败"
+    if call.get("error") == "CitationMismatch":
+        reason = "模型引用未覆盖所述结果"
+    elif call.get("per_resolution") and call.get("error") == "UnverifiedSummary":
+        reason = "模型未按编号准确说明全部核查结果"
+    return f"{summary}（{reason}，使用规则说明。）"
+
+
 def compact(text):
     text = unicodedata.normalize("NFKC", text).replace("−", "-")
     if re.search(r"\d\s+\d", text):

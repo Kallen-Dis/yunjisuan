@@ -54,7 +54,7 @@ async function request(path, payload) {
     };
     const response = await fetch(path, options);
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "请求未完成。");
+    if (!response.ok) throw Object.assign(new Error(result.error || "请求未完成。"), {code: result.code});
     return result;
 }
 
@@ -718,6 +718,13 @@ function renderEvidence(container) {
     }
     const output = view.output || {reason: "turn_budget_exhausted"};
     if (output.status || !view.output) container.append(planCard(output, view));
+    if (view.metrics?.model_calls) {
+        const m = view.metrics;
+        const usage = m.total_tokens == null ? "Token 用量不完整" :
+            `输入 ${number(m.input_tokens)} · 输出 ${number(m.output_tokens)} Token`;
+        container.append(node("p", "section-note",
+            `模型调用 ${m.model_calls} 次 · 回退 ${m.failed_model_calls} 次 · ${usage}`));
+    }
     if (view.kind === "chat") {
         const c = view.constraints;
         container.append(node("p", "section-note",
@@ -898,7 +905,21 @@ function renderSpotFields() {
 async function sendAction(payload) {
     await task(async () => {
         const last = state.view.records.at(-1).id;
-        const view = await request("/api/sessions/" + state.view.id + "/events", {...payload, last});
+        const url = "/api/sessions/" + state.view.id + "/events";
+        let view;
+        try {
+            view = await request(url, {...payload, last});
+        } catch (error) {
+            if (error.code !== "incomplete_plan") throw error;
+            const dialog = byId("budget-dialog");
+            byId("budget-warning").textContent = error.message;
+            dialog.returnValue = "cancel";
+            const closed = new Promise(resolve => dialog.addEventListener("close", resolve, {once: true}));
+            dialog.showModal();
+            await closed;
+            if (dialog.returnValue !== "send") return;
+            view = await request(url, {...payload, last, accept_incomplete: true});
+        }
         if (payload.action === "message") byId("message").value = "";
         setView(view);
         await refreshHistory();
@@ -1052,6 +1073,12 @@ byId("show-history").addEventListener("click", () => {
 task(async () => {
     const [meta, history] = await Promise.all([request("/api/meta"), request("/api/sessions")]);
     state.meta = meta;
+    if (meta.unavailable_archives?.length) {
+        const warning = node("details", "section-note");
+        warning.append(node("summary", "", meta.unavailable_archives.length + " 份历史记录未通过读取检查，原文件已保留"),
+            node("p", "", meta.unavailable_archives.join("、")));
+        byId("history").before(warning);
+    }
     for (const region of meta.regions) byId("area").add(new Option(region, region));
     state.history = history;
     const offline = meta.model.mode === "offline";

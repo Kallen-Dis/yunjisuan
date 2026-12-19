@@ -34,7 +34,8 @@ class Agents:
     def fact(self, judgment, value, refs, status="verified"):
         return self.trace.add("judgment", {"judgment": judgment, "value": value, "status": status}, refs)
 
-    def deliver(self, role, output, refs, explanation):
+    def deliver(self, role, output, refs):
+        explanation = rule_summary(output)
         refs = list(dict.fromkeys(refs))
         evidence = [ref for ref in refs if self.trace.index[ref]["kind"] != "dispatch"]
         context = {"verified_summary": explanation, "evidence_ids": evidence}
@@ -58,11 +59,7 @@ class Agents:
     def inventory(self, constraints, fields, skus, dispatch):
         rows = {sku: self.inventory_row(sku, constraints.region, fields["region"]) for sku in skus}
         output = {"region": constraints.region, "rows": rows}
-        description = f"区域 {constraints.region}。" + "；".join(
-            f"{sku} 可售 {row['available']} 件" if row["available"] is not None else f"{sku} 库存待核实"
-            for sku, row in rows.items()
-        )
-        return self.deliver("inventory", output, [dispatch, *(row["fact_id"] for row in rows.values())], description)
+        return self.deliver("inventory", output, [dispatch, *(row["fact_id"] for row in rows.values())])
 
     def pricing_row(self, sku, constraints, fields):
         row = self.catalog.products[sku]
@@ -78,12 +75,7 @@ class Agents:
     def pricing(self, constraints, fields, skus, dispatch):
         rows = {sku: self.pricing_row(sku, constraints, fields) for sku in skus}
         output = {"coupon": constraints.coupon, "min_margin": constraints.min_margin, "rows": rows}
-        description = f"优惠券 {constraints.coupon / 100:.2f} 元，最低单件利润 {constraints.min_margin / 100:.2f} 元。"
-        description += "；".join(
-            f"{sku} 单件利润 {row['margin'] / 100:.2f} 元，" + ("达标" if row["eligible"] else "不达标")
-            for sku, row in rows.items()
-        )
-        return self.deliver("pricing", output, [dispatch, *(row["fact_id"] for row in rows.values())], description)
+        return self.deliver("pricing", output, [dispatch, *(row["fact_id"] for row in rows.values())])
 
     def planner(self, constraints, fields, inventory, pricing, corrections, dispatch):
         stock = inventory.output["rows"]
@@ -122,7 +114,6 @@ class Agents:
             output = {"status": "ready", "sku": sku, "quantity": constraints.quantity,
                       "available": chosen["available"], "coupon": constraints.coupon,
                       "pay_price": prices[sku]["pay_price"], "margin": chosen["margin"], "pending_skus": pending}
-            note = f"选择 {sku}，活动限量 {constraints.quantity} 件，单件利润 {chosen['margin'] / 100:.2f} 元。"
         else:
             judgments["stock"] = self.fact("known_stock_limit", {"max": known_stock, "pending": pending},
                                            [row["fact_id"] for row in stock.values()])
@@ -133,7 +124,6 @@ class Agents:
             if alternative:
                 output["alternative"] = {"sku": alternative["sku"], "quantity": alternative["available"],
                                          "requires_approval": True}
-            note = "当前没有证据充分且满足全部条件的商品，活动不可发布。"
         judgments["selection"] = self.fact("promotion_decision", output.copy(), inputs)
         if corrections:
             judgments["correction"] = self.fact("claim_handling", "reviewed", corrections)
@@ -158,7 +148,7 @@ class Agents:
         if reviews:
             output["limit_reviews"] = reviews
         output.update({"judgments": judgments, "candidates": candidates, "constraints": asdict(constraints)})
-        return self.deliver("planner", output, [dispatch, *inputs, *judgments.values()], note)
+        return self.deliver("planner", output, [dispatch, *inputs, *judgments.values()])
 
     def verify(self, role, claims, constraints, fields, dispatch):
         conclusions = []
@@ -179,8 +169,7 @@ class Agents:
             refs.append(conclusion_id)
             conclusions.append(conclusion_id)
             results.append({"id": conclusion_id, **result})
-        note = "；".join(verification_note(row, detailed=len(results) > 1) for row in results)
-        return self.deliver(role, {"resolutions": results}, refs, note), conclusions
+        return self.deliver(role, {"resolutions": results}, refs), conclusions
 
 
 def verification_note(row, *, detailed=True):
@@ -199,3 +188,23 @@ def verification_note(row, *, detailed=True):
         return f"{detail}，库存足够，是否采用由策划核查（{row['proof']}）"
     status = "拒绝该主张" if row["status"] == "rejected" else "通过数据核实"
     return f"{detail}，{status}（{row['proof']}）"
+
+
+def rule_summary(output):
+    """Canonical description of the structured result, independent of any model."""
+    if "resolutions" in output:
+        results = output["resolutions"]
+        return "；".join(verification_note(r, detailed=len(results) > 1) for r in results)
+    if "status" in output:
+        if output["status"] == "blocked":
+            return "当前没有证据充分且满足全部条件的商品，活动不可发布。"
+        return (f"选择 {output['sku']}，活动限量 {output['quantity']} 件，"
+                f"单件利润 {output['margin'] / 100:.2f} 元。")
+    if "region" in output:
+        return f"区域 {output['region']}。" + "；".join(
+            f"{sku} 可售 {row['available']} 件" if row["available"] is not None else f"{sku} 库存待核实"
+            for sku, row in output["rows"].items()
+        )
+    return (f"优惠券 {output['coupon'] / 100:.2f} 元，最低单件利润 {output['min_margin'] / 100:.2f} 元。"
+            + "；".join(f"{sku} 单件利润 {row['margin'] / 100:.2f} 元，" + ("达标" if row["eligible"] else "不达标")
+                       for sku, row in output["rows"].items()))

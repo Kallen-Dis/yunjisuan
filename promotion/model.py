@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from .agents import verification_note
 from .brief import yuan
 from .data import unique_fields
-from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, matches_resolutions,
+from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, matches_resolutions,
                         missing_results, uncited_results)
 
 
@@ -18,6 +18,17 @@ def amounts_and_counts(text):
     """Compare explicit amounts and counts, allowing 36 and 36.00 to match."""
     return {(Decimal(value), unit) for value, unit in
             re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", text.replace("−", "-"))}
+
+
+def token_usage(usage, *, failed=False):
+    """Missing or malformed token counts stay unknown, never estimated as zero."""
+    counts = {}
+    for source, target in (("prompt_tokens", "input_tokens"), ("completion_tokens", "output_tokens")):
+        n = usage.get(source)
+        counts[target] = n if type(n) is int and n >= (0 if failed else 1) else None
+    if not failed and None in counts.values():
+        counts["usage_incomplete"] = True
+    return counts
 
 
 def resolution_prompt(row):
@@ -161,19 +172,13 @@ class Model:
                     raise CitationMismatch("发言未引用对应的核查依据")
                 context["missing_results"] = missing_results(summary, output)
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
-            trace.add("model_call", {**context, "role": role, "model": self.name, "status": "failed",
-                                     "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
-                                     "output_tokens": usage.get("completion_tokens")}, refs)
-            reason = "本回合模型请求或校验失败"
-            if isinstance(exc, CitationMismatch):
-                reason = "模型引用未覆盖所述结果"
-            elif len(checks) > 1 and isinstance(exc, UnverifiedSummary):
-                reason = "模型未按编号准确说明全部核查结果"
-            return {"text": fallback + f"（{reason}，使用规则说明。）",
+            failure = {**context, "role": role, "model": self.name, "status": "failed",
+                       "error": type(exc).__name__, **token_usage(usage, failed=True)}
+            trace.add("model_call", failure, refs)
+            return {"text": fallback_note(fallback, failure),
                     "evidence_ids": [], "origin": "fallback"}
         trace.add("model_call", {**context, "role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
-                                 "input_tokens": usage.get("prompt_tokens"),
-                                 "output_tokens": usage.get("completion_tokens")}, refs)
+                                 **token_usage(usage)}, refs)
         return {"text": summary.strip(), "evidence_ids": list(dict.fromkeys(citations)), "origin": "llm"}
 
     def request(self, payload):

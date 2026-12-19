@@ -119,27 +119,9 @@ class Session:
             claims, unclear = self.parse_event(event)
             data = {"type": kind, "source": "group_chat", "version": self.version,
                     "text": event.get("message", ""), "claims": claims}
-            # Only prior resolutions still active under this snapshot are reusable.
-            # The original message and every clause remain in the log.
-            prior = {}
-            if self.history and claims:
-                for ref in self.corrections:
-                    row = self.trace.index[ref]["data"]
-                    prior[row["sku"], row["metric"], row["claimed"]] = ref
-            links = [prior.get((c["sku"], c["metric"], c["claimed"])) for c in claims]
+            fresh, links, repeats = self._classify_claims(claims)
             if any(links):
                 data["prior_checks"] = links
-            # Positions refer to parsed claims (one-based), not punctuation or raw clauses.
-            first, repeats, fresh = {}, [], []
-            for pos, (claim, ref) in enumerate(zip(claims, links), 1):
-                if ref:
-                    continue
-                key = claim["sku"], claim["metric"], claim["claimed"]
-                if self.history and key in first:
-                    repeats.append([pos, first[key]])
-                else:
-                    first[key] = pos
-                    fresh.append(claim)
             if repeats:
                 data["repeat_of"] = repeats
             self.last_event = self.trace.add("event", data, [ref for ref in links if ref])
@@ -155,6 +137,43 @@ class Session:
         else:
             raise ValueError(f"未知会话事件：{kind}")
         self.advance()
+
+    def _classify_claims(self, claims):
+        # Only prior resolutions still active under this snapshot are reusable.
+        # The original message and every clause remain in the log.
+        prior = {}
+        if self.history and claims:
+            for ref in self.corrections:
+                row = self.trace.index[ref]["data"]
+                prior[row["sku"], row["metric"], row["claimed"]] = ref
+        links = [prior.get((c["sku"], c["metric"], c["claimed"])) for c in claims]
+        # Positions refer to parsed claims (one-based), not punctuation or raw clauses.
+        first, repeats, fresh = {}, [], []
+        for pos, (claim, ref) in enumerate(zip(claims, links), 1):
+            if ref:
+                continue
+            key = claim["sku"], claim["metric"], claim["claimed"]
+            if self.history and key in first:
+                repeats.append([pos, first[key]])
+            else:
+                first[key] = pos
+                fresh.append(claim)
+        return fresh, links, repeats
+
+    def preview_message(self, event):
+        """Project the actual verification queue without logging a message or calling a model."""
+        if self.final_id or not self.draft_artifacts or event["type"] not in ("claim", "message"):
+            raise ValueError("仅在讨论中可预估群聊主张。")
+        if self.history:
+            self.history.check(self.catalog)
+        fresh, _, _ = self._classify_claims(self.extract_claims(event))
+        missing, checks = self._outstanding()
+        if fresh:
+            missing.add("planner")
+            checks.update(CLAIM_ROLES[c["metric"]] for c in fresh)
+        steps = self._project(missing, checks)
+        remaining = self.max_turns - self.turn
+        return dict(steps=steps, turns=len(steps), remaining=remaining, fits=len(steps) <= remaining)
 
     def extract_claims(self, event):
         return self.parse_event(event)[0]
@@ -331,25 +350,29 @@ class Session:
             raise ValueError("方案没有通过当前版本的库存、价格或约束校验。")
 
     def metrics(self):
-        calls = [row["data"] for row in self.trace.records if row["kind"] == "model_call"]
-        dispatches = [row["data"] for row in self.trace.records if row["kind"] == "dispatch"]
-        after = [row for row in dispatches if row["phase"] == "after_intervention"]
-        effective = [(index, row) for index, row in enumerate(after, start=1) if row["action"] != "no_work"]
-        first_index, first_action = effective[0] if effective else (None, {})
-        has_usage = bool(calls) and all(
-            isinstance(row[key], int) for row in calls for key in ("input_tokens", "output_tokens")
-        )
-        return {
-            "turns": len(dispatches),
-            "turns_after_intervention": len(after),
-            "role_actions": sum(row["action"] != "no_work" for row in dispatches),
-            "noop_turns": sum(row["action"] == "no_work" for row in dispatches),
-            "first_action_after_intervention": first_action.get("role"),
-            "turns_to_first_action": first_index,
-            "model_calls": len(calls), "failed_model_calls": sum(row["status"] == "failed" for row in calls),
-            "successful_model_calls": sum(row["status"] == "ok" for row in calls),
-            "input_tokens": sum(row["input_tokens"] for row in calls) if has_usage else None,
-            "output_tokens": sum(row["output_tokens"] for row in calls) if has_usage else None,
-            "total_tokens": sum(row["input_tokens"] + row["output_tokens"] for row in calls) if has_usage else None,
-            "elapsed_ms": round((perf_counter() - self.started_at) * 1000, 2),
-        }
+        return dict(trace_metrics(self.trace.records), elapsed_ms=round((perf_counter() - self.started_at) * 1000, 2))
+
+
+def trace_metrics(records):
+    """Use the same count and missing-usage rules for running and saved sessions."""
+    calls = [row["data"] for row in records if row["kind"] == "model_call"]
+    dispatches = [row["data"] for row in records if row["kind"] == "dispatch"]
+    after = [row for row in dispatches if row["phase"] == "after_intervention"]
+    effective = [(index, row) for index, row in enumerate(after, start=1) if row["action"] != "no_work"]
+    first_index, first_action = effective[0] if effective else (None, {})
+    has_usage = bool(calls) and all(
+        type(row[key]) is int and row[key] >= 0 for row in calls for key in ("input_tokens", "output_tokens")
+    )
+    return {
+        "turns": len(dispatches),
+        "turns_after_intervention": len(after),
+        "role_actions": sum(row["action"] != "no_work" for row in dispatches),
+        "noop_turns": sum(row["action"] == "no_work" for row in dispatches),
+        "first_action_after_intervention": first_action.get("role"),
+        "turns_to_first_action": first_index,
+        "model_calls": len(calls), "failed_model_calls": sum(row["status"] == "failed" for row in calls),
+        "successful_model_calls": sum(row["status"] == "ok" for row in calls),
+        "input_tokens": sum(row["input_tokens"] for row in calls) if has_usage else None,
+        "output_tokens": sum(row["output_tokens"] for row in calls) if has_usage else None,
+        "total_tokens": sum(row["input_tokens"] + row["output_tokens"] for row in calls) if has_usage else None,
+    }

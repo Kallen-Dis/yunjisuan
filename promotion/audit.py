@@ -4,9 +4,9 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
-from .agents import ROLE_NAMES
+from .agents import ROLE_NAMES, rule_summary, verification_note
 from .claims import parse_message
-from .grounding import check_summary, matches_resolutions, missing_results, uncited_results
+from .grounding import check_summary, fallback_note, matches_resolutions, missing_results, uncited_results
 from .data import Catalog, Constraints, same_value, unique_fields
 from .reuse import snapshot
 
@@ -260,6 +260,19 @@ def claims_for_review(claims):
     return [dict(claim, event=event) for event, claim in claims]
 
 
+def check_rule_note(note, output, rid, failure=None):
+    """Compare the displayed words with the independently checked artifact."""
+    expected = rule_summary(output)
+    if failure is not None:
+        expected = fallback_note(expected, failure)
+    if note["text"] != expected and "resolutions" in output:
+        # Older archives used a shorter pending notice and a generic capacity verdict.
+        legacy = "；".join(verification_note(r, detailed=False) for r in output["resolutions"])
+        legacy = legacy.replace("库存足够，是否采用由策划核查", "通过数据核实")
+        expected = fallback_note(legacy, failure) if failure is not None else legacy
+    require(not note["evidence_ids"] and note["text"] == expected, rid, "规则说明与核查产物不符")
+
+
 def check_turn(records, session, dispatch):
     """Tie calls and messages to a single dispatch, not just an aggregate count."""
     rid = dispatch["id"]
@@ -280,6 +293,7 @@ def check_turn(records, session, dispatch):
             rid, "发言未绑定本回合产物")
     if offline:
         require(note["origin"] == "offline", rid, "离线发言来源错误")
+        check_rule_note(note, product["data"]["output"], rid)
         return
     call = actions[0]["data"]
     require(call["role"] == ROLE_NAMES[data["role"]] and call["model"] == session["model_name"]
@@ -292,6 +306,8 @@ def check_turn(records, session, dispatch):
                 and (note["evidence_ids"] == [call["summary_ref"]] if call["status"] == "ok"
                      else not note["evidence_ids"]), rid, "策划说明未引用本次选品判断")
     output = product["data"]["output"]
+    if call["status"] == "failed":
+        check_rule_note(note, output, rid, call)
     if "citation_error" in call or call.get("error") == "CitationMismatch":
         issue = call.get("citation_error")
         require(call["status"] == "failed" and call.get("error") == "CitationMismatch"
@@ -307,15 +323,18 @@ def check_turn(records, session, dispatch):
             checks = output.get("resolutions", [])
             require(len(checks) > 1 and note["evidence_ids"] == [r["id"] for r in checks]
                     and matches_resolutions(note["text"].split("；"), checks), rid, "核查编号与对应说明不符")
-        if call.get("checked_summary"):
-            require(check_summary(note["text"], output), rid, "模型说明与本回合产物不符")
+        if "checked_summary" in call:
+            require(call["checked_summary"] is True and check_summary(note["text"], output),
+                    rid, "模型说明与本回合产物不符")
         require(not uncited_results(note["text"], output, note["evidence_ids"]), rid, "模型引用未覆盖所述结果")
         if "missing_results" in call:
             actual = missing_results(note["text"], output)
             require(call.get("checked_summary") and call["missing_results"] == actual,
                     rid, "模型说明遗漏项与原文不符")
-        require(note["evidence_ids"] and all(type(call[k]) is int and call[k] > 0
-                for k in ("input_tokens", "output_tokens")), rid, "成功调用缺少引用或有效用量")
+        counts = (call["input_tokens"], call["output_tokens"])
+        require(note["evidence_ids"] and all(n is None or (type(n) is int and n > 0) for n in counts)
+                and call.get("usage_incomplete", False) is (None in counts),
+                rid, "成功调用缺少引用或用量标记不符")
 
 
 def audit(records, catalog=None):

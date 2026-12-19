@@ -1,6 +1,7 @@
 """Loopback web frontend for the existing promotion engine."""
 
 import argparse
+from copy import deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,9 +11,10 @@ from threading import RLock
 from urllib.parse import urlsplit
 
 from .agents import ROLE_NAMES
+from .audit import audit, require
 from .brief import explain, session_review, yuan
-from .data import Catalog, money, read_json
-from .engine import SESSION_STRATEGIES, Session
+from .data import Catalog, money, read_json, same_value
+from .engine import SESSION_STRATEGIES, Session, trace_metrics
 from .independent import run_independent
 from .impact import latest_change
 from .model import Model
@@ -29,6 +31,43 @@ ASSETS = {
 }
 
 
+class BudgetWarning(ValueError):
+    """The input can be processed but the revised plan will not fit."""
+
+
+def read_archive(file, catalog):
+    """Treat the timeline as the source of a completed chat, not the display cache."""
+    view = read_json(file)
+    require(view["id"] == file.stem and view["kind"] in ("chat", "spot")
+            and isinstance(view["title"], str) and view["records"], file.name, "历史记录不完整")
+    datetime.fromisoformat(view["updated"])
+    rows = view["records"]
+    if view["kind"] == "chat" and (view["status"] == "finished" or rows[-1]["kind"] == "final"
+                                    or view.get("final_id") is not None):
+        audit(rows, catalog)
+        final = rows[-1]
+        result = final["data"]
+        session, = [r["data"] for r in rows if r["kind"] == "session"]
+        constraints = {}
+        for r in rows:
+            if r["kind"] == "constraint":
+                constraints[r["data"]["field"]] = r["data"]["value"]
+        require(session["run_id"] == view["id"] and session["strategy"] == view["strategy"]
+                and view["status"] == "finished" and final["id"] == view["final_id"]
+                and same_value(result, view["output"]) and same_value(constraints, view["constraints"])
+                and result["artifact_ids"] == view["artifact_ids"]
+                and result["artifact_ids"].get("planner") == view["artifact_id"],
+                file.name, "归档方案、条件或来源与日志不一致")
+        metrics = trace_metrics(rows)
+        require(all(same_value(view["metrics"][k], value) for k, value in metrics.items())
+                and view["remaining"] == session["max_turns"] - metrics["turns"]
+                and view["mode"] == session["model_mode"], file.name, "归档统计与调用记录不一致")
+        index = {r["id"]: r for r in rows}
+        view["review"] = explain(index, view["artifact_id"])
+        view["impact"] = latest_change(rows) if view["strategy"] == "reuse" else None
+    return {**view, "editable": False}
+
+
 class Workspace:
     def __init__(self, catalog, model, directory, evidence=EVIDENCE):
         self.catalog = catalog
@@ -41,9 +80,14 @@ class Workspace:
         self.views = {}
         self.sessions = {}
         self.lock = RLock()
+        self.archive_errors = {}
         for file in self.directory.glob("*.json"):
-            saved = read_json(file)
-            self.views[saved["id"]] = {**saved, "editable": False}
+            try:
+                saved = read_archive(file, self.catalog)
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+                self.archive_errors[file.name] = str(exc)
+                continue
+            self.views[saved["id"]] = saved
 
     def meta(self):
         stock = read_json(self.reference_stock)["output"]
@@ -54,14 +98,19 @@ class Workspace:
             "planner_inputs": {"region": stock["region"], "coupon": pricing["coupon"],
                                "min_margin": pricing["min_margin"]},
             "model": {"mode": self.model.mode, "name": self.model.name},
+            "unavailable_archives": sorted(self.archive_errors),
         }
 
     def save(self, view):
         self.directory.mkdir(parents=True, exist_ok=True)
         file = self.directory / (view["id"] + ".json")
         temporary = file.with_suffix(".tmp")
-        temporary.write_text(json.dumps(view, ensure_ascii=False), encoding="utf-8")
-        temporary.replace(file)
+        try:
+            temporary.write_text(json.dumps(view, ensure_ascii=False), encoding="utf-8")
+            temporary.replace(file)
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            raise
         self.views[view["id"]] = view
         return view
 
@@ -120,6 +169,10 @@ class Workspace:
                 raise ValueError("只能预估活动条件或券额调整。")
             if session.turn >= session.max_turns and action != "finish":
                 raise ValueError("本次调度回合已用完，请结束并保存记录。")
+            # Stage the whole turn together. Model weights and the read-only catalog
+            # stay shared. A failed write must not advance the live turn or its revision.
+            if not preview:
+                session = deepcopy(session, {id(session.model): session.model, id(session.catalog): session.catalog})
             if action == "approve_limit":
                 session.apply_event(dict(type="approve_limit", plan_id=payload.get("plan_id"),
                                          sku=payload.get("sku"), quantity=payload.get("quantity")))
@@ -160,8 +213,15 @@ class Workspace:
                     message = message.strip()
                 else:
                     raise ValueError("未知的会话操作。")
-                session.apply_event({"type": "message", "message": message})
-            return self.save(self.chat_view(session))
+                event = {"type": "message", "message": message}
+                cost = session.preview_message(event)
+                if not cost["fits"] and not (payload.get("accept_incomplete") is True and "last" in payload):
+                    raise BudgetWarning(f"核实消息并重新策划需要 {cost['turns']} 回合，只剩 {cost['remaining']} 回合。"
+                                        "继续发送后，原方案失效，本次只能保存核查记录，无法提交新方案。")
+                session.apply_event(event)
+            saved = self.save(self.chat_view(session))
+            self.sessions[session_id] = session
+            return saved
 
     def spot(self, payload):
         role = payload.get("role")
@@ -260,6 +320,10 @@ def handler_for(workspace):
                     self.reply({"error": "未找到该操作。"}, 404)
             except KeyError:
                 self.reply({"error": "未找到该记录。"}, 404)
+            except BudgetWarning as exc:
+                self.reply({"error": str(exc), "code": "incomplete_plan"}, 409)
+            except OSError:
+                self.reply({"error": "本次操作未保存，原会话未改变。请检查存储空间或文件占用后重试。"}, 500)
             except (ValueError, TypeError) as exc:
                 self.reply({"error": str(exc)}, 400)
 

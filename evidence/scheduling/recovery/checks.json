@@ -1,0 +1,32 @@
+{
+  "before": {
+    "pricing_alteration_detected": false,
+    "inventory_alteration_detected": false,
+    "planner_alteration_detected": false,
+    "current_coupon_after_failed_save": 3500,
+    "saved_coupon": 2000,
+    "retry": "会话已更新，请刷新并核对最新方案后再操作。",
+    "low_budget_message": null,
+    "remaining": 0,
+    "plan_after_attempt": null,
+    "healthy_record_readable": false,
+    "absent_usage": "r0008: 成功调用缺少引用或有效用量"
+  },
+  "after": {
+    "pricing_alteration_detected": true,
+    "inventory_alteration_detected": true,
+    "planner_alteration_detected": true,
+    "current_coupon_after_failed_save": 2000,
+    "saved_coupon": 2000,
+    "retry": "B",
+    "low_budget_message": "核实消息并重新策划需要 2 回合，只剩 1 回合。继续发送后，原方案失效，本次只能保存核查记录，无法提交新方案。",
+    "remaining": 1,
+    "plan_after_attempt": "A",
+    "healthy_record_readable": true,
+    "absent_usage": {
+      "sku": "A",
+      "model_verified": false,
+      "total_tokens": null
+    }
+  }
+}

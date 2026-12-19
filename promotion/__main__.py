@@ -150,6 +150,18 @@ def run_chat(args, catalog, model):
                     if not cost["fits"]:
                         print(f"调整需要 {cost['turns']} 回合，只剩 {cost['remaining']} 回合，已保留原方案。")
                         continue
+                else:
+                    cost = session.preview_message(event)
+                    if not cost["fits"]:
+                        print(f"核实消息并重新策划需要 {cost['turns']} 回合，只剩 {cost['remaining']} 回合。"
+                              "继续后原方案失效，无法提交新方案。")
+                        try:
+                            answer = input("仍发送并保存未完成记录？[y/N] ").strip().lower()
+                        except (EOFError, KeyboardInterrupt):
+                            answer = ""
+                        if answer not in ("y", "yes", "是"):
+                            print("消息未发送，保留原方案。")
+                            continue
                 session.apply_event(event)
             except ValueError as exc:
                 print(f"输入有误：{exc}", file=sys.stderr)

@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[异常恢复与连续干预](recovery/README.md) · [异常前后对照](recovery/checks.json) · [本地模型重试日志](recovery/trace.jsonl)
+
 [重复主张与证据错引](binding/README.md) · [模型改前](binding/before/trace.jsonl) · [改后](binding/after/trace.jsonl) · [引用对照](binding/citations.csv)
 
 [剩余一回合时的调整与实测](budget/README.md) · [模型改前](budget/model-before/24720ae8725d/trace.jsonl) · [模型改后](budget/model-after/35fbf5741ae9/trace.jsonl)

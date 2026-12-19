@@ -67,6 +67,8 @@ h1, h2, h3, p { margin: 0; }
 .new-session:hover:not(:disabled) { background: #466eed; }
 .new-session span { font-size: 1rem; line-height: 1; }
 .history-header { display: flex; align-items: center; justify-content: space-between; padding: 27px 8px 9px; color: #aebdd8; }
+.sidebar details { max-height: 25%; overflow: auto; margin: 0 8px 8px; overflow-wrap: anywhere; }
+.sidebar details, .sidebar details summary { color: #f7dba2; }
 .history-header h2 { font-size: .82rem; font-weight: 600; }
 .history-header span { font-size: .78rem; }
 .history { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 5px; }
