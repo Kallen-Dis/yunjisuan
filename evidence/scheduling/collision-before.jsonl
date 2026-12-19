@@ -1,0 +1,2 @@
+{"strategy": "dynamic", "stock": 110, "claimed_limit": 200, "claimed_sku": "C", "final_sku": "A", "final_quantity": 200, "corrections_handled": 2, "error_propagated": true, "passed": false, "failures": ["corrections: rejected value entered the final plan"]}
+{"strategy": "round-robin", "stock": 110, "claimed_limit": 200, "claimed_sku": "C", "final_sku": "A", "final_quantity": 200, "corrections_handled": 2, "error_propagated": true, "passed": false, "failures": ["corrections: rejected value entered the final plan"]}

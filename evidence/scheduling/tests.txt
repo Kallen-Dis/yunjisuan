@@ -1,0 +1,33 @@
+test_exhausted_budget_cannot_release_the_draft (test_boundary.BoundaryTests.test_exhausted_budget_cannot_release_the_draft) ... ok
+test_sequential_changes_do_not_reuse_obsolete_evidence (test_boundary.BoundaryTests.test_sequential_changes_do_not_reuse_obsolete_evidence) ... ok
+test_both_strategies_meet_all_case_assertions (test_promotion.PromotionTests.test_both_strategies_meet_all_case_assertions) ... ok
+test_claims_do_not_change_formal_conditions (test_promotion.PromotionTests.test_claims_do_not_change_formal_conditions) ... ok
+test_coupon_invalidation_and_baseline_turns (test_promotion.PromotionTests.test_coupon_invalidation_and_baseline_turns) ... ok
+test_exhausted_budget_cannot_export_stale_plan (test_promotion.PromotionTests.test_exhausted_budget_cannot_export_stale_plan) ... ok
+test_export_has_replayable_paths_and_final_ids (test_promotion.PromotionTests.test_export_has_replayable_paths_and_final_ids) ... ok
+test_independent_roles_and_planner_supplied_inputs (test_promotion.PromotionTests.test_independent_roles_and_planner_supplied_inputs) ... ok
+test_model_annotations_and_usage_are_validated (test_promotion.PromotionTests.test_model_annotations_and_usage_are_validated) ... ok
+test_utf8_interactive_cli_with_pipe (test_promotion.PromotionTests.test_utf8_interactive_cli_with_pipe) ... ok
+test_audit_rejects_damaged_records (test_reliability.ReliabilityTests.test_audit_rejects_damaged_records) ... ok
+test_bad_claim_proof_prevents_publication (test_reliability.ReliabilityTests.test_bad_claim_proof_prevents_publication) ... ok
+test_budget_does_not_revive_stale_plan (test_reliability.ReliabilityTests.test_budget_does_not_revive_stale_plan) ... ok
+test_changed_floor_prevents_false_hit (test_reliability.ReliabilityTests.test_changed_floor_prevents_false_hit) ... ok
+test_equivalence_over_event_sequences (test_reliability.ReliabilityTests.test_equivalence_over_event_sequences) ... ok
+test_mutated_cache_is_not_used (test_reliability.ReliabilityTests.test_mutated_cache_is_not_used) ... ok
+test_no_shared_cache_between_sessions (test_reliability.ReliabilityTests.test_no_shared_cache_between_sessions) ... ok
+test_original_business_contracts (test_reliability.ReliabilityTests.test_original_business_contracts) ... ok
+test_reversal_rebinds_proof_to_latest_coupon (test_reliability.ReliabilityTests.test_reversal_rebinds_proof_to_latest_coupon) ... ok
+test_snapshot_changed_during_session (test_reliability.ReliabilityTests.test_snapshot_changed_during_session) ... ok
+test_true_propagation_and_negative_controls (test_reliability.ReliabilityTests.test_true_propagation_and_negative_controls) ... ok
+test_web_reversal_and_persisted_trace (test_reliability.ReliabilityTests.test_web_reversal_and_persisted_trace) ... ok
+test_wrong_sku_no_longer_reports_propagation (test_reliability.ReliabilityTests.test_wrong_sku_no_longer_reports_propagation) ... ok
+test_control_experiments (test_scheduling_archive.ArchiveTests.test_control_experiments) ... ok
+test_final_code_replays_business_records (test_scheduling_archive.ArchiveTests.test_final_code_replays_business_records) ... ok
+test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
+test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
+test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 3.311s
+
+OK
