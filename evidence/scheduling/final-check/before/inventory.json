@@ -1,0 +1,40 @@
+{
+  "role": "inventory",
+  "inputs": {
+    "skus": [
+      "B"
+    ],
+    "region": "华南"
+  },
+  "expected": {
+    "available": 150,
+    "warehouse": "SC"
+  },
+  "actual": {
+    "available": 150,
+    "warehouse": "SC"
+  },
+  "passed": true,
+  "model_calls": [
+    {
+      "role": "库存与履约",
+      "model": "qwen2.5-0.5b-instruct",
+      "status": "failed",
+      "error": "ValueError",
+      "input_tokens": 135,
+      "output_tokens": 23
+    }
+  ],
+  "trace": "2e2b98348451/trace.jsonl",
+  "artifact_id": "r0011",
+  "output": {
+    "region": "华南",
+    "rows": {
+      "B": {
+        "available": 150,
+        "warehouse": "SC",
+        "fact_id": "r0009"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "before": {
+    "mode": "offline",
+    "event": {
+      "type": "message",
+      "source": "group_chat",
+      "version": 1,
+      "text": "华南：\nA库存120件\nB库存150件",
+      "claims": [
+        {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 120
+        },
+        {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 150
+        }
+      ]
+    },
+    "turns_after_message": 5,
+    "remaining": 1,
+    "next_coupon_fen": 3500,
+    "preview": {
+      "changes": {
+        "coupon": 3500
+      },
+      "steps": [
+        {
+          "role": "pricing",
+          "action": "produce"
+        },
+        {
+          "role": "planner",
+          "action": "produce"
+        }
+      ],
+      "reused": {},
+      "turns": 2,
+      "remaining": 1,
+      "fits": false
+    }
+  },
+  "after": {
+    "mode": "offline",
+    "event": {
+      "type": "message",
+      "source": "group_chat",
+      "version": 1,
+      "text": "华南：\nA库存120件\nB库存150件",
+      "claims": []
+    },
+    "turns_after_message": 3,
+    "remaining": 3,
+    "next_coupon_fen": 3500,
+    "preview": {
+      "changes": {
+        "coupon": 3500
+      },
+      "steps": [
+        {
+          "role": "pricing",
+          "action": "produce"
+        },
+        {
+          "role": "planner",
+          "action": "produce"
+        }
+      ],
+      "reused": {},
+      "turns": 2,
+      "remaining": 3,
+      "fits": true
+    },
+    "sku": "B"
+  }
+}

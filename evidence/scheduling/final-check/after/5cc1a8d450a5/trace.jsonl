@@ -1,0 +1,12 @@
+{"seq": 1, "id": "rules", "kind": "evidence", "data": {"source": "catalog.json", "locator": "rules", "json_pointer": "/rules", "snapshot": "SIM-001", "value": {"regions": ["华东", "华南"], "priority": ["A", "B", "C", "D", "E"], "defaults": {"region": "华东", "quantity": 200, "coupon": 2000, "min_margin": 1500}}}, "refs": []}
+{"seq": 2, "id": "r0002", "kind": "event", "data": {"type": "independent", "source": "user", "constraints": {"region": "华南", "quantity": 200, "coupon": 2000, "min_margin": 1500}}, "refs": []}
+{"seq": 3, "id": "r0003", "kind": "constraint", "data": {"field": "region", "value": "华南", "version": 1}, "refs": ["r0002"]}
+{"seq": 4, "id": "r0004", "kind": "constraint", "data": {"field": "quantity", "value": 200, "version": 1}, "refs": ["r0002"]}
+{"seq": 5, "id": "r0005", "kind": "constraint", "data": {"field": "coupon", "value": 2000, "version": 1}, "refs": ["r0002"]}
+{"seq": 6, "id": "r0006", "kind": "constraint", "data": {"field": "min_margin", "value": 1500, "version": 1}, "refs": ["r0002"]}
+{"seq": 7, "id": "r0007", "kind": "dispatch", "data": {"role": "inventory", "action": "independent"}, "refs": ["r0002"]}
+{"seq": 8, "id": "stock:B:华南", "kind": "evidence", "data": {"source": "catalog.json", "locator": "stock:B:华南", "json_pointer": "/stock/5", "snapshot": "SIM-001", "value": {"sku": "B", "region": "华南", "warehouse": "SC", "on_hand": 180, "reserved": 20, "safety": 10}}, "refs": []}
+{"seq": 9, "id": "r0009", "kind": "judgment", "data": {"judgment": "available_stock", "value": 150, "status": "verified"}, "refs": ["stock:B:华南", "r0003"]}
+{"seq": 10, "id": "r0010", "kind": "model_call", "data": {"missing_results": [], "role": "库存与履约", "model": "qwen2.5-0.5b-instruct", "status": "ok", "checked_summary": true, "input_tokens": 95, "output_tokens": 41}, "refs": ["r0009"]}
+{"seq": 11, "id": "r0011", "kind": "artifact", "data": {"role": "inventory", "output": {"region": "华南", "rows": {"B": {"available": 150, "warehouse": "SC", "fact_id": "r0009"}}}}, "refs": ["r0007", "r0009"]}
+{"seq": 12, "id": "r0012", "kind": "message", "data": {"speaker": "inventory", "text": "区域 华南。B 可售 150 件", "evidence_ids": ["r0009"], "origin": "llm"}, "refs": ["r0011", "r0009"]}

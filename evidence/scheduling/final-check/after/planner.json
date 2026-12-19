@@ -1,0 +1,116 @@
+{
+  "role": "planner",
+  "inputs": {
+    "skus": [],
+    "region": "华东",
+    "coupon": 3500,
+    "min_margin": 1500,
+    "quantity": 211
+  },
+  "expected": {
+    "status": "blocked",
+    "sku": null,
+    "alternative": {
+      "sku": "B",
+      "quantity": 210,
+      "requires_approval": true
+    },
+    "pending_skus": [
+      "E"
+    ]
+  },
+  "actual": {
+    "status": "blocked",
+    "sku": null,
+    "alternative": {
+      "sku": "B",
+      "quantity": 210,
+      "requires_approval": true
+    },
+    "pending_skus": [
+      "E"
+    ]
+  },
+  "passed": true,
+  "model_calls": [
+    {
+      "summary_ref": "r0042",
+      "missing_results": [],
+      "role": "活动策划",
+      "model": "qwen2.5-0.5b-instruct",
+      "status": "ok",
+      "checked_summary": true,
+      "input_tokens": 115,
+      "output_tokens": 35
+    }
+  ],
+  "trace": "67ce1234533a/trace.jsonl",
+  "artifact_id": "r0044",
+  "output": {
+    "status": "blocked",
+    "sku": null,
+    "reason": "no_eligible_product",
+    "max_known_available": 300,
+    "pending_skus": [
+      "E"
+    ],
+    "alternative": {
+      "sku": "B",
+      "quantity": 210,
+      "requires_approval": true
+    },
+    "judgments": {
+      "stock": "r0040",
+      "margin": "r0041",
+      "selection": "r0042"
+    },
+    "candidates": [
+      {
+        "sku": "A",
+        "available": 300,
+        "margin": 600,
+        "reasons": [
+          "pricing_ineligible"
+        ]
+      },
+      {
+        "sku": "B",
+        "available": 210,
+        "margin": 2100,
+        "reasons": [
+          "insufficient_stock"
+        ]
+      },
+      {
+        "sku": "C",
+        "available": 110,
+        "margin": 2200,
+        "reasons": [
+          "insufficient_stock"
+        ]
+      },
+      {
+        "sku": "D",
+        "available": 250,
+        "margin": 0,
+        "reasons": [
+          "pricing_ineligible"
+        ]
+      },
+      {
+        "sku": "E",
+        "available": null,
+        "margin": 3600,
+        "reasons": [
+          "stock_pending"
+        ]
+      }
+    ],
+    "constraints": {
+      "region": "华东",
+      "quantity": 211,
+      "coupon": 3500,
+      "min_margin": 1500
+    }
+  }
+}

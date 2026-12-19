@@ -6,7 +6,7 @@ const strategyNames = { dynamic: "动态调度", reuse: "动态调度＋历史�
 const actionNames = { produce: "生成产物", verify: "复核主张", independent: "独立运行", no_work: "无需调用" };
 const metricNames = { stock: "库存主张", quantity: "限量主张", margin: "利润主张" };
 const judgmentNames = { stock: "库存依据", margin: "利润依据", selection: "选品依据", correction: "纠偏依据" };
-const state = { meta: null, view: null, history: [], report: null, busy: false,
+const state = { meta: null, view: null, history: [], report: null, retest: false, busy: false,
     tab: "evidence", proof: null, strategy: localStorage.getItem("promo-strategy") || "dynamic" };
 // Unsent drafts belong to one chat in this tab only.
 const drafts = new Map();
@@ -831,36 +831,53 @@ function renderEvidence(container) {
 }
 
 function renderCompare(container) {
-    container.append(node("h2", "section-title", "动态调度与固定轮询"),
-        node("p", "section-note", "提交版报告对应的 Qwen2.5 真实模型实测 · 4 个案例"));
+    container.append(node("h2", "section-title", "动态调度与固定轮询"));
     if (!state.report) {
         container.append(node("p", "section-note", "正在加载归档结果。"));
         return;
+    }
+    const source = state.retest ? "优化版复测" : "原报告实测";
+    const cases = new Set(state.report.map(row => row.case));
+    const models = new Set(state.report.map(row => row.model_name || row.model_mode));
+    container.append(node("p", "section-note", `${source} · ${[...models].join("、")} · ${cases.size} 个案例`));
+    if (state.meta.has_retest) {
+        container.append(button(state.retest ? "查看原报告实测" : "查看优化版复测", "evidence-link",
+            () => task(async () => {
+                const next = !state.retest;
+                const report = await request(next ? "/api/retests" : "/api/comparisons");
+                state.report = report;
+                state.retest = next;
+                if (state.tab === "compare") renderInsights();
+            })));
     }
     const overview = node("div", "compare-overview");
     for (const [key, label] of Object.entries(strategyNames)) {
         const runs = state.report.filter((row) => row.strategy === key);
         if (!runs.length) continue;
-        const sum = (metric) => runs.reduce((total, row) => total + (row[metric] || 0), 0);
+        const sum = metric => runs.every(row => Number.isSafeInteger(row[metric]) && row[metric] >= 0)
+            ? runs.reduce((total, row) => total + row[metric], 0) : null;
         const card = node("section", "summary-card");
-        card.append(node("strong", "", label), node("p", "", `${sum("turns")} 回合 · ${sum("model_calls")} 次调用`),
-            node("p", "", `${number(sum("total_tokens"))} Token`));
+        card.append(node("strong", "", label), node("p", "", `${number(sum("turns"))} 回合 · ${number(sum("model_calls"))} 次调用`),
+            node("p", "", sum("total_tokens") == null ? "Token 用量不完整" : `${number(sum("total_tokens"))} Token`));
         overview.append(card);
     }
     container.append(overview);
-    for (const caseId of new Set(state.report.map((row) => row.case))) {
+    for (const caseId of cases) {
         const runs = state.report.filter((row) => row.case === caseId);
         const card = node("section", "case-card");
         card.append(node("h3", "", `${caseId} · ${runs[0].name}`));
         for (const run of runs) {
             const row = node("div", "compare-row");
-            const label = `${strategyNames[run.strategy]} · ${run.turns} 回合 · ${run.passed ? "通过" : "失败"}`;
+            const label = `${strategyNames[run.strategy]} · ${number(run.turns)} 回合 · 业务${run.passed ? "通过" : "未通过"}`;
             row.append(node("span", "", label), button("查看记录", "evidence-link", () => task(async () => {
-                const trace = await request("/api/comparisons/" + run.run_id);
+                const trace = await request((state.retest ? "/api/retests/" : "/api/comparisons/") + run.run_id);
                 openProof(trace, trace.final_id);
             })));
             card.append(row);
-            card.append(node("p", "section-note", `${run.model_calls} 次调用 · ${number(run.total_tokens)} Token · 证据 ${run.evidence_valid}/${run.evidence_total}`));
+            const verification = run.model_verified == null ? "未做模型核验" :
+                run.model_verified ? "模型核验通过" : "模型核验未通过";
+            card.append(node("p", "section-note", verification));
+            card.append(node("p", "section-note", `${number(run.model_calls)} 次调用 · ${number(run.total_tokens)} Token · 证据 ${run.evidence_valid}/${run.evidence_total}`));
             const detail = node("details");
             const correction = run.corrections_expected == null ? "" :
                 ` · 纠偏 ${run.corrections_handled}/${run.corrections_expected}`;

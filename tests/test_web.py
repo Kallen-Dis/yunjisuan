@@ -50,6 +50,21 @@ class WebWorkspaceTests(unittest.TestCase):
                 self.assertEqual([r["data"]["role"] for r in result["records"] if r["kind"] == "dispatch"],
                                  [payload["role"]])
 
+    def test_retest_traces_match_their_own_report(self):
+        workspace = self.workspace
+        self.assertTrue(workspace.meta()["has_retest"])
+        self.assertEqual(len(workspace.retests), 8)
+        for row in workspace.retests:
+            key = row["run_id"]
+            with self.assertRaises(KeyError):
+                workspace.comparison_trace(key)
+            trace = workspace.comparison_trace(key, retest=True)
+            self.assertEqual(trace["final_id"], row["final_record"])
+            self.assertEqual(trace["records"][-1]["data"]["sku"], row["sku"])
+            calls = [r["data"] for r in trace["records"] if r["kind"] == "model_call"]
+            self.assertEqual(len(calls), row["model_calls"])
+            self.assertEqual(sum(r["input_tokens"] + r["output_tokens"] for r in calls), row["total_tokens"])
+
     def test_comparison_opens_submission_trace(self):
         submitted = read_json(SUBMISSION_COMPARISON / "report.json")
         pilot_ids = {row["run_id"] for row in read_json(EVIDENCE / "comparison" / "report.json")}

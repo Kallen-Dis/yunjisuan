@@ -59,10 +59,10 @@ def decision(catalog, c):
                 dict(sku=alt, quantity=stock[alt], requires_approval=True))
 
 
-def check_rows(catalog, c, fields, role, record, index):
+def check_rows(catalog, c, fields, role, record, index, *, selected=None):
     rid = record["id"]
     output = record["data"]["output"]
-    require(set(output["rows"]) == set(catalog.priority), rid, "商品集合不完整")
+    require(set(output["rows"]) == set(catalog.priority if selected is None else selected), rid, "商品集合不完整")
     required = ["region"] if role == "inventory" else ["coupon", "min_margin"]
     for field in required:
         require(output[field] == getattr(c, field), rid, "上游条件过期")
@@ -343,6 +343,11 @@ def check_turn(records, session, dispatch):
 
 
 def audit(records, catalog=None):
+    return replay_chat(records, catalog, finished=True)["plans"]
+
+
+def replay_chat(records, catalog, *, finished):
+    """Replay a saved checkpoint without inventing a final record for an open chat."""
     catalog = catalog or Catalog()
     index, active, fields, resolutions = {}, {}, {}, {}
     originals, plans = set(), []
@@ -552,8 +557,13 @@ def audit(records, catalog=None):
                     stopped["unverified_claims"] = claims_for_review(claims)
                 require(turns == session["max_turns"] and same_value(final, stopped),
                         rid, "预算耗尽后终稿含过期内容或未核实主张不符")
-    require(final is not None and session is not None, "EOF", "缺少会话或终稿")
-    return plans
+    require(session is not None and (final is not None) == finished, "EOF", "缺少会话或终稿状态不符")
+    require(draft and not (pending_fields or invalidated or expected_dispatch or pending_reuse or explanation),
+            "EOF", "会话记录未写完")
+    require("planner" in active or turns == session["max_turns"], "EOF", "策划记录不完整")
+    return dict(plans=plans, session=session, constraints=asdict(c), artifact_ids=active,
+                draft_artifact_ids=draft, active_checks=list(resolutions), pending=claims_for_review(claims),
+                output=final if finished else index[active["planner"]]["data"]["output"] if "planner" in active else None)
 
 
 def main():

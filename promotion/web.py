@@ -11,12 +11,12 @@ from pathlib import Path
 from threading import RLock
 from urllib.parse import urlsplit
 
-from .agents import ROLE_NAMES
-from .audit import audit, require
+from .agents import ROLE_NAMES, ROLES
+from .audit import (check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
 from .brief import explain, session_review, yuan
-from .data import Catalog, money, read_json, same_value, unique_fields
-from .engine import SESSION_STRATEGIES, Session, trace_metrics
-from .independent import run_independent
+from .data import Catalog, Constraints, money, read_json, same_value, unique_fields
+from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, trace_metrics
+from .independent import checked_rows, run_independent
 from .impact import latest_change
 from .model import Model
 from .trace import read_trace
@@ -40,34 +40,110 @@ class BudgetWarning(ValueError):
     """The input can be processed but the revised plan will not fit."""
 
 
+def check_spot(view, catalog, index):
+    """Verify a saved single-role test without invoking a model or reopening supplied paths."""
+    key, role, rows = view["id"], view["role"], view["records"]
+    require(role in ROLE_NAMES and view["status"] == "finished" and view["mode"] in ("llm", "local-llm", "offline"), key, "抽测角色或状态错误")
+    event, = [r for r in rows if r["kind"] == "event"]
+    dispatch, = [r for r in rows if r["kind"] == "dispatch"]
+    c = Constraints(**view["constraints"]).validate(catalog.regions)
+    require(same_value(event["data"], dict(type="independent", source="user", constraints=asdict(c)))
+            and dispatch["refs"] == [event["id"]]
+            and dispatch["data"] == dict(role=role, action="independent"), key, "抽测条件或调度不符")
+    fields, inputs = {}, {}
+    for r in rows:
+        data = r["data"]
+        if r["kind"] == "constraint":
+            name = data["field"]
+            require(name not in fields and r["refs"] == [event["id"]]
+                    and same_value(data, dict(field=name, value=asdict(c)[name], version=1)), key, "抽测条件不符")
+            fields[name] = r["id"]
+        elif r["kind"] == "evidence" and data.get("source_kind") != "supplied_artifact":
+            check_evidence(r, catalog)
+        elif r["kind"] == "artifact" and data.get("imported"):
+            source = data["role"]
+            require(role == "planner" and source in ("inventory", "pricing") and source not in inputs,
+                    key, "抽测输入重复或角色错误")
+            items = checked_rows(data, source, catalog, c)
+            require(r["refs"] == [item["fact_id"] for item in items.values()], key, "输入事实引用错误")
+            for sku, item in items.items():
+                fact = index[item["fact_id"]]
+                supplied = index[fact["refs"][1]]
+                original = supplied["data"]["value"]
+                missing = source == "inventory" and item["available"] is None
+                if source == "inventory":
+                    origin = f'{"missing" if missing else "stock"}:{sku}:{c.region}'
+                    parameters = [fields["region"]]
+                else:
+                    origin = f"product:{sku}"
+                    parameters = [fields["coupon"], fields["min_margin"]]
+                require(supplied["kind"] == "evidence" and supplied["data"]["source_kind"] == "supplied_artifact"
+                        and supplied["data"]["locator"] == f"output.rows.{sku}"
+                        and index[origin]["kind"] == "evidence" and fact["kind"] == "judgment"
+                        and fact["refs"] == [origin, supplied["id"], *parameters]
+                        and fact["data"]["judgment"] == "supplied_" + source
+                        and fact["data"]["status"] == ("pending" if missing else "verified")
+                        and same_value(original, fact["data"]["value"])
+                        and same_value(item, dict(original, fact_id=fact["id"])), key, "抽测输入与证据不符")
+            inputs[source] = r["id"]
+    product = index[view["artifact_id"]]
+    require(fields.keys() == asdict(c).keys() and product["kind"] == "artifact"
+            and product["refs"][0] == dispatch["id"]
+            and same_value(product["data"], dict(role=role, output=view["output"])), key, "抽测结果与记录不符")
+    if role == "planner":
+        require(view["skus"] == [], key, "策划商品范围不符")
+        check_plan(catalog, c, fields, product, index, inputs, {})
+    else:
+        selected = catalog.validate_skus(view["skus"])
+        require(view["skus"] == selected and len(selected) == 1, key, "抽测商品数量错误")
+        check_rows(catalog, c, fields, role, product, index, selected=selected)
+    message, = [r for r in rows if r["kind"] == "message"]
+    cited = message["data"]["evidence_ids"]
+    require(message["refs"] == [product["id"], *cited] and set(cited) <= set(product["refs"][1:]),
+            key, "抽测发言引用错误")
+    calls = [r["data"] for r in rows if r["kind"] == "model_call"]
+    turn = [r for r in rows if not (r["kind"] == "artifact" and r["data"].get("imported"))]
+    check_turn(turn, dict(model_mode=view["mode"], model_name=calls[0]["model"] if calls else None), dispatch)
+    view["review"] = explain(index, product["id"]) if role == "planner" else None
+    view["title"] = f"{ROLE_NAMES[role]}抽测"
+
+
 def read_archive(file, catalog):
-    """Treat the timeline as the source of a completed chat, not the display cache."""
     view = read_json(file)
     require(view["id"] == file.stem and view["kind"] in ("chat", "spot")
             and isinstance(view["title"], str) and view["records"], file.name, "历史记录不完整")
     datetime.fromisoformat(view["updated"])
     rows = view["records"]
-    if view["kind"] == "chat" and (view["status"] == "finished" or rows[-1]["kind"] == "final"
-                                    or view.get("final_id") is not None):
-        audit(rows, catalog)
-        final = rows[-1]
-        result = final["data"]
-        session, = [r["data"] for r in rows if r["kind"] == "session"]
-        constraints = {}
-        for r in rows:
-            if r["kind"] == "constraint":
-                constraints[r["data"]["field"]] = r["data"]["value"]
+    index = {}
+    for seq, row in enumerate(rows, 1):
+        require(type(row["seq"]) is int and row["seq"] == seq and isinstance(row["id"], str)
+                and row["id"] not in index and isinstance(row["refs"], list) and isinstance(row["data"], dict)
+                and len(row["refs"]) == len(set(row["refs"]))
+                and all(ref in index for ref in row["refs"]), file.name, "历史记录顺序或引用错误")
+        index[row["id"]] = row
+    if view["kind"] == "spot":
+        check_spot(view, catalog, index)
+    else:
+        finished = view["status"] == "finished"
+        result = replay_chat(rows, catalog, finished=finished)
+        session = result["session"]
         require(session["run_id"] == view["id"] and session["strategy"] == view["strategy"]
-                and view["status"] == "finished" and final["id"] == view["final_id"]
-                and same_value(result, view["output"]) and same_value(constraints, view["constraints"])
-                and result["artifact_ids"] == view["artifact_ids"]
+                and view["status"] in ("active", "finished")
+                and view["final_id"] == (rows[-1]["id"] if finished else None)
+                and all(same_value(result[k], view[k]) for k in
+                        ("constraints", "output", "artifact_ids", "draft_artifact_ids"))
                 and result["artifact_ids"].get("planner") == view["artifact_id"],
                 file.name, "归档方案、条件或来源与日志不一致")
         metrics = trace_metrics(rows)
         require(all(same_value(view["metrics"][k], value) for k, value in metrics.items())
                 and view["remaining"] == session["max_turns"] - metrics["turns"]
                 and view["mode"] == session["model_mode"], file.name, "归档统计与调用记录不一致")
-        index = {r["id"]: r for r in rows}
+        view["title"] = f'{result["constraints"]["region"]}促销决策'
+        view["active_checks"] = result["active_checks"]
+        view["pending"] = result["pending"]
+        view["remaining_steps"] = Session.project_steps(
+            view["strategy"], metrics["turns"], set(ROLES).difference(result["artifact_ids"]),
+            {CLAIM_ROLES[q["metric"]] for q in view["pending"]})
         view["review"] = explain(index, view["artifact_id"])
         view["impact"] = latest_change(rows) if view["strategy"] == "reuse" else None
     return {**view, "editable": False}
@@ -80,6 +156,9 @@ class Workspace:
         self.directory = Path(directory)
         self.comparison_dir = SUBMISSION_COMPARISON if evidence == EVIDENCE else evidence / "comparison"
         self.comparisons = read_json(self.comparison_dir / "report.json")
+        self.retest_dir = evidence.parent / "scheduling" / "final-check" / "comparison"
+        retest = self.retest_dir / "report.json"
+        self.retests = read_json(retest) if evidence == EVIDENCE and retest.is_file() else []
         self.reference_stock = evidence / "independent" / "inventory.json"
         self.reference_pricing = evidence / "independent" / "pricing.json"
         self.views = {}
@@ -103,6 +182,7 @@ class Workspace:
             "planner_inputs": {"region": stock["region"], "coupon": pricing["coupon"],
                                "min_margin": pricing["min_margin"]},
             "model": {"mode": self.model.mode, "name": self.model.name},
+            "has_retest": bool(self.retests),
             "unavailable_archives": sorted(self.archive_errors),
         }
 
@@ -260,13 +340,21 @@ class Workspace:
                 "mode": self.model.mode,
             })
 
-    def comparison_trace(self, run_id):
-        run = next((row for row in self.comparisons if row["run_id"] == run_id), None)
+    def comparison_trace(self, run_id, *, retest=False):
+        report = self.retests if retest else self.comparisons
+        run = next((row for row in report if row["run_id"] == run_id), None)
         if not run:
             raise KeyError(run_id)
-        path = self.comparison_dir / run["trace"]
+        directory = self.retest_dir if retest else self.comparison_dir
+        path = directory / run["trace"]
+        if not path.resolve().is_relative_to(directory.resolve()):
+            raise KeyError(run_id)
+        records = list(read_trace(path).values())
+        if (records[-1]["kind"] != "final" or records[-1]["id"] != run["final_record"]
+                or [r["data"]["run_id"] for r in records if r["kind"] == "session"] != [run_id]):
+            raise ValueError("实验记录与对照表不符。")
         return {"id": run_id, "kind": "comparison", "title": f'{run["case"]} {run["name"]}',
-                "records": list(read_trace(path).values()), "final_id": run["final_record"]}
+                "records": records, "final_id": run["final_record"]}
 
 
 def handler_for(workspace):
@@ -299,12 +387,16 @@ def handler_for(workspace):
                     self.reply(workspace.view(parts[2]))
                 elif path == "/api/comparisons":
                     self.reply(workspace.comparisons)
-                elif parts[:2] == ["api", "comparisons"] and len(parts) == 3:
-                    self.reply(workspace.comparison_trace(parts[2]))
+                elif path == "/api/retests":
+                    self.reply(workspace.retests)
+                elif len(parts) == 3 and parts[0] == "api" and parts[1] in ("comparisons", "retests"):
+                    self.reply(workspace.comparison_trace(parts[2], retest=parts[1] == "retests"))
                 else:
                     self.reply({"error": "未找到该页面。"}, 404)
             except KeyError:
                 self.reply({"error": "未找到该记录。"}, 404)
+            except (OSError, ValueError, TypeError, IndexError):
+                self.reply({"error": "实验记录缺失或内容不一致，无法回放。"}, 422)
 
         def do_POST(self):
             path = urlsplit(self.path).path

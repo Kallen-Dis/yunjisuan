@@ -42,6 +42,26 @@ class ClaimScopeTests(unittest.TestCase):
             self.assertEqual(s.turn, 6 if strategy == "round-robin" else 5)
             audit(s.trace.records)
 
+    def test_region_heading_is_not_lost_across_pasted_rows(self):
+        catalog = Catalog()
+        for region, other in (("华东", "华南"), ("华南", "华东")):
+            for title in (other, other + "：", other + "地区:", "华北：", "华东和华南："):
+                for newline in ("\n", "\r\n"):
+                    rows = [title, "A库存120件", "B库存150件", region + "：", "C库存110件"]
+                    claims, unclear = parse_message(newline.join(rows), catalog, region)
+                    self.assertEqual([r["sku"] for r in claims], ["C"])
+                    self.assertEqual(len(unclear), 2)
+            claims, _ = parse_message(other + "：\nA库存120件\n\nB库存150件", catalog, region)
+            self.assertEqual([r["sku"] for r in claims], ["B"])
+        for strategy in SESSION_STRATEGIES:
+            s = start(strategy, 6)
+            s.apply_event(message("华南：\nA库存120件\nB库存150件"))
+            self.assertEqual(s.turn, 3)
+            self.assertTrue(s.preview_update({"coupon": 3500})["fits"])
+            s.apply_event(update(coupon=3500))
+            self.assertEqual(s.finish()["sku"], "B")
+            audit(s.trace.records)
+
     def test_both_directions_and_explicit_region_switch(self):
         catalog = Catalog()
         for region, other in (("华东", "华南"), ("华南", "华东")):

@@ -38,6 +38,23 @@ class HandoffTests(unittest.TestCase):
         c = self.catalog.defaults.update(dict(quantity=n, coupon=3500), self.catalog.regions)
         return run_independent(self.catalog, Model(), "planner", c, [], *self.paths.values())
 
+    def test_single_sku_explanation_and_amounts(self):
+        def reply(payload):
+            facts = json.loads(payload["messages"][1]["content"])
+            text = facts["verified_summary"]
+            if invalid:
+                text = text.replace("150 件", "151 件").replace("14.99 元", "15 元")
+            content = json.dumps(dict(summary=text, evidence_ids=facts["evidence_ids"]))
+            return {"choices": [{"message": {"content": content}}]}
+
+        model = Model("http://model.invalid", "controlled")
+        for role, sku, changes in (("inventory", "B", dict(region="华南")), ("pricing", "D", dict(coupon=2001))):
+            constraints = self.catalog.defaults.update(changes, self.catalog.regions)
+            for invalid in (False, True):
+                with self.subTest(role=role, invalid=invalid), patch.object(Model, "request", side_effect=reply):
+                    _, trace = run_independent(self.catalog, model, role, constraints, [sku])
+                    self.assertEqual(trace.records[-1]["data"]["origin"], "fallback" if invalid else "llm")
+
     def test_imported_rows_keep_both_sources_and_one_dispatch(self):
         for n in (200, 210, 211):
             result, trace = self.plan(n)

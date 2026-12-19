@@ -20,6 +20,7 @@ test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests
 test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
 test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
 test_conflicts_follow_only_current_evidence (test_claim_scope.ClaimScopeTests.test_conflicts_follow_only_current_evidence) ... ok
+test_region_heading_is_not_lost_across_pasted_rows (test_claim_scope.ClaimScopeTests.test_region_heading_is_not_lost_across_pasted_rows) ... ok
 test_single_subject_checks_each_metric_without_changing_the_limit (test_claim_scope.ClaimScopeTests.test_single_subject_checks_each_metric_without_changing_the_limit) ... ok
 test_two_unknown_values_need_two_distinguishable_replies (test_claim_scope.ClaimScopeTests.test_two_unknown_values_need_two_distinguishable_replies) ... ok
 test_wrong_region_cannot_use_up_turns_needed_for_real_update (test_claim_scope.ClaimScopeTests.test_wrong_region_cannot_use_up_turns_needed_for_real_update) ... ok
@@ -58,6 +59,7 @@ test_missing_rows_null_values_and_repeated_keys (test_handoff.HandoffTests.test_
 test_model_cannot_cite_an_unrelated_valid_record (test_handoff.HandoffTests.test_model_cannot_cite_an_unrelated_valid_record) ... ok
 test_no_old_alternative_or_stale_claim_after_interruption (test_handoff.HandoffTests.test_no_old_alternative_or_stale_claim_after_interruption) ... ok
 test_option_label_checks_all_facts (test_handoff.HandoffTests.test_option_label_checks_all_facts) ... ok
+test_single_sku_explanation_and_amounts (test_handoff.HandoffTests.test_single_sku_explanation_and_amounts) ... ok
 test_supplied_files_original_traces_and_real_planner_runs (test_handoff.HandoffTests.test_supplied_files_original_traces_and_real_planner_runs) ... ok
 test_all_combinations_against_new_runs (test_impact.ImpactTests.test_all_combinations_against_new_runs) ... ok
 test_boundary_and_budget (test_impact.ImpactTests.test_boundary_and_budget) ... ok
@@ -97,7 +99,10 @@ test_changed_offline_and_fallback_statements_are_rejected (test_recovery.Recover
 test_cli_accept_and_cancel (test_recovery.RecoveryTests.test_cli_accept_and_cancel) ... ok
 test_corrupt_archives_do_not_hide_healthy_chats (test_recovery.RecoveryTests.test_corrupt_archives_do_not_hide_healthy_chats) ... ok
 test_failed_write_does_not_advance_or_finish_the_session (test_recovery.RecoveryTests.test_failed_write_does_not_advance_or_finish_the_session) ... ok
+test_replay_rebuilds_check_status_and_rejects_stale_outputs (test_recovery.RecoveryTests.test_replay_rebuilds_check_status_and_rejects_stale_outputs) ... ok
 test_seeded_schedules (test_recovery.RecoveryTests.test_seeded_schedules) ... ok
+test_spot_replay_checks_evidence_even_when_cache_matches (test_recovery.RecoveryTests.test_spot_replay_checks_evidence_even_when_cache_matches) ... ok
+test_spot_replay_rejects_cross_product_reference (test_recovery.RecoveryTests.test_spot_replay_rejects_cross_product_reference) ... ok
 test_usage_missing_or_malformed_is_not_a_model_pass (test_recovery.RecoveryTests.test_usage_missing_or_malformed_is_not_a_model_pass) ... ok
 test_warning_preserves_draft_and_binds_confirmation_to_turn (test_recovery.RecoveryTests.test_warning_preserves_draft_and_binds_confirmation_to_turn) ... ok
 test_audit_rejects_damaged_records (test_reliability.ReliabilityTests.test_audit_rejects_damaged_records) ... ok
@@ -132,9 +137,10 @@ test_same_answer_cannot_substitute_for_prescribed_input (test_trial_integrity.Tr
 test_same_identifiers_do_not_guarantee_correct_evidence (test_trial_integrity.TrialIntegrityTests.test_same_identifiers_do_not_guarantee_correct_evidence) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
+test_retest_traces_match_their_own_report (test_web.WebWorkspaceTests.test_retest_traces_match_their_own_report) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 135 tests in 18.291s
+Ran 141 tests in 22.475s
 
 OK

@@ -1,0 +1,53 @@
+teacher
+PASS mixed claims, final, evidence, actual speech, reload, old compare, idle rotation
+exit 0
+binding
+PASS: duplicates, conflict, previous check, final, reload
+exit 0
+review
+PASS: budget confirmation, unchanged draft, cancellation, incomplete plan, reload, demo
+exit 0
+wrong-ref
+PASS: visible citation failure, supporting row, final
+exit 0
+window
+PASS 24 turns, infeasible direct edit, close, inspect last-turn option, one cent repricing, confirmation and reload
+exit 0
+precision
+PASS: fractional units, precision, reset, cents and planner handoff
+exit 0
+stay
+{ stayed: true }
+exit 0
+dual
+{"carried":"","restored":"A库存300件","refreshed":true,"retained":"B利润36元","errors":[]}
+PASS: separate drafts, no stale overwrite, retry, completed in other tab
+exit 0
+retry
+PASS: failed save, reload still at 3 turns
+{"carried":"","restored":"A库存300件","refreshed":true,"retained":"B利润36元","errors":[]}
+PASS: separate drafts, no stale overwrite, retry, completed in other tab
+exit 0
+impact
+PASS: joint conditions, proof, threshold, evidence, finalize, reload, original comparisons
+exit 0
+limit
+PASS: approval, stale view, change coupon, restore, evidence, finalize, reload, original comparisons
+exit 0
+scope
+PASS region, three metrics, conflicts, correct evidence and expiry, final, reload
+exit 0
+handoff-current
+PASS 24 turns, stale check, incomplete tasks, message link, save and reload, single planner 210/211, both source chains
+exit 0
+retained
+PASS: retained, proof, recheck, evidence, finalize, reload, original comparisons
+exit 0
+decision
+PASS: two tradeoffs, proof link, cancel, confirm, recompute, blocked status, history
+exit 0
+repeat
+PASS: repeat, linked evidence, change coupon, restore, evidence, finalize, reload, original comparisons
+exit 0
+PASS 8 retest traces, version switch, unknown usage, failed model check
+PASS: settings, change coupon, restore, evidence, finalize, reload, original comparisons

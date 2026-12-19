@@ -239,9 +239,15 @@ class Session:
                     remaining=remaining, fits=len(steps) <= remaining)
 
     def _project(self, missing, checks):
+        return self.project_steps(self.strategy, self.cursor, missing, checks)
+
+    @classmethod
+    def project_steps(cls, strategy, cursor, missing, checks):
+        """Use the same scheduling rules in the live preview and read-only replay."""
+        missing, checks = set(missing), set(checks)
         steps = []
-        while actions := self._ready(missing, checks):
-            role = (ROLES[(self.cursor + len(steps)) % len(ROLES)] if self.strategy == "round-robin"
+        while actions := cls._ready(missing, checks):
+            role = (ROLES[(cursor + len(steps)) % len(ROLES)] if strategy == "round-robin"
                     else next(iter(actions)))
             action = actions.get(role, "no_work")
             steps.append(dict(role=role, action=action))

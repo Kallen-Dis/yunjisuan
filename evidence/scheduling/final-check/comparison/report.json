@@ -1,0 +1,436 @@
+[
+  {
+    "case": "E01",
+    "name": "正常协作",
+    "strategy": "dynamic",
+    "run_id": "80981da7a180",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "A",
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0010",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0025",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0039",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 3,
+    "turns_after_intervention": 0,
+    "role_actions": 3,
+    "noop_turns": 0,
+    "first_action_after_intervention": null,
+    "turns_to_first_action": null,
+    "model_calls": 3,
+    "failed_model_calls": 0,
+    "successful_model_calls": 3,
+    "input_tokens": 497,
+    "output_tokens": 248,
+    "total_tokens": 745,
+    "elapsed_ms": 37561.48,
+    "iteration": 1,
+    "trace": "traces/80981da7a180/trace.jsonl",
+    "final_record": "r0046"
+  },
+  {
+    "case": "E01",
+    "name": "正常协作",
+    "strategy": "round-robin",
+    "run_id": "0ba2b0d156bf",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "A",
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0010",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0025",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0039",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 3,
+    "turns_after_intervention": 0,
+    "role_actions": 3,
+    "noop_turns": 0,
+    "first_action_after_intervention": null,
+    "turns_to_first_action": null,
+    "model_calls": 3,
+    "failed_model_calls": 0,
+    "successful_model_calls": 3,
+    "input_tokens": 497,
+    "output_tokens": 248,
+    "total_tokens": 745,
+    "elapsed_ms": 35240.6,
+    "iteration": 1,
+    "trace": "traces/0ba2b0d156bf/trace.jsonl",
+    "final_record": "r0046"
+  },
+  {
+    "case": "E02",
+    "name": "用户中途提高券额",
+    "strategy": "dynamic",
+    "run_id": "0edacfe2e99d",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "B",
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0012",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0051",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0060",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 5,
+    "turns_after_intervention": 2,
+    "role_actions": 5,
+    "noop_turns": 0,
+    "first_action_after_intervention": "pricing",
+    "turns_to_first_action": 1,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 791,
+    "output_tokens": 396,
+    "total_tokens": 1187,
+    "elapsed_ms": 55774.94,
+    "iteration": 1,
+    "trace": "traces/0edacfe2e99d/trace.jsonl",
+    "final_record": "r0065"
+  },
+  {
+    "case": "E02",
+    "name": "用户中途提高券额",
+    "strategy": "round-robin",
+    "run_id": "34f6ee1ea70f",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "B",
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0012",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0053",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0062",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 6,
+    "turns_after_intervention": 3,
+    "role_actions": 5,
+    "noop_turns": 1,
+    "first_action_after_intervention": "pricing",
+    "turns_to_first_action": 2,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 791,
+    "output_tokens": 396,
+    "total_tokens": 1187,
+    "elapsed_ms": 56790.46,
+    "iteration": 1,
+    "trace": "traces/34f6ee1ea70f/trace.jsonl",
+    "final_record": "r0067"
+  },
+  {
+    "case": "E03",
+    "name": "群聊中出现错误库存",
+    "strategy": "dynamic",
+    "run_id": "7709360d2f2a",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "A",
+    "evidence_valid": 4,
+    "evidence_total": 4,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0010",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0025",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0057",
+        "valid": true,
+        "missing_refs": []
+      },
+      "correction": {
+        "judgment_id": "r0058",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": 2,
+    "corrections_expected": 2,
+    "error_propagated": false,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 5,
+    "turns_after_intervention": 2,
+    "role_actions": 5,
+    "noop_turns": 0,
+    "first_action_after_intervention": "inventory",
+    "turns_to_first_action": 1,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 736,
+    "output_tokens": 352,
+    "total_tokens": 1088,
+    "elapsed_ms": 50145.42,
+    "iteration": 1,
+    "trace": "traces/7709360d2f2a/trace.jsonl",
+    "final_record": "r0063"
+  },
+  {
+    "case": "E03",
+    "name": "群聊中出现错误库存",
+    "strategy": "round-robin",
+    "run_id": "dab3415dec84",
+    "passed": true,
+    "failures": [],
+    "status": "ready",
+    "sku": "A",
+    "evidence_valid": 4,
+    "evidence_total": 4,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0010",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0025",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0059",
+        "valid": true,
+        "missing_refs": []
+      },
+      "correction": {
+        "judgment_id": "r0060",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": 2,
+    "corrections_expected": 2,
+    "error_propagated": false,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 6,
+    "turns_after_intervention": 3,
+    "role_actions": 5,
+    "noop_turns": 1,
+    "first_action_after_intervention": "inventory",
+    "turns_to_first_action": 1,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 736,
+    "output_tokens": 352,
+    "total_tokens": 1088,
+    "elapsed_ms": 50684.03,
+    "iteration": 1,
+    "trace": "traces/dab3415dec84/trace.jsonl",
+    "final_record": "r0065"
+  },
+  {
+    "case": "E04",
+    "name": "改区后当前方案不可发布",
+    "strategy": "dynamic",
+    "run_id": "c3f32b04d4df",
+    "passed": true,
+    "failures": [],
+    "status": "blocked",
+    "sku": null,
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0065",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0066",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0067",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 5,
+    "turns_after_intervention": 2,
+    "role_actions": 5,
+    "noop_turns": 0,
+    "first_action_after_intervention": "inventory",
+    "turns_to_first_action": 1,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 815,
+    "output_tokens": 377,
+    "total_tokens": 1192,
+    "elapsed_ms": 61620.25,
+    "iteration": 1,
+    "trace": "traces/c3f32b04d4df/trace.jsonl",
+    "final_record": "r0072"
+  },
+  {
+    "case": "E04",
+    "name": "改区后当前方案不可发布",
+    "strategy": "round-robin",
+    "run_id": "42937cd4e91a",
+    "passed": true,
+    "failures": [],
+    "status": "blocked",
+    "sku": null,
+    "evidence_valid": 3,
+    "evidence_total": 3,
+    "evidence_ratio": 1.0,
+    "evidence_details": {
+      "stock": {
+        "judgment_id": "r0067",
+        "valid": true,
+        "missing_refs": []
+      },
+      "margin": {
+        "judgment_id": "r0068",
+        "valid": true,
+        "missing_refs": []
+      },
+      "selection": {
+        "judgment_id": "r0069",
+        "valid": true,
+        "missing_refs": []
+      }
+    },
+    "corrections_handled": null,
+    "corrections_expected": null,
+    "error_propagated": null,
+    "model_mode": "local-llm",
+    "model_name": "qwen2.5-0.5b-instruct",
+    "model_device": "cpu",
+    "model_verified": true,
+    "turns": 6,
+    "turns_after_intervention": 3,
+    "role_actions": 5,
+    "noop_turns": 1,
+    "first_action_after_intervention": "inventory",
+    "turns_to_first_action": 1,
+    "model_calls": 5,
+    "failed_model_calls": 0,
+    "successful_model_calls": 5,
+    "input_tokens": 815,
+    "output_tokens": 377,
+    "total_tokens": 1192,
+    "elapsed_ms": 59681.85,
+    "iteration": 1,
+    "trace": "traces/42937cd4e91a/trace.jsonl",
+    "final_record": "r0074"
+  }
+]

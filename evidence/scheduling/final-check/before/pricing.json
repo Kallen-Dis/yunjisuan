@@ -1,0 +1,55 @@
+{
+  "role": "pricing",
+  "inputs": {
+    "skus": [
+      "D"
+    ],
+    "coupon": 2001,
+    "min_margin": 1500
+  },
+  "expected": {
+    "pay_price": 6499,
+    "margin": 1499,
+    "eligible": false,
+    "max_coupon": 2000
+  },
+  "actual": {
+    "pay_price": 6499,
+    "margin": 1499,
+    "eligible": false,
+    "max_coupon": 2000
+  },
+  "passed": true,
+  "model_calls": [
+    {
+      "per_price": true,
+      "role": "定价与利润",
+      "model": "qwen2.5-0.5b-instruct",
+      "status": "failed",
+      "error": "UnverifiedSummary",
+      "input_tokens": 84,
+      "output_tokens": 15
+    }
+  ],
+  "trace": "2cb0881832d9/trace.jsonl",
+  "artifact_id": "r0011",
+  "output": {
+    "coupon": 2001,
+    "min_margin": 1500,
+    "rows": {
+      "D": {
+        "pay_price": 6499,
+        "margin": 1499,
+        "formula": [
+          8500,
+          2001,
+          4200,
+          800
+        ],
+        "max_coupon": 2000,
+        "eligible": false,
+        "fact_id": "r0009"
+      }
+    }
+  }
+}

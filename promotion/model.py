@@ -117,6 +117,12 @@ class Model:
                 "evidence_ids 是数组，只引用给定的选品判断编号。"
             )
             payload["messages"][1]["content"] = json.dumps(dict(facts, evidence_ids=allowed), ensure_ascii=False)
+        elif output and len(output.get("rows", {})) == 1:
+            # A single SKU can keep the full rule summary within the reply budget.
+            payload["messages"][0]["content"] = (
+                "你是促销助手。请用一句中文完整复述 verified_summary 的内容，保留商品编号、单位、数字及结论。"
+                "只返回 JSON 对象，summary 字段为中文字符串，evidence_ids 是给定的编号数组。"
+            )
         elif output and "rows" in output and "coupon" in output:
             prices = output["rows"]
             if any(row["margin"] % 100 for row in prices.values()):

@@ -47,6 +47,61 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(len(view["active_checks"]), 1)
         audit(view["records"])
 
+    def test_replay_rebuilds_check_status_and_rejects_stale_outputs(self):
+        for strategy in SESSION_STRATEGIES:
+            key = self.w.create_chat({"strategy": strategy})["id"]
+            view = self.w.apply(key, dict(action="stock-demo"))
+            for finished in (False, True):
+                if finished:
+                    view = self.w.apply(key, dict(action="finish"))
+                path = self.path / (key + ".json")
+                saved = read_json(path)
+                saved.update(active_checks=[], pending=[{}], review=None)
+                path.write_text(json.dumps(saved), encoding="utf8")
+                fresh = Workspace(self.catalog, Model(), self.path)
+                self.assertNotIn(path.name, fresh.archive_errors, fresh.archive_errors)
+                replayed = fresh.view(key)
+                self.assertEqual(replayed["active_checks"], view["active_checks"])
+                self.assertEqual(len(replayed["active_checks"]), 2)
+                self.assertEqual(replayed["pending"], [])
+                self.assertTrue(replayed["review"])
+                self.assertFalse(replayed["editable"])
+                self.assertEqual(read_json(path), saved)
+                saved["output"]["sku"] = "E"
+                path.write_text(json.dumps(saved), encoding="utf8")
+                self.assertIn(path.name, Workspace(self.catalog, Model(), self.path).archive_errors)
+
+    def test_spot_replay_checks_evidence_even_when_cache_matches(self):
+        for payload in [dict(role="inventory", sku="B", region="华南"),
+                        dict(role="inventory", sku="E", region="华东"),
+                        dict(role="pricing", sku="D", coupon="20.01", min_margin="15"),
+                        dict(role="planner", quantity=210), dict(role="planner", quantity=211)]:
+            view = self.w.spot(payload)
+            path = self.path / (view["id"] + ".json")
+            fresh = Workspace(self.catalog, Model(), self.path)
+            self.assertNotIn(path.name, fresh.archive_errors, fresh.archive_errors)
+            self.assertEqual(fresh.view(view["id"])["output"], view["output"])
+            saved = read_json(path)
+            if view["role"] == "planner":
+                saved["output"]["sku"] = "E"
+            else:
+                row, = saved["output"]["rows"].values()
+                row["available" if view["role"] == "inventory" else "margin"] = 999
+            for record in saved["records"]:
+                if record["id"] == view["artifact_id"]:
+                    record["data"]["output"] = saved["output"]
+            path.write_text(json.dumps(saved), encoding="utf8")
+            self.assertIn(path.name, Workspace(self.catalog, Model(), self.path).archive_errors)
+
+    def test_spot_replay_rejects_cross_product_reference(self):
+        view = self.w.spot(dict(role="planner", quantity=210))
+        path = self.path / (view["id"] + ".json")
+        saved = read_json(path)
+        facts = [r for r in saved["records"] if r["data"].get("judgment") == "supplied_inventory"]
+        facts[1]["refs"][0] = facts[0]["refs"][0]
+        path.write_text(json.dumps(saved), encoding="utf8")
+        self.assertIn(path.name, Workspace(self.catalog, Model(), self.path).archive_errors)
+
     def test_corrupt_archives_do_not_hide_healthy_chats(self):
         keys = [self.w.create_chat({"strategy": "reuse"})["id"] for _ in range(5)]
         for key in keys:
@@ -127,6 +182,10 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(saved["output"]["finish_reason"], "turn_budget_exhausted")
         self.assertEqual(saved["output"]["unverified_claims"][0]["metric"], "margin")
         audit(saved["records"])
+        fresh = Workspace(self.catalog, Model(), self.path)
+        self.assertEqual(fresh.archive_errors, {})
+        for field in ("remaining_steps", "pending", "active_checks"):
+            self.assertEqual(fresh.view(key)[field], saved[field])
 
     def test_cli_accept_and_cancel(self):
         for answer, sku in (("y", None), ("n", "A")):
