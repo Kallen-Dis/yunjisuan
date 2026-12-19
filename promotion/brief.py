@@ -7,6 +7,39 @@ def yuan(cents):
     return f"{sign}{whole}.{fraction:02}".rstrip("0").rstrip(".") + "元"
 
 
+def disagreements(index, out, stock, prices):
+    """Compare only claims the planner retained under the current conditions."""
+    correction = out["judgments"].get("correction")
+    if not correction:
+        return []
+    groups = {}
+    for ref in index[correction]["refs"]:
+        check = index[ref]["data"]
+        # Two suggested caps may both be feasible. The planner reviews these separately.
+        if check["metric"] in ("stock", "margin"):
+            key = check["sku"], check["metric"]
+            groups.setdefault(key, {}).setdefault(check["claimed"], []).append(ref)
+    items = []
+    for (sku, metric), versions in groups.items():
+        if len(versions) < 2:
+            continue
+        is_stock = metric == "stock"
+        row = (stock if is_stock else prices)[sku]
+        actual = row["available" if is_stock else "margin"]
+        label = "可售量" if is_stock else "单件利润"
+        unit = (lambda n: f"{n}件") if is_stock else yuan
+        claims = [dict(value=v, refs=refs, label=unit(v)) for v, refs in versions.items()]
+        if actual is None:
+            result = "缺少当前地区的库存记录，各说法均暂缓采纳。"
+        elif actual in versions:
+            result = f"依据当前资料确认{unit(actual)}，其余说法不采纳。"
+        else:
+            result = f"当前资料显示{unit(actual)}，各说法均不采纳。"
+        items.append(dict(sku=sku, metric=metric, claims=claims, verified=actual,
+                          fact=row["fact_id"], summary=f"{sku}的{label}有不同说法。{result}"))
+    return items
+
+
 def explain(index, plan_id):
     if not plan_id:
         return None
@@ -69,13 +102,21 @@ def explain(index, plan_id):
         line = f"{c['region']}当前没有已核实的商品能同时满足{quantity}件、{yuan(coupon)}券和{yuan(floor)}利润底线。"
         if not options:
             line += "在当前地区和利润底线下，仅调整限量和券额无法得到可发布方案。"
-    return dict(plan=plan_id, selection=selection, summary=line, details=details, options=options)
+    review = dict(plan=plan_id, selection=selection, summary=line, details=details, options=options)
+    conflicts = disagreements(index, out, stock, prices)
+    if conflicts:
+        review["conflicts"] = conflicts
+    return review
 
 
 def print_explanation(review):
     if not review:
         return
     print("[选品依据]", review["summary"])
+    for group in review.get("conflicts", []):
+        print("[分歧核对]", group["summary"], "依据", group["fact"])
+        for claim in group["claims"]:
+            print(" ", claim["label"], "、".join(claim["refs"]))
     for row in review["details"]:
         if row["excluded"]:
             print(f"  {row['sku']} {row['reason']}（{row['stock']}、{row['pricing']}）")

@@ -179,14 +179,17 @@ class Agents:
             refs.append(conclusion_id)
             conclusions.append(conclusion_id)
             results.append({"id": conclusion_id, **result})
-        note = "；".join(verification_note(row) for row in results)
+        note = "；".join(verification_note(row, detailed=len(results) > 1) for row in results)
         return self.deliver(role, {"resolutions": results}, refs, note), conclusions
 
 
-def verification_note(row):
+def verification_note(row, *, detailed=True):
     sku, metric, claimed, verified = (row[key] for key in ("sku", "metric", "claimed", "verified"))
     if verified is None:
-        return f"{sku} 缺少可核实资料，主张暂缓采纳"
+        if not detailed:
+            return f"{sku} 缺少可核实资料，主张暂缓采纳"
+        label = "建议限量" if metric == "quantity" else "主张可售量"
+        return f"{sku} {label} {claimed} 件，缺少库存记录，暂缓采纳（{row['proof']}）"
     if metric == "margin":
         detail = f"{sku} 主张利润 {claimed / 100:.2f} 元，核实为 {verified / 100:.2f} 元"
     else:

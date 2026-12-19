@@ -160,8 +160,8 @@ def check_plan(text, output, covered=None):
     return selected
 
 
-def check_resolution(text, row):
-    if text == compact(verification_note(row)):
+def check_resolution(text, row, *, single=True):
+    if text == compact(verification_note(row)) or (single and text == compact(verification_note(row, detailed=False))):
         return True
     if row["verified"] is None:
         return False
@@ -191,7 +191,8 @@ def check_summary(summary, output):
         # A claimed quantity is not necessarily a verified quantity.
         role = "定价与利润" if output["resolutions"][0]["metric"] == "margin" else "库存与履约"
         text = text.removeprefix(role + "助手:")
-        return all(any(check_resolution(part, row) for row in output["resolutions"])
+        return all(any(check_resolution(part, row, single=len(output["resolutions"]) == 1)
+                       for row in output["resolutions"])
                    for part in re.split("[;。]", text))
     if "status" in output:
         return check_plan(text, output)
@@ -210,7 +211,7 @@ def missing_results(summary, output):
     if "resolutions" in output:
         parts = re.split("[;。]", text.removeprefix("库存与履约助手:").removeprefix("定价与利润助手:"))
         return [row["id"] for row in output["resolutions"]
-                if not any(check_resolution(part, row) for part in parts)]
+                if not any(check_resolution(part, row, single=len(output["resolutions"]) == 1) for part in parts)]
     if not check_plan(text, output, covered):
         return ["选品结论"]
     if output["status"] == "blocked":

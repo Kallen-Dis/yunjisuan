@@ -564,6 +564,17 @@ function decisionReview(view) {
     const review = view.review;
     const section = node("section", "detail-card");
     section.append(node("h3", "", "选品说明"), node("p", "section-note", review.summary));
+    for (const group of review.conflicts || []) {
+        section.append(node("p", "", group.summary));
+        const refs = node("div", "proof-buttons");
+        for (const claim of group.claims) {
+            for (const ref of claim.refs) {
+                refs.append(button(claim.label + " · " + ref, "chip-button", () => openProof(view, ref)));
+            }
+        }
+        refs.append(button("当前依据 · " + group.fact, "chip-button", () => openProof(view, group.fact)));
+        section.append(refs);
+    }
     if (review.options.length) {
         section.append(node("h3", "", "可行调整试算"),
             node("p", "section-note", "地区和利润底线保持不变。下列方案均未采用。"));

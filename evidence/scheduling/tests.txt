@@ -1,5 +1,12 @@
 test_exhausted_budget_cannot_release_the_draft (test_boundary.BoundaryTests.test_exhausted_budget_cannot_release_the_draft) ... ok
 test_sequential_changes_do_not_reuse_obsolete_evidence (test_boundary.BoundaryTests.test_sequential_changes_do_not_reuse_obsolete_evidence) ... ok
+test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests.test_ambiguous_does_not_imply_the_last_product) ... ok
+test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
+test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
+test_conflicts_follow_only_current_evidence (test_claim_scope.ClaimScopeTests.test_conflicts_follow_only_current_evidence) ... ok
+test_single_subject_checks_each_metric_without_changing_the_limit (test_claim_scope.ClaimScopeTests.test_single_subject_checks_each_metric_without_changing_the_limit) ... ok
+test_two_unknown_values_need_two_distinguishable_replies (test_claim_scope.ClaimScopeTests.test_two_unknown_values_need_two_distinguishable_replies) ... ok
+test_wrong_region_cannot_use_up_turns_needed_for_real_update (test_claim_scope.ClaimScopeTests.test_wrong_region_cannot_use_up_turns_needed_for_real_update) ... ok
 test_all_reductions_on_small_catalog (test_decisions.DecisionTests.test_all_reductions_on_small_catalog) ... ok
 test_budget_cut_clears_explanation (test_decisions.DecisionTests.test_budget_cut_clears_explanation) ... ok
 test_completeness_and_correctness_are_separate (test_decisions.DecisionTests.test_completeness_and_correctness_are_separate) ... ok
@@ -97,6 +104,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 97 tests in 7.262s
+Ran 104 tests in 7.344s
 
 OK
