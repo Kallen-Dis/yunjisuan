@@ -32,6 +32,9 @@ class History:
         if snapshot(catalog) != self.snapshot:
             raise ValueError("商品或库存快照已改变，请新建会话重新核实。")
 
+    def has_exact(self, role, constraints):
+        return (role, tuple(inputs(role, constraints).items())) in self.entries
+
     def remember(self, role, constraints, artifact):
         if role not in self.roles:
             return

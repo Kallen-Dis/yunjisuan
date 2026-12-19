@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from .agents import ROLE_NAMES, ROLES, verification_note
+from .brief import explain, print_explanation
 from .data import Catalog, money
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
@@ -33,6 +34,8 @@ def run_agent(args, catalog, model):
     path = trace.write(args.out)
     payload = {"role": args.role, "mode": model.mode, "artifact_id": result.id,
                "output": result.output, "trace": str(path)}
+    if args.role == "planner":
+        payload["review"] = explain(trace.index, result.id)
     if args.save:
         with args.save.open("x", encoding="utf-8") as stream:
             json.dump(payload, stream, ensure_ascii=False, indent=2)
@@ -80,6 +83,8 @@ def display_messages(session, start=0):
                 print(f"[{ROLE_NAMES[data['speaker']]} · 核实结果] {business_summary(output)}")
             else:
                 print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
+            if data["speaker"] == "planner":
+                print_explanation(explain(session.trace.index, row["refs"][0]))
             for entry in output.get("limit_reviews", []):
                 label = {"price_blocked": "价格或利润不达标", "different_limit": "与正式限量不一致",
                          "lower_priority": "其他商品优先", "matches_plan": "符合当前方案"}
@@ -152,6 +157,8 @@ def run_chat(args, catalog, model):
               "final": session.finish(), "metrics": session.metrics()}
     if result["final"]["finish_reason"] == "turn_budget_exhausted":
         result["remaining_steps"] = session.remaining_steps()
+    else:
+        result["review"] = explain(session.trace.index, session.current_ids()["planner"])
     show_json(result)
 
 

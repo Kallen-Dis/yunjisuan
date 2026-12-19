@@ -126,8 +126,9 @@ function setView(view, scroll = "end") {
     byId("view-title").textContent = view.title;
     const status = byId("view-status");
     status.textContent = view.kind === "spot" ? "独立抽测" :
-        view.editable ? strategyNames[view.strategy] : view.status === "finished" ? "已提交" : "历史会话";
-    status.className = "status " + (view.editable ? "neutral" : "");
+        view.editable ? strategyNames[view.strategy] : view.status !== "finished" ? "历史会话" :
+        view.output?.status === "ready" ? "已提交" : "已保存，未发布";
+    status.className = "status " + (view.editable ? "neutral" : view.output?.status === "blocked" ? "warn" : "");
     renderHistory();
     renderMessages(scroll);
     renderInsights();
@@ -243,9 +244,12 @@ function renderMessages(scroll) {
             list.append(line);
         } else if (record.kind === "message") {
             const output = byRecord.get(record.refs[0])?.data.output;
-            if (data.origin === "llm" && view.kind === "chat" && output) {
+            const call = view.records[record.seq - 3]; // model_call, artifact, message
+            const gaps = call?.kind === "model_call" ? call.data.missing_results : null;
+            if (data.origin === "llm" && (view.kind === "chat" || gaps?.length) && output) {
                 const details = node("details");
-                details.append(node("summary", "", "模型原文（可能与核实值不一致，不参与决策）"), node("p", "", data.text));
+                details.append(node("summary", "", gaps?.length ?
+                    "模型原文 · 未完整说明 " + gaps.join("、") : "模型原文（不参与决策）"), node("p", "", data.text));
                 const states = { pending: "待核实", verified: "已核实", rejected: "已拒绝" };
                 const result = (output.resolutions || []).map(r => {
                     const value = r.metric === "margin" ? money(r.verified) : r.verified + " 件";
@@ -447,6 +451,48 @@ function proofCard(proof) {
     return card;
 }
 
+function decisionReview(view) {
+    const review = view.review;
+    const section = node("section", "detail-card");
+    section.append(node("h3", "", "选品说明"), node("p", "section-note", review.summary));
+    if (review.options.length) {
+        section.append(node("h3", "", "可行调整试算"),
+            node("p", "section-note", "地区和利润底线保持不变。下列方案均未采用。"));
+        for (const v of review.options) {
+            const changes = [];
+            if (v.cut_quantity) changes.push("限量减 " + v.cut_quantity + " 件");
+            if (v.cut_coupon) changes.push("券额减 " + money(v.cut_coupon));
+            const label = v.sku + " · " + v.quantity + " 件 · " + money(v.coupon) + " 券";
+            section.append(node("p", "", label), node("p", "section-note",
+                changes.join("、") + "，单件利润 " + money(v.margin)));
+            if (view.kind === "chat" && view.editable && view.strategy === "reuse" && view.remaining > 0) {
+                if (v.turns > view.remaining) {
+                    section.append(node("p", "section-note", `需 ${v.turns} 回合，剩余 ${view.remaining} 回合不足。`));
+                    continue;
+                }
+                const fill = button("填入调整表单", "evidence-link", () => {
+                    if (state.busy || state.view !== view) return;
+                    fillConditions({...view.constraints, quantity: v.quantity, coupon: v.coupon});
+                    byId("conditions-dialog").showModal();
+                });
+                fill.setAttribute("aria-label", label + "，填入调整表单");
+                section.append(fill);
+            }
+        }
+    }
+    const details = node("details");
+    details.append(node("summary", "", "逐项查看筛选原因和依据"));
+    for (const row of review.details) {
+        const links = node("div", "proof-buttons");
+        for (const [key, title] of [["stock", "库存"], ["pricing", "定价"]]) {
+            links.append(button(row.sku + " " + title, "chip-button", () => openProof(view, row[key])));
+        }
+        details.append(node("p", "section-note", row.sku + " · " + row.reason), links);
+    }
+    section.append(details);
+    return section;
+}
+
 function conditionComparison(view) {
     const x = view.impact;
     const labels = { region: "地区", quantity: "限量", coupon: "券额", min_margin: "利润底线" };
@@ -459,7 +505,14 @@ function conditionComparison(view) {
     section.append(node("h3", "", "最近一次条件调整 · " + outcome(first) + " → " + outcome(last)));
     section.append(node("p", "section-note", x.changed.map(k =>
         labels[k] + " " + value(k, x.before) + " → " + value(k, x.after)).join("，")));
-    if (x.changed.length > 1) {
+    if (!first && !last) {
+        const offer = id => {
+            const alt = view.records.find(r => r.id === id)?.data.output?.alternative;
+            return alt ? alt.sku + " 限量 " + alt.quantity + " 件" : "无可行限量";
+        };
+        section.append(node("p", "section-note", "保持各自券额时的备选 · " +
+            offer(x.previous) + " → " + offer(x.current)));
+    } else if (x.changed.length > 1) {
         const causes = x.minimal.map(combination).join(" 或 ");
         section.append(node("p", "section-note", causes ?
             "从原条件出发，得到新选品结果的最小组合为 " + causes + "。" :
@@ -549,6 +602,7 @@ function renderEvidence(container) {
             () => openProof(view, view.final_id || view.artifact_id)));
     }
     container.append(links);
+    if (view.review && view.review.plan === view.artifact_id) container.append(decisionReview(view));
     if (view.impact) container.append(conditionComparison(view));
     const cards = node("section", "detail-card");
     cards.append(node("h3", "", view.kind === "spot" ? "输入与证据" : "复核记录"));

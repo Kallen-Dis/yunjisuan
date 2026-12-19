@@ -10,6 +10,7 @@ from threading import RLock
 from urllib.parse import urlsplit
 
 from .agents import ROLE_NAMES
+from .brief import explain
 from .data import Catalog, money, read_json
 from .engine import SESSION_STRATEGIES, Session
 from .independent import run_independent
@@ -79,6 +80,14 @@ class Workspace:
         final = session.trace.index[session.final_id]["data"] if session.final_id else None
         current = final if final is not None else plan.output if plan else None
         constraints = asdict(session.constraints)
+        review = explain(session.trace.index, plan.id if plan else None)
+        if review and session.history and final is None:
+            for option in review["options"]:
+                # Region and profit floor stay fixed in these previews. Only a new
+                # coupon without a matching artifact costs a pricing turn.
+                proposed = session.constraints.update({"coupon": option["coupon"]}, self.catalog.regions)
+                reprice = option["cut_coupon"] and not session.history.has_exact("pricing", proposed)
+                option["turns"] = 1 + int(bool(reprice))
         return {
             "id": session.trace.run_id, "kind": "chat",
             "title": f'{constraints["region"]}促销决策',
@@ -89,6 +98,7 @@ class Workspace:
             "remaining_steps": session.remaining_steps(), "active_checks": list(session.corrections),
             "artifact_id": plan.id if plan else None, "artifact_ids": session.current_ids(),
             "draft_artifact_ids": session.draft_artifacts, "records": list(session.trace.records),
+            "review": review,
             "impact": latest_change(session.trace.records) if session.strategy == "reuse" else None,
             "metrics": session.metrics(), "mode": session.model.mode,
         }
@@ -179,6 +189,7 @@ class Workspace:
                 "editable": False, "status": "finished", "updated": datetime.now(timezone.utc).isoformat(),
                 "role": role, "constraints": asdict(constraints), "skus": skus,
                 "artifact_id": result.id, "output": result.output, "records": trace.records,
+                "review": explain(trace.index, result.id) if role == "planner" else None,
                 "mode": self.model.mode,
             })
 

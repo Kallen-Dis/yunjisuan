@@ -49,7 +49,7 @@ def expand_lists(sentence, stock):
     return ",".join(facts)
 
 
-def check_stock(text, output):
+def check_stock(text, output, covered=None):
     area = re.escape(output["region"])
     text = text.removeprefix("库存与履约助手").removeprefix("确认了")
     text = re.sub(rf"^(?:在|区域)?{area}(?:地区)?[,]?", "", text)
@@ -69,6 +69,8 @@ def check_stock(text, output):
             count = int(match[2]) if match[2] else None
             if rows[match[1]]["available"] != count:
                 return False
+            if covered is not None:
+                covered.add(match[1])
     return True
 
 
@@ -83,7 +85,7 @@ def price_verdict(part, row, minimum):
             "刚好达到": delta == 0, "恰好达到": delta == 0}[match[1]]
 
 
-def check_prices(text, output):
+def check_prices(text, output, covered=None):
     text = text.removeprefix("优惠券打折后,")
     rows = output["rows"]
     for sentence in re.split("[;。]", text):
@@ -96,21 +98,25 @@ def check_prices(text, output):
             sentence = expand_lists(sentence, False)
             if sentence is None:
                 return False
+        # A compact price row is unambiguous only with both a yuan amount and verdict.
+        sentence = re.sub(rf"^([A-Z]):({NUMBER}元,(?:不)?达标)$", r"\1利润\2", sentence)
         last = None
         for part in sentence.split(","):
             match = re.fullmatch(
                 rf"(优惠券|券额|最低(?:单件)?利润|利润底线|(?:商品)?([A-Z])的?{PROFIT})(?:为|是|:)?({NUMBER})元", part)
             if not match:
-                if last is None or not price_verdict(part, last, output["min_margin"]):
+                if last is None or not price_verdict(part, rows[last], output["min_margin"]):
                     return False
+                if covered is not None:
+                    covered.add(last)
                 last = None
                 continue
             last = None
             if match[2]:
-                last = rows.get(match[2])
-                if not last:
+                last = match[2]
+                if last not in rows:
                     return False
-                expected = last["margin"]
+                expected = rows[last]["margin"]
             else:
                 expected = output["coupon" if match[1] in ("优惠券", "券额") else "min_margin"]
             if Decimal(match[3]) != Decimal(expected) / 100:
@@ -118,7 +124,7 @@ def check_prices(text, output):
     return True
 
 
-def check_plan(text, output):
+def check_plan(text, output, covered=None):
     if output["status"] == "blocked":
         reason = r"(?:没有证据充分且满足全部条件的商品|(?:没有|无)符合条件的商品)"
         stop = r"(?:暂时|暂)?(?:不可|不能|无法|不可以)"
@@ -142,8 +148,12 @@ def check_plan(text, output):
         count = re.fullmatch(r"(?:活动)?限量(?:为|是|:)?(\d+)件", part)
         margin = re.fullmatch(rf"{PROFIT}(?:为|是|:)?({NUMBER})元", part)
         if count and int(count[1]) == output["quantity"]:
+            if covered is not None:
+                covered.add("限量")
             continue
         if margin and Decimal(margin[1]) == Decimal(output["margin"]) / 100:
+            if covered is not None:
+                covered.add("单件利润")
             continue
         if not re.fullmatch(r"(?:活动)?可以?发布", part):
             return False
@@ -188,3 +198,21 @@ def check_summary(summary, output):
     if "region" in output:
         return check_stock(text, output)
     return check_prices(text, output)
+
+
+def missing_results(summary, output):
+    """Measure completeness separately, after check_summary has validated the claims."""
+    text, covered = compact(summary), set()
+    if "rows" in output:
+        check = check_stock if "region" in output else check_prices
+        check(text, output, covered)
+        return [sku for sku in output["rows"] if sku not in covered]
+    if "resolutions" in output:
+        parts = re.split("[;。]", text.removeprefix("库存与履约助手:").removeprefix("定价与利润助手:"))
+        return [row["id"] for row in output["resolutions"]
+                if not any(check_resolution(part, row) for part in parts)]
+    if not check_plan(text, output, covered):
+        return ["选品结论"]
+    if output["status"] == "blocked":
+        return []
+    return [label for label in ("限量", "单件利润") if label not in covered]

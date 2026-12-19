@@ -1,5 +1,12 @@
 test_exhausted_budget_cannot_release_the_draft (test_boundary.BoundaryTests.test_exhausted_budget_cannot_release_the_draft) ... ok
 test_sequential_changes_do_not_reuse_obsolete_evidence (test_boundary.BoundaryTests.test_sequential_changes_do_not_reuse_obsolete_evidence) ... ok
+test_all_reductions_on_small_catalog (test_decisions.DecisionTests.test_all_reductions_on_small_catalog) ... ok
+test_budget_cut_clears_explanation (test_decisions.DecisionTests.test_budget_cut_clears_explanation) ... ok
+test_completeness_and_correctness_are_separate (test_decisions.DecisionTests.test_completeness_and_correctness_are_separate) ... ok
+test_form_only_suggests_affordable_dispatches (test_decisions.DecisionTests.test_form_only_suggests_affordable_dispatches) ... ok
+test_interventions_against_fresh_sessions (test_decisions.DecisionTests.test_interventions_against_fresh_sessions) ... ok
+test_old_offer_expires_and_pending_stock_never_becomes_supply (test_decisions.DecisionTests.test_old_offer_expires_and_pending_stock_never_becomes_supply) ... ok
+test_real_run_before_and_after (test_decisions.DecisionTests.test_real_run_before_and_after) ... ok
 test_all_paired_cases (test_discussion.DiscussionTests.test_all_paired_cases) ... ok
 test_all_product_pairs_in_both_regions (test_discussion.DiscussionTests.test_all_product_pairs_in_both_regions) ... ok
 test_ambiguous_and_negated_messages (test_discussion.DiscussionTests.test_ambiguous_and_negated_messages) ... ok
@@ -85,6 +92,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 85 tests in 6.321s
+Ran 92 tests in 6.517s
 
 OK

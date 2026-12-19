@@ -1,0 +1,84 @@
+"""Read-only decision explanations derived from the selected plan's own evidence."""
+
+
+def yuan(cents):
+    whole, fraction = divmod(abs(cents), 100)
+    sign = "-" if cents < 0 else ""
+    return f"{sign}{whole}.{fraction:02}".rstrip("0").rstrip(".") + "元"
+
+
+def explain(index, plan_id):
+    if not plan_id:
+        return None
+    out = index[plan_id]["data"]["output"]
+    selection = out["judgments"]["selection"]
+    inventory, pricing, rules = index[selection]["refs"][:3]
+    stock, prices = (index[key]["data"]["output"]["rows"] for key in (inventory, pricing))
+    order = index[rules]["data"]["value"]["priority"]
+    c = out["constraints"]
+    quantity, coupon, floor = c["quantity"], c["coupon"], c["min_margin"]
+    details, options = [], []
+    for sku in order:
+        n, price = stock[sku]["available"], prices[sku]
+        margin = price["margin"]
+        reasons = []
+        if n is None:
+            reasons.append("库存待核实")
+        elif n < quantity:
+            reasons.append(f"可售{n}件，缺{quantity - n}件")
+        if price["pay_price"] <= 0:
+            reasons.append("券后价不大于零")
+        if margin < floor:
+            reasons.append(f"单件利润{yuan(margin)}，低于底线{yuan(floor - margin)}")
+        excluded = bool(reasons)
+        if not reasons:
+            reasons.append("按优先级入选" if sku == out["sku"] else "符合条件，优先级靠后")
+        details.append(dict(sku=sku, excluded=excluded, reason="，".join(reasons),
+                            stock=stock[sku]["fact_id"], pricing=price["fact_id"]))
+
+    if out["sku"]:
+        sku = out["sku"]
+        spare = out["available"] - quantity
+        delta = out["margin"] - floor
+        line = (f"{sku}可售{out['available']}件，" + (f"比限量多{spare}件" if spare else "刚好满足限量")
+                + "。单件利润" + yuan(out["margin"]) + "，"
+                + (f"高于底线{yuan(delta)}" if delta else "刚好达标") + "。")
+        earlier = details[:order.index(sku)]
+        if earlier:
+            line += "优先级更高的" + "、".join(row["sku"] for row in earlier) + "未通过筛选。"
+        else:
+            line += "该商品优先级最高。"
+    else:
+        # Each SKU admits a rectangle of (positive quantity, nonnegative coupon).
+        # Keep its largest feasible corner within the requested terms. Equal
+        # corners go to the first eligible SKU in the original priority order.
+        corners = {}
+        for sku in order:
+            n, cap = stock[sku]["available"], prices[sku]["max_coupon"]
+            if n and cap is not None:
+                corners.setdefault((min(quantity, n), min(coupon, cap)), sku)
+        best_coupon = -1
+        for n, amount in sorted(corners, reverse=True):
+            if amount <= best_coupon:
+                continue
+            best_coupon = amount
+            sku = corners[n, amount]
+            margin = prices[sku]["margin"] + coupon - amount
+            options.append(dict(sku=sku, quantity=n, coupon=amount, margin=margin,
+                                cut_quantity=quantity - n, cut_coupon=coupon - amount))
+        line = f"{c['region']}当前没有已核实的商品能同时满足{quantity}件、{yuan(coupon)}券和{yuan(floor)}利润底线。"
+        if not options:
+            line += "在当前地区和利润底线下，仅调整限量和券额无法得到可发布方案。"
+    return dict(plan=plan_id, selection=selection, summary=line, details=details, options=options)
+
+
+def print_explanation(review):
+    if not review:
+        return
+    print("[选品依据]", review["summary"])
+    for row in review["details"]:
+        if row["excluded"]:
+            print(f"  {row['sku']} {row['reason']}（{row['stock']}、{row['pricing']}）")
+    for option in review["options"]:
+        print(f"[试算，未采用] {option['sku']} 限量{option['quantity']}件，"
+              f"券额{yuan(option['coupon'])}，单件利润{yuan(option['margin'])}。")

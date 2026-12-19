@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .agents import ROLE_NAMES
 from .claims import parse_message
-from .grounding import check_summary
+from .grounding import check_summary, missing_results
 from .data import Catalog, Constraints, same_value, unique_fields
 from .reuse import snapshot
 
@@ -289,6 +289,10 @@ def check_turn(records, session, dispatch):
     if call["status"] == "ok":
         if call.get("checked_summary"):
             require(check_summary(note["text"], product["data"]["output"]), rid, "模型说明与本回合产物不符")
+        if "missing_results" in call:
+            actual = missing_results(note["text"], product["data"]["output"])
+            require(call.get("checked_summary") and call["missing_results"] == actual,
+                    rid, "模型说明遗漏项与原文不符")
         require(note["evidence_ids"] and all(type(call[k]) is int and call[k] > 0
                 for k in ("input_tokens", "output_tokens")), rid, "成功调用缺少引用或有效用量")
 

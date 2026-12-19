@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from .data import unique_fields
-from .grounding import UnverifiedSummary, check_summary
+from .grounding import UnverifiedSummary, check_summary, missing_results
+from .brief import yuan
 
 
 def amounts_and_counts(text):
@@ -78,6 +79,24 @@ class Model:
                 "evidence_ids 是数组，只引用给定的选品判断编号。"
             )
             payload["messages"][1]["content"] = json.dumps(dict(facts, evidence_ids=allowed), ensure_ascii=False)
+        elif output and "rows" in output and "coupon" in output:
+            # Short row strings leave room for all five citations in the local model's 128-token reply.
+            rows = "；".join(f"{sku}单件利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
+                            for sku, row in output["rows"].items())
+            payload["messages"][0]["content"] = (
+                "你是促销定价助手。把 verified_summary 的每件商品、单件利润和达标结果写成一行中文字符串，"
+                "各商品用分号隔开。保留全部商品及原数值，不要列表。只返回 JSON 对象，summary 是字符串，"
+                "evidence_ids 是原编号数组。"
+            )
+            if any(row["margin"] % 100 for row in output["rows"].values()):
+                # Cents take more tokens. Use the shorter profit label but keep full precision.
+                rows = rows.replace("单件利润", "利润")
+                payload["messages"][0]["content"] = (
+                    "你是定价助手。用一行中文报告全部商品的利润和达标结论，格式为每个商品编号后接利润、金额及达标状态，"
+                    "各项以分号分隔。保留负号和小数，不要分类或省略。只输出 JSON，summary 是字符串，"
+                    "evidence_ids 是给定的编号数组。"
+                )
+            payload["messages"][1]["content"] = json.dumps(dict(facts, verified_summary=rows), ensure_ascii=False)
         usage = {}
         try:
             result = self.request(payload)
@@ -106,6 +125,8 @@ class Model:
                                      "output_tokens": usage.get("completion_tokens")}, refs)
             return {"text": fallback + "（本回合模型请求或校验失败，使用规则说明。）",
                     "evidence_ids": [], "origin": "fallback"}
+        if output:
+            context["missing_results"] = missing_results(summary, output)
         trace.add("model_call", {**context, "role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
                                  "input_tokens": usage.get("prompt_tokens"),
                                  "output_tokens": usage.get("completion_tokens")}, refs)
