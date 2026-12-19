@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[剩余一回合时的调整与实测](budget/README.md) · [模型改前](budget/model-before/24720ae8725d/trace.jsonl) · [模型改后](budget/model-after/35fbf5741ae9/trace.jsonl)
+
 [地区与商品核查、分歧处理](scope/README.md) · [模型改前日志](scope/model-before/347ee02dd063/trace.jsonl) · [改后日志](scope/model-after/54ce9fb7d7e0/trace.jsonl)
 
 [调度抽查与评分核验](inspection/README.md) · [异常记录改前](inspection/before.jsonl) · [改后](inspection/after.jsonl) · [三策略实测索引](inspection/model/runs.jsonl)

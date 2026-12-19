@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from .agents import ROLE_NAMES, ROLES, verification_note
-from .brief import explain, print_explanation
+from .brief import explain, print_explanation, session_review
 from .data import Catalog, money
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
@@ -84,7 +84,7 @@ def display_messages(session, start=0):
             else:
                 print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
             if data["speaker"] == "planner":
-                print_explanation(explain(session.trace.index, row["refs"][0]))
+                print_explanation(session_review(session, row["refs"][0]))
             for entry in output.get("limit_reviews", []):
                 label = {"price_blocked": "价格或利润不达标", "different_limit": "与正式限量不一致",
                          "lower_priority": "其他商品优先", "matches_plan": "符合当前方案"}
@@ -94,11 +94,17 @@ def display_messages(session, start=0):
 def interactive_event(value):
     command, _, remainder = value.partition(" ")
     if command == "/set":
-        field, _, data = remainder.strip().partition(" ")
-        if field not in {"region", "quantity", "coupon", "min_margin"} or not data:
-            raise ValueError("用法 /set region 华南、/set quantity 200、/set coupon 35 或 /set min_margin 15")
-        parsed = data.strip() if field == "region" else int(data) if field == "quantity" else money(data)
-        return {"type": "update", "changes": {field: parsed}, "message": value}
+        parts = remainder.split()
+        if not parts or len(parts) % 2:
+            raise ValueError("每个条件需要一个值，例如 /set quantity 200 coupon 20")
+        changes = {}
+        for field, data in zip(parts[::2], parts[1::2]):
+            if field not in {"region", "quantity", "coupon", "min_margin"}:
+                raise ValueError("可设置 region、quantity、coupon 或 min_margin")
+            if field in changes:
+                raise ValueError(f"同一次调整不能重复指定 {field}")
+            changes[field] = data if field == "region" else int(data) if field == "quantity" else money(data)
+        return {"type": "update", "changes": changes, "message": value}
     if command == "/claim":
         parts = remainder.split()
         if len(parts) != 3 or parts[0] not in CLAIM_ROLES:
@@ -120,7 +126,7 @@ def run_chat(args, catalog, model):
         session = Session(catalog, configured_constraints(args, catalog), model, args.strategy, args.max_turns)
         session.start()
         display_messages(session)
-        print("可输入群聊消息，用 /set coupon 35 改券、/set region 华南改区域、/finish 结束。")
+        print("可输入群聊消息，用 /set coupon 35 改券、/set region 华南 quantity 150 同时调整地区和限量、/finish 结束。")
         while True:
             try:
                 value = input("群聊> ").strip()
@@ -134,7 +140,13 @@ def run_chat(args, catalog, model):
                 break
             start = len(session.trace.records)
             try:
-                session.apply_event(interactive_event(value))
+                event = interactive_event(value)
+                if event["type"] == "update":
+                    cost = session.preview_update(event["changes"])
+                    if not cost["fits"]:
+                        print(f"调整需要 {cost['turns']} 回合，只剩 {cost['remaining']} 回合，已保留原方案。")
+                        continue
+                session.apply_event(event)
             except ValueError as exc:
                 print(f"输入有误：{exc}", file=sys.stderr)
                 continue

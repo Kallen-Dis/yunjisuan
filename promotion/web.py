@@ -10,7 +10,7 @@ from threading import RLock
 from urllib.parse import urlsplit
 
 from .agents import ROLE_NAMES
-from .brief import explain
+from .brief import explain, session_review, yuan
 from .data import Catalog, money, read_json
 from .engine import SESSION_STRATEGIES, Session
 from .independent import run_independent
@@ -80,14 +80,7 @@ class Workspace:
         final = session.trace.index[session.final_id]["data"] if session.final_id else None
         current = final if final is not None else plan.output if plan else None
         constraints = asdict(session.constraints)
-        review = explain(session.trace.index, plan.id if plan else None)
-        if review and session.history and final is None:
-            for option in review["options"]:
-                # Region and profit floor stay fixed in these previews. Only a new
-                # coupon without a matching artifact costs a pricing turn.
-                proposed = session.constraints.update({"coupon": option["coupon"]}, self.catalog.regions)
-                reprice = option["cut_coupon"] and not session.history.has_exact("pricing", proposed)
-                option["turns"] = 1 + int(bool(reprice))
+        review = session_review(session, plan.id if plan else None)
         return {
             "id": session.trace.run_id, "kind": "chat",
             "title": f'{constraints["region"]}促销决策',
@@ -114,7 +107,7 @@ class Workspace:
             self.sessions[session.trace.run_id] = session
             return view
 
-    def apply(self, session_id, payload):
+    def apply(self, session_id, payload, *, preview=False):
         with self.lock:
             view = self.views[session_id]
             if not view["editable"]:
@@ -123,27 +116,33 @@ class Workspace:
             if "last" in payload and payload["last"] != session.trace.records[-1]["id"]:
                 raise ValueError("会话已更新，请刷新并核对最新方案后再操作。")
             action = payload.get("action")
+            if preview and action not in ("conditions", "coupon"):
+                raise ValueError("只能预估活动条件或券额调整。")
             if session.turn >= session.max_turns and action != "finish":
                 raise ValueError("本次调度回合已用完，请结束并保存记录。")
             if action == "approve_limit":
                 session.apply_event(dict(type="approve_limit", plan_id=payload.get("plan_id"),
                                          sku=payload.get("sku"), quantity=payload.get("quantity")))
-            elif action == "conditions":
-                area, quantity = payload.get("region"), payload.get("quantity")
-                if not isinstance(area, str) or area not in self.catalog.regions:
-                    raise ValueError("请选择有效的活动地区。")
-                if type(quantity) is not int or not 1 <= quantity <= 999999999:
-                    raise ValueError("活动数量应为正整数。")
+            elif action in ("conditions", "coupon"):
                 coupon = money(str(payload.get("coupon", "")))
-                floor = money(str(payload.get("min_margin", "")))
-                changes = dict(region=area, quantity=quantity, coupon=coupon, min_margin=floor)
-                label = (f"调整活动条件：{area}，限量{quantity}件，优惠券{coupon / 100:g}元，"
-                         f"单件利润至少{floor / 100:g}元。")
+                changes = {"coupon": coupon}
+                label = f"将优惠券调整为 {yuan(coupon)}。"
+                if action == "conditions":
+                    area, quantity = payload.get("region"), payload.get("quantity")
+                    if not isinstance(area, str) or area not in self.catalog.regions:
+                        raise ValueError("请选择有效的活动地区。")
+                    if type(quantity) is not int or not 1 <= quantity <= 999999999:
+                        raise ValueError("活动数量应为正整数。")
+                    floor = money(str(payload.get("min_margin", "")))
+                    changes.update(region=area, quantity=quantity, min_margin=floor)
+                    label = (f"调整活动条件：{area}，限量{quantity}件，优惠券{yuan(coupon)}，"
+                             f"单件利润至少{yuan(floor)}。")
+                estimate = session.preview_update(changes)
+                if preview:
+                    return estimate
+                if not estimate["fits"]:
+                    raise ValueError(f"调整需要 {estimate['turns']} 回合，只剩 {estimate['remaining']} 回合，已保留原方案。")
                 session.apply_event({"type": "update", "changes": changes, "message": label})
-            elif action == "coupon":
-                coupon = money(str(payload.get("coupon", "")))
-                session.apply_event({"type": "update", "changes": {"coupon": coupon},
-                                     "message": f"将优惠券调整为 {coupon / 100:g} 元。"})
             elif action == "finish":
                 plan = session.artifacts.get("planner")
                 if plan and plan.output["status"] == "ready":
@@ -255,8 +254,8 @@ def handler_for(workspace):
                     self.reply(workspace.create_chat(payload), 201)
                 elif path == "/api/spot-checks":
                     self.reply(workspace.spot(payload), 201)
-                elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] == "events":
-                    self.reply(workspace.apply(parts[2], payload))
+                elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] in ("events", "preview"):
+                    self.reply(workspace.apply(parts[2], payload, preview=parts[3] == "preview"))
                 else:
                     self.reply({"error": "未找到该操作。"}, 404)
             except KeyError:

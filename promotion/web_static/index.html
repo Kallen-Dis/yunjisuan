@@ -87,6 +87,7 @@
             <label>限量（件）<input name="quantity" type="number" min="1" max="999999999" required></label>
             <label>优惠券（元）<input name="coupon" type="number" min="0" step="0.01" required></label>
             <label>最低单件利润（元）<input name="min_margin" type="number" min="0" step="0.01" required></label>
+            <p class="section-note" role="status"></p>
             <footer class="modal-footer">
                 <button class="outline-button" type="button" id="restore-defaults">填入初始条件</button>
                 <button class="primary-button" type="submit">确认调整</button>
@@ -98,6 +99,7 @@
         <form id="coupon-form" class="settings-form">
             <header class="modal-header"><div><h2>修改优惠券</h2><p>更新正式券额，观察受影响的智能体重新执行。</p></div><button class="icon-button" type="button" data-close="coupon-dialog" aria-label="关闭改券">×</button></header>
             <label>优惠券金额（元）<input id="coupon-amount" name="coupon" type="number" min="0" step="0.01" required></label>
+            <p class="section-note" role="status"></p>
             <footer class="modal-footer"><button class="outline-button" type="button" data-close="coupon-dialog">取消</button><button class="primary-button" type="submit">确认改券</button></footer>
         </form>
     </dialog>

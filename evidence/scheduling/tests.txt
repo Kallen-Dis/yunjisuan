@@ -1,5 +1,12 @@
 test_exhausted_budget_cannot_release_the_draft (test_boundary.BoundaryTests.test_exhausted_budget_cannot_release_the_draft) ... ok
 test_sequential_changes_do_not_reuse_obsolete_evidence (test_boundary.BoundaryTests.test_sequential_changes_do_not_reuse_obsolete_evidence) ... ok
+test_before_and_after_share_the_same_decision_point (test_budget_preview.BudgetPreviewTests.test_before_and_after_share_the_same_decision_point) ... ok
+test_cli_combines_changes_in_one_approved_event (test_budget_preview.BudgetPreviewTests.test_cli_combines_changes_in_one_approved_event) ... ok
+test_last_turn_frontier_against_independent_enumeration (test_budget_preview.BudgetPreviewTests.test_last_turn_frontier_against_independent_enumeration) ... ok
+test_other_floor_cannot_supply_a_coupon_and_no_extra_choices_after_finish (test_budget_preview.BudgetPreviewTests.test_other_floor_cannot_supply_a_coupon_and_no_extra_choices_after_finish) ... ok
+test_preview_equals_dispatch_including_idle_and_restored_roles (test_budget_preview.BudgetPreviewTests.test_preview_equals_dispatch_including_idle_and_restored_roles) ... ok
+test_rejected_edit_preserves_session_and_acceptance_requires_current_version (test_budget_preview.BudgetPreviewTests.test_rejected_edit_preserves_session_and_acceptance_requires_current_version) ... ok
+test_round_robin_approval_includes_idle_turns (test_budget_preview.BudgetPreviewTests.test_round_robin_approval_includes_idle_turns) ... ok
 test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests.test_ambiguous_does_not_imply_the_last_product) ... ok
 test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
 test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
@@ -104,6 +111,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 104 tests in 7.344s
+Ran 111 tests in 8.519s
 
 OK

@@ -84,7 +84,7 @@ class Session:
                     or type(event.get("quantity")) is not int
                     or event["quantity"] != alternative["quantity"]):
                 raise ValueError("备选方案不存在或已失效，请重新查看当前方案。")
-            if self.turn >= self.max_turns:
+            if not self.preview_update({"quantity": alternative["quantity"]})["fits"]:
                 raise ValueError("剩余回合不足，无法重新策划。")
             approval = plan.id
             kind = "update"
@@ -182,7 +182,32 @@ class Session:
 
     def remaining_steps(self):
         """Project the unchanged schedule after advance(), without dispatching any role."""
+        return self._project(*self._outstanding())
+
+    def preview_update(self, changes):
+        """Project scheduling only. No model calls, business approvals or trace writes."""
+        if self.final_id is not None or not self.draft_artifacts:
+            raise ValueError("仅在讨论中可预估调整回合。")
+        proposed = self.constraints.update(changes, self.catalog.regions)
+        delta = {k: v for k, v in changes.items() if v != getattr(self.constraints, k)}
         missing, checks = self._outstanding()
+        missing.update(r for r in ROLES if ROLE_FIELDS[r].intersection(delta))
+        reused = {}
+        if self.history:
+            self.history.check(self.catalog)
+            for role in ROLES[:2]:
+                if role in missing:
+                    match = self.history.lookup(self.trace, role, proposed, delta)
+                    if match:
+                        original, rescreen = match
+                        reused[role] = {"source": original, "rescreen": rescreen}
+                        missing.remove(role)
+        steps = self._project(missing, checks)
+        remaining = self.max_turns - self.turn
+        return dict(changes=delta, steps=steps, reused=reused, turns=len(steps),
+                    remaining=remaining, fits=len(steps) <= remaining)
+
+    def _project(self, missing, checks):
         steps = []
         while actions := self._ready(missing, checks):
             role = (ROLES[(self.cursor + len(steps)) % len(ROLES)] if self.strategy == "round-robin"

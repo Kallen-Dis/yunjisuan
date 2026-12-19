@@ -578,7 +578,9 @@ function decisionReview(view) {
     if (review.options.length) {
         section.append(node("h3", "", "可行调整试算"),
             node("p", "section-note", "地区和利润底线保持不变。下列方案均未采用。"));
-        for (const v of review.options) {
+        const choices = [...(review.extra_options || []), ...review.options];
+        if (view.remaining === 1 && view.editable) choices.sort((a, b) => a.turns - b.turns || b.quantity - a.quantity);
+        for (const v of choices) {
             const changes = [];
             if (v.cut_quantity) changes.push("限量减 " + v.cut_quantity + " 件");
             if (v.cut_coupon) changes.push("券额减 " + money(v.cut_coupon));
@@ -589,6 +591,10 @@ function decisionReview(view) {
                 if (v.turns > view.remaining) {
                     section.append(node("p", "section-note", `需 ${v.turns} 回合，剩余 ${view.remaining} 回合不足。`));
                     continue;
+                }
+                if (v.pricing_source) {
+                    section.append(button("沿用定价 " + v.pricing_source + " · 只需重新策划", "evidence-link",
+                        () => openProof(view, v.pricing_source)));
                 }
                 const fill = button("填入调整表单", "evidence-link", () => {
                     if (state.busy || state.view !== view) return;
@@ -899,36 +905,75 @@ byId("spot-form").addEventListener("submit", (event) => {
         await refreshHistory();
     });
 });
+function adjustmentPayload(form) {
+    const fields = Object.fromEntries(new FormData(form));
+    if (form.id === "coupon-form") return {action: "coupon", coupon: fields.coupon};
+    return {action: "conditions", ...fields, quantity: Number(fields.quantity)};
+}
+
+let estimateTimer, estimateVersion = 0;
+function previewAdjustment(form) {
+    const view = state.view;
+    const version = ++estimateVersion;
+    const submit = form.querySelector('[type="submit"]');
+    const status = form.querySelector('[role="status"]');
+    clearTimeout(estimateTimer);
+    submit.disabled = true;
+    status.textContent = "正在核对调度回合…";
+    if (!form.checkValidity()) {
+        status.textContent = "请先补全并检查活动条件。";
+        return;
+    }
+    const payload = {...adjustmentPayload(form), last: view.records.at(-1).id};
+    estimateTimer = setTimeout(async () => {
+        try {
+            const cost = await request("/api/sessions/" + view.id + "/preview", payload);
+            if (version !== estimateVersion || state.view !== view) return;
+            const steps = cost.steps.map(s => roleName(s.role) + (s.action === "no_work" ? "（轮询等待）" : ""));
+            const reused = Object.entries(cost.reused).map(([role, item]) =>
+                (item.rescreen ? "重筛" : "复用") + roleName(role) + " " + item.source);
+            const work = [...reused, ...steps].join(" → ");
+            status.textContent = cost.turns ?
+                "需 " + cost.turns + " 回合，剩余 " + cost.remaining + " 回合。" + work +
+                (cost.fits ? "" : "。回合不足，请调整输入或取消，原方案保留。") :
+                "条件未变，无需重新调度。";
+            submit.disabled = !cost.fits || !cost.turns;
+        } catch (error) {
+            if (version === estimateVersion) status.textContent = error.message;
+        }
+    }, 100);
+}
+
 function fillConditions(c) {
     const fields = byId("conditions-form").elements;
     fields.region.value = c.region;
     fields.quantity.value = c.quantity;
     fields.coupon.value = c.coupon / 100;
     fields.min_margin.value = c.min_margin / 100;
+    previewAdjustment(byId("conditions-form"));
 }
 byId("conditions").addEventListener("click", () => {
     fillConditions(state.view.constraints);
     byId("conditions-dialog").showModal();
 });
 byId("restore-defaults").addEventListener("click", () => fillConditions(state.meta.defaults));
-byId("conditions-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
-    fields.quantity = Number(fields.quantity);
-    byId("conditions-dialog").close();
-    sendAction({action: "conditions", ...fields});
-});
 byId("open-coupon").addEventListener("click", () => {
     const current = state.view.constraints.coupon / 100;
     byId("coupon-amount").value = current === 35 ? 20 : 35;
     byId("coupon-dialog").showModal();
+    previewAdjustment(byId("coupon-form"));
 });
-byId("coupon-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const coupon = byId("coupon-amount").value;
-    byId("coupon-dialog").close();
-    sendAction({ action: "coupon", coupon });
-});
+for (const id of ["conditions-form", "coupon-form"]) {
+    const form = byId(id);
+    form.addEventListener("input", () => previewAdjustment(form));
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (form.querySelector('[type="submit"]').disabled) return;
+        const payload = adjustmentPayload(form);
+        form.closest("dialog").close();
+        sendAction(payload);
+    });
+}
 byId("stock-demo").addEventListener("click", () => sendAction({ action: "stock-demo" }));
 byId("finish-chat").addEventListener("click", () => sendAction({ action: "finish" }));
 byId("message").addEventListener("input", updateControls);

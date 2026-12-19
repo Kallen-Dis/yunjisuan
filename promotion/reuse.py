@@ -32,8 +32,9 @@ class History:
         if snapshot(catalog) != self.snapshot:
             raise ValueError("商品或库存快照已改变，请新建会话重新核实。")
 
-    def has_exact(self, role, constraints):
-        return (role, tuple(inputs(role, constraints).items())) in self.entries
+    def coupons_at_floor(self, floor):
+        return {dict(fields)["coupon"] for role, fields in self.entries
+                if role == "pricing" and dict(fields)["min_margin"] == floor}
 
     def remember(self, role, constraints, artifact):
         if role not in self.roles:
@@ -43,11 +44,10 @@ class History:
         if role == "pricing":
             self.prices_by_coupon[constraints.coupon] = self.entries[key]
 
-    def restore(self, session, role):
-        values = inputs(role, session.constraints)
+    def lookup(self, trace, role, constraints, changes):
+        """Read-only lookup shared by the scheduler and the cost preview."""
+        values = inputs(role, constraints)
         entry = self.entries.get((role, tuple(values.items())))
-        trace = session.trace
-        changes = trace.index[session.last_event]["data"].get("changes", {})
         rescreen = (not entry and role == "pricing" and "min_margin" in changes
                     and "coupon" not in changes)
         if rescreen:
@@ -58,7 +58,17 @@ class History:
         source = trace.index[original]["data"]
         if source["role"] != role or fingerprint(source["output"]) != digest:
             raise ValueError("历史产物内容已改变，停止复用。")
-        output = deepcopy(source["output"])
+        return original, rescreen
+
+    def restore(self, session, role):
+        trace = session.trace
+        changes = trace.index[session.last_event]["data"].get("changes", {})
+        match = self.lookup(trace, role, session.constraints, changes)
+        if not match:
+            return
+        original, rescreen = match
+        values = inputs(role, session.constraints)
+        output = deepcopy(trace.index[original]["data"]["output"])
         fields = [session.fields[k] for k in values]
         data = dict(role=role, inputs=values, version=session.version, snapshot=self.snapshot)
         data["from"] = original
