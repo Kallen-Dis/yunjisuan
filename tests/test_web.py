@@ -1,9 +1,9 @@
 from tempfile import TemporaryDirectory
 import unittest
 
-from promotion.data import Catalog
+from promotion.data import Catalog, read_json
 from promotion.model import Model
-from promotion.web import Workspace
+from promotion.web import EVIDENCE, SUBMISSION_COMPARISON, Workspace
 
 
 class WebWorkspaceTests(unittest.TestCase):
@@ -50,8 +50,12 @@ class WebWorkspaceTests(unittest.TestCase):
                 self.assertEqual([r["data"]["role"] for r in result["records"] if r["kind"] == "dispatch"],
                                  [payload["role"]])
 
-    def test_comparison_opens_exact_archived_trace(self):
+    def test_comparison_opens_submission_trace(self):
+        submitted = read_json(SUBMISSION_COMPARISON / "report.json")
+        pilot_ids = {row["run_id"] for row in read_json(EVIDENCE / "comparison" / "report.json")}
+        self.assertEqual(self.workspace.comparisons, submitted)
         run = next(row for row in self.workspace.comparisons if row["case"] == "E03")
+        self.assertNotIn(run["run_id"], pilot_ids)
         trace = self.workspace.comparison_trace(run["run_id"])
         self.assertEqual(trace["final_id"], run["final_record"])
         self.assertIn(trace["final_id"], {r["id"] for r in trace["records"]})

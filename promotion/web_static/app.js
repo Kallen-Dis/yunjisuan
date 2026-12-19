@@ -375,7 +375,7 @@ function renderEvidence(container) {
 
 function renderCompare(container) {
     container.append(node("h2", "section-title", "动态调度与固定轮询"),
-        node("p", "section-note", "归档的 Qwen2.5 真实模型实测 · 4 个案例"));
+        node("p", "section-note", "提交版报告对应的 Qwen2.5 真实模型实测 · 4 个案例"));
     if (!state.report) {
         container.append(node("p", "section-note", "正在加载归档结果。"));
         return;

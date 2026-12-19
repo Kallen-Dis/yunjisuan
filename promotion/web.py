@@ -19,6 +19,7 @@ from .trace import read_trace
 
 STATIC = Path(__file__).with_name("web_static")
 EVIDENCE = STATIC.parent.parent / "evidence" / "real-model"
+SUBMISSION_COMPARISON = EVIDENCE.parent / "final-submission" / "comparison"
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
@@ -31,8 +32,8 @@ class Workspace:
         self.catalog = catalog
         self.model = model
         self.directory = Path(directory)
-        self.evidence = evidence
-        self.comparisons = read_json(evidence / "comparison" / "report.json")
+        self.comparison_dir = SUBMISSION_COMPARISON if evidence == EVIDENCE else evidence / "comparison"
+        self.comparisons = read_json(self.comparison_dir / "report.json")
         self.reference_stock = evidence / "independent" / "inventory.json"
         self.reference_pricing = evidence / "independent" / "pricing.json"
         self.views = {}
@@ -161,7 +162,7 @@ class Workspace:
         run = next((row for row in self.comparisons if row["run_id"] == run_id), None)
         if not run:
             raise KeyError(run_id)
-        path = self.evidence / "comparison" / run["trace"]
+        path = self.comparison_dir / run["trace"]
         return {"id": run_id, "kind": "comparison", "title": f'{run["case"]} {run["name"]}',
                 "records": list(read_trace(path).values()), "final_id": run["final_record"]}
 
