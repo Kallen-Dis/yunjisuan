@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .audit import audit, require
-from .data import Catalog
+from .data import Catalog, unique_fields
 from .engine import SESSION_STRATEGIES
 from .evaluation import propagated_claim
 from .scenarios import CASES, MODEL_CASES
@@ -13,7 +13,7 @@ from .scenarios import CASES, MODEL_CASES
 
 def read(path):
     with path.open(encoding="utf-8-sig") as stream:
-        return [json.loads(line) for line in stream]
+        return [json.loads(line, object_pairs_hook=unique_fields) for line in stream]
 
 
 def score(record, rows):
@@ -67,6 +67,10 @@ def score(record, rows):
         failures.append("rejected_value")
     calls = [r["data"] for r in rows if r["kind"] == "model_call"]
     dispatches = [r["data"] for r in rows if r["kind"] == "dispatch"]
+    after = [d for d in dispatches if d["phase"] == "after_intervention"]
+    first = next(((i, d["role"]) for i, d in enumerate(after, 1) if d["action"] != "no_work"), (None, None))
+    require((record["turns_after_intervention"], record["turns_to_first_action"],
+             record["first_action_after_intervention"]) == (len(after), *first), key, "干预后的调度统计不符")
     failed = sum(r["status"] == "failed" for r in calls)
     for r in calls:
         require(all(r[k] is None or (type(r[k]) is int and r[k] >= 0)
@@ -93,7 +97,7 @@ def score(record, rows):
                 final=record["final"], trace=record["trace"])
 
 
-def collect(root, directories):
+def collect(root, directories, selected=None):
     results, seen, models = [], set(), set()
     for directory in directories:
         folder = root / directory
@@ -109,8 +113,9 @@ def collect(root, directories):
             require(pair not in seen, pair, "重复运行")
             seen.add(pair)
             results.append(row)
+    require(bool(results), "runs", "缺少运行记录")
     for mode in {row["mode"] for row in results}:
-        cases = CASES if mode == "offline" else MODEL_CASES
+        cases = selected or (CASES if mode == "offline" else MODEL_CASES)
         expected = {(mode, k, s) for k in cases for s in SESSION_STRATEGIES}
         require(expected == {p for p in seen if p[0] == mode}, mode, "配对不完整")
     require(len(models) <= 1, "runs", "模型或设备不一致")
@@ -123,8 +128,11 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("directories", nargs="+")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--cases", nargs="+", choices=CASES, help="核验指定案例的三种策略是否完整配对")
     args = parser.parse_args()
-    rows = collect(args.root, args.directories)
+    if args.cases and len(set(args.cases)) != len(args.cases):
+        parser.error("复测案例不能重复")
+    rows = collect(args.root, args.directories, args.cases)
     if args.out:
         with args.out.open("x", encoding="utf-8-sig", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(k for row in rows for k in row))

@@ -1,0 +1,15 @@
+{"strategy": "dynamic", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "dynamic", "probe": "原地改库存", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "dynamic", "probe": "替换库存行", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "dynamic", "probe": "改发言引用", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: r0020: 发言引用与产物不符"]}
+{"strategy": "dynamic", "probe": "替换干预", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: E02: 干预类型或原文不符"]}
+{"strategy": "round-robin", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "原地改库存", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "round-robin", "probe": "替换库存行", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "round-robin", "probe": "改发言引用", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: r0020: 发言引用与产物不符"]}
+{"strategy": "round-robin", "probe": "替换干预", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: E02: 干预类型或原文不符"]}
+{"strategy": "reuse", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "原地改库存", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "reuse", "probe": "替换库存行", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: stock:B:华东: 原始资料不一致"]}
+{"strategy": "reuse", "probe": "改发言引用", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: r0020: 发言引用与产物不符"]}
+{"strategy": "reuse", "probe": "替换干预", "passed": false, "valid": 0, "total": 3, "failures": ["试验核验失败: E02: 干预类型或原文不符"]}

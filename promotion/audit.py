@@ -81,8 +81,8 @@ def check_rows(catalog, c, fields, role, record, index):
             value = expected = pricing(catalog, sku, c)
             source, name = f"product:{sku}", "unit_economics"
         require(same_value(row, dict(expected, fact_id=fid)), rid, f"{sku} 计算值不一致")
-        require(fact["kind"] == "judgment" and fact["data"] == dict(
-            judgment=name, value=value, status=state), fid, "事实值或核实状态错误")
+        require(fact["kind"] == "judgment" and same_value(fact["data"], dict(
+            judgment=name, value=value, status=state)), fid, "事实值或核实状态错误")
         require(fact["refs"] == [source, *(fields[k] for k in required)], fid, "来源或约束版本过期")
 
 
@@ -189,7 +189,7 @@ def check_dispatch(record, session, event, active, claims, turns, expected_dispa
             and data["strategy"] == session["strategy"] and data["reason"] == why
             and refs == [event, *active.values()], rid, "调度决策或来源不符")
     turns += 1
-    require(data["turn"] == turns <= session["max_turns"] and data["valid_artifacts"] == active,
+    require(type(data["turn"]) is int and data["turn"] == turns <= session["max_turns"] and data["valid_artifacts"] == active,
             rid, "调度回合或有效产物不符")
     return turns, rid
 
@@ -226,8 +226,10 @@ def check_resolution(record, index, catalog, c, fields, claims, resolutions):
     else:
         tag = "missing" if value is None else "stock"
         sources, fact = [f"{tag}:{sku}:{c.region}", fields["region"]], value
-    require(data["verified"] == value and data["status"] == status and data["proof"] in refs
-            and proof["refs"] == sources and proof["data"]["value"] == fact
+    require(type(amount) is int and same_value(data["verified"], value) and data["status"] == status
+            and proof["kind"] == "judgment"
+            and proof["data"]["judgment"] == ("unit_economics" if role == "pricing" else "available_stock")
+            and proof["refs"] == sources and same_value(proof["data"]["value"], fact)
             and proof["data"]["status"] == ("pending" if value is None else "verified"),
             rid, "纠偏结果或证据不符")
     resolutions[rid] = role
@@ -313,6 +315,11 @@ def audit(records, catalog=None):
     draft = None
     for seq, record in enumerate(records, 1):
         rid, kind, data, refs = (record[k] for k in ("id", "kind", "data", "refs"))
+        if rid == "rules" or rid.startswith(("stock:", "product:", "missing:")):
+            require(kind == "evidence", rid, "原始资料必须为证据记录")
+        require(kind in {"event", "session", "checkpoint", "invalidation", "constraint", "evidence",
+                         "dispatch", "dispatch_result", "reuse", "artifact", "message", "model_call",
+                         "resolution", "judgment", "final"}, rid, "未知记录类型")
         require(seq <= 2 or version > 0, rid, "缺少初始事件")
         require(final is None and record["seq"] == seq and rid not in index, rid, "日志顺序或编号错误")
         require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
@@ -330,6 +337,10 @@ def audit(records, catalog=None):
         if kind not in ("invalidation", "constraint"):
             require(not invalidated, rid, "缺少产物失效记录")
         if kind == "event":
+            if data["type"] in {"initial", "update"}:
+                require(data["source"] == "user", rid, "正式条件来源错误")
+            require(not expected_dispatch and not pending_reuse and
+                    (data["type"] == "initial" or draft is not None), rid, "干预时机错误")
             event = rid
             if data["type"] == "message":
                 parsed, unclear = parse_message(data["text"], catalog, c.region)
@@ -397,11 +408,14 @@ def audit(records, catalog=None):
             stale = invalidated.pop(data["role"], None)
             require(stale and stale == data["stale_id"] and refs == [event, stale], rid, "失效对象不符")
         elif kind == "checkpoint":
-            require(draft is None and data["artifact_ids"] == active and set(active) == set(DEPENDENCIES),
+            require(draft is None and not expected_dispatch and data["name"] == "draft_ready"
+                    and data["artifact_ids"] == active and set(active) == set(DEPENDENCIES)
+                    and set(refs) == set(active.values()),
                     rid, "初稿检查点不符")
             draft = active.copy()
         elif kind == "session":
-            require(session is None and data["dataset"] == catalog.dataset
+            require(session is None and not turns and refs == [event] and data["dataset"] == catalog.dataset
+                    and type(data["max_turns"]) is int and data["max_turns"] >= 3
                     and data["strategy"] in ("round-robin", "dynamic", "reuse"), rid, "数据集或策略不匹配")
             session = data
         elif kind == "constraint":
@@ -414,6 +428,8 @@ def audit(records, catalog=None):
         elif kind == "evidence":
             check_evidence(record, catalog)
         elif kind == "dispatch":
+            require(session and data["phase"] == ("after_intervention" if draft else "initial"),
+                    rid, "调度阶段与初稿检查点不符")
             turns, expected_dispatch = check_dispatch(
                 record, session, event, active, claims, turns, expected_dispatch)
         elif kind == "dispatch_result":
@@ -422,8 +438,10 @@ def audit(records, catalog=None):
             check_turn(records[dispatch["seq"]:seq-1], session, dispatch)
             expected_dispatch = None
         elif kind == "resolution" and "metric" in data:
-            require(expected_dispatch and expected_dispatch in refs and
-                    index[expected_dispatch]["data"]["action"] == "verify", rid, "主张未经复核调度")
+            require(expected_dispatch and refs == [data["event"], data["proof"], expected_dispatch]
+                    and index[expected_dispatch]["data"]["action"] == "verify"
+                    and index[expected_dispatch]["data"]["role"] ==
+                    ("pricing" if data["metric"] == "margin" else "inventory"), rid, "主张未经复核调度")
             check_resolution(record, index, catalog, c, fields, claims, resolutions)
         elif kind == "reuse":
             require(not pending_reuse and not expected_dispatch, rid, "重复复用或未完成调度")
@@ -432,9 +450,10 @@ def audit(records, catalog=None):
         elif kind == "artifact" and "resolutions" in data["output"]:
             require(expected_dispatch and refs[0] == expected_dispatch
                     and index[expected_dispatch]["data"]["action"] == "verify", rid, "无复核调度")
-            require(data["output"]["resolutions"] == [
-                dict(index[i]["data"], id=i) for i in refs[1:] if i in resolutions
-            ] and len(refs) > 1, rid, "复核产物与处置记录不符")
+            require(len(refs) > 1 and all(i in resolutions and index[i]["refs"][-1] == expected_dispatch
+                                          for i in refs[1:]) and same_value(data["output"]["resolutions"], [
+                dict(index[i]["data"], id=i) for i in refs[1:]
+            ]), rid, "复核产物与处置记录不符")
         elif kind == "artifact":
             role = data["role"]
             require(refs and refs[0] == (pending_reuse or expected_dispatch), rid, "产物没有对应调度")

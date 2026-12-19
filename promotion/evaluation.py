@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from .data import Constraints, FIXTURES, read_json, require_integer
+from .audit import audit, require
+from .data import Constraints, FIXTURES, read_json, require_integer, same_value
 from .engine import Session, STRATEGIES
 
 
@@ -46,11 +47,54 @@ def propagated_claim(final, resolutions):
     )
 
 
+def verify_trial(case, session):
+    """Bind the scored run to the prescribed input before crediting its evidence."""
+    trace = session.trace
+    audit(trace.records, session.catalog)
+    require(len(trace.index) == len(trace.records)
+            and all(trace.index.get(r["id"]) is r for r in trace.records)
+            and trace.records[-1]["id"] == session.final_id, case["id"], "日志与索引不一致")
+    meta, = (r["data"] for r in trace.records if r["kind"] == "session")
+    require(meta["strategy"] == session.strategy and meta["run_id"] == trace.run_id
+            and meta["max_turns"] == session.max_turns and meta["model_mode"] == session.model.mode
+            and meta["model_name"] == (session.model.name or None)
+            and meta.get("model_device") == getattr(session.model, "device", None),
+            case["id"], "运行标识、模型、策略或回合预算不符")
+    events = [r["data"] for r in trace.records if r["kind"] == "event"]
+    require(len(events) == 2 and same_value(events[0]["constraints"], case["initial"]),
+            case["id"], "初始条件或干预次数不符")
+    given, logged = case["intervention"], events[1]
+    require(given["type"] == logged["type"] and given.get("message", "") == logged["text"],
+            case["id"], "干预类型或原文不符")
+    if given["type"] == "update":
+        delta = {k: v for k, v in given["changes"].items() if case["initial"][k] != v}
+        require(same_value(delta, logged["changes"]), case["id"], "变更参数不符")
+    if given["type"] == "claim":
+        require(same_value(given["claims"], logged["claims"]), case["id"], "主张不符")
+
+
 def evaluate(case, session):
-    final = session.finish()
+    if session.final_id is None:
+        session.finish()
+    try:
+        verify_trial(case, session)
+        final = session.trace.records[-1]["data"]
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        # An invalid trial cannot support a coverage or propagation claim.
+        reason = f"试验核验失败: {exc}"
+        return {
+            "case": case["id"], "name": case["name"], "strategy": session.strategy,
+            "run_id": session.trace.run_id, "passed": False, "failures": [reason],
+            "status": "invalid_trace", "sku": None, "evidence_valid": 0,
+            "evidence_total": len(case["required_evidence"]), "evidence_ratio": 0.0,
+            "evidence_details": {key: dict(valid=False, reason=reason) for key in case["required_evidence"]},
+            "corrections_handled": None, "corrections_expected": len(case.get("corrections", [])) or None,
+            "error_propagated": None, "model_mode": session.model.mode, "model_name": session.model.name or None,
+            "model_device": getattr(session.model, "device", None), "model_verified": None,
+        }
     field_refs = session.fields
     failures = [f"{key}: expected {value!r}, got {final.get(key)!r}"
-                for key, value in case["expected"].items() if final.get(key) != value]
+                for key, value in case["expected"].items() if not same_value(final.get(key), value)]
     for relation in ("reuse_roles", "refresh_roles"):
         for role in case.get(relation, []):
             previous = final["draft_artifact_ids"].get(role)
@@ -76,12 +120,14 @@ def evaluate(case, session):
     remaining = actual_corrections.copy()
     for expected in planned_corrections:
         for actual in remaining:
-            if all(actual.get(key) == value for key, value in expected.items()):
+            if all(same_value(actual.get(key), value) for key, value in expected.items()):
                 remaining.remove(actual)
                 break
     handled = len(actual_corrections) - len(remaining)
     if handled != len(planned_corrections):
         failures.append("corrections: expected claims were not all handled against evidence")
+    if remaining and "corrections" in case:
+        failures.append("corrections: unexpected additional resolutions")
     propagated = None
     if planned_corrections:
         relevant = (session.trace.index[ref]["data"] for ref in session.corrections)
@@ -123,12 +169,12 @@ def compare(cases, catalog, model, output, repeat=1, max_turns=9):
                                 "final_record": session.final_id})
     with (run_dir / "report.json").open("w", encoding="utf-8") as stream:
         json.dump(reports, stream, ensure_ascii=False, indent=2)
-    keys = [key for key in reports[0] if key not in {"evidence_details", "failures"}] + ["failures"]
+    keys = list(dict.fromkeys(k for report in reports for k in report if k not in {"evidence_details", "failures"})) + ["failures"]
     with (run_dir / "report.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=keys)
         writer.writeheader()
         for report in reports:
-            flat = {key: report[key] for key in keys}
+            flat = {key: report.get(key) for key in keys}
             flat["failures"] = " | ".join(report["failures"])
             writer.writerow(flat)
     return run_dir, reports

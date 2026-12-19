@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 import json
@@ -110,6 +111,6 @@ class Catalog:
         return trace.add(
             "evidence",
             {"source": self.path.name, "locator": record_id, "json_pointer": self.pointers.get(record_id),
-             "snapshot": self.dataset, "value": value},
+             "snapshot": self.dataset, "value": deepcopy(value)},
             record_id=record_id,
         )

@@ -151,7 +151,15 @@ function eventText(record, view) {
         if (view.role === "pricing") return `核算 ${view.skus[0]} 发放 ${money(view.constraints.coupon)} 优惠券后的单件利润，底线为 ${money(view.constraints.min_margin)}。`;
         return `使用${view.constraints.region}库存与 ${money(view.constraints.coupon)} 券的归档定价产物，验证 ${view.constraints.quantity} 件的活动方案。`;
     }
-    return event.text;
+    if (event.text) return event.text;
+    if (event.type === "confirm") return "确认当前条件";
+    if (event.type === "update") {
+        const names = {quantity: "限量", coupon: "券额", region: "地区", min_margin: "利润底线"};
+        return Object.entries(event.changes).map(([key, v]) => names[key] + " " +
+            (key === "region" ? v : key === "quantity" ? v + " 件" : money(v))).join("、") || "条件未变";
+    }
+    return (event.claims || []).map(c => c.sku + " " + metricNames[c.metric] + " " +
+        (c.metric === "margin" ? money(c.claimed) : c.claimed + " 件")).join("、");
 }
 
 function message(text, role, record, subtitle, content) {
@@ -322,7 +330,8 @@ function planCard(output, view) {
 }
 
 function openProof(source, id) {
-    state.proof = { source, id };
+    const previous = state.proof?.source === source ? [...state.proof.previous, state.proof.id].slice(-32) : [];
+    state.proof = { source, id, previous };
     state.tab = "evidence";
     document.body.dataset.insights = "true";
     renderInsights();
@@ -334,14 +343,105 @@ function proofLabel(record) {
     const labels = {
         evidence: data.locator || record.id, artifact: roleName(data.role) + "产物",
         reuse: "历史复用", judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
+        message: roleName(data.speaker) + "发言", dispatch_result: "执行结果",
         resolution: "主张处置", event: "会话输入", final: "最终结论",
     };
     return labels[record.kind] || record.kind;
 }
 
+function resolutionStatus(data) {
+    if (data.reason === "no_supported_claim") return "未识别到可核查内容";
+    if (data.clauses) return "当时未采纳，需澄清";
+    if (data.status === "rejected") return "已拒绝";
+    if (data.status === "verified") return data.metric === "quantity" ? "库存足够" : "已核实";
+    return "待核实";
+}
+
+// These links explain the discussion. They are not inputs to the business proof.
+function discussionLinks(card, source, record, index) {
+    const links = node("div", "proof-buttons");
+    function link(r, label) {
+        if (r && r !== record && !record.refs.includes(r.id)) {
+            links.append(button((label || proofLabel(r)) + " · " + r.id, "chip-button", () => openProof(source, r.id)));
+        }
+    }
+    const rows = source.records;
+    if (record.kind === "final") {
+        for (const [key, id] of Object.entries(record.data.judgments || {})) link(index.get(id), judgmentNames[key]);
+        for (const r of rows) {
+            if (r.kind === "resolution" && r.data.clauses) link(r, "当时未采纳的原话");
+            if (r.kind === "resolution" && r.data.reason === "no_supported_claim") link(r, "未触发核查的消息");
+        }
+    }
+    if (record.kind === "event") {
+        for (const r of rows) {
+            if (r.refs[0] !== record.id) continue;
+            if (r.kind === "resolution") link(r, (r.data.sku || "") + " " + resolutionStatus(r.data));
+            if (r.kind === "dispatch") link(r, "第 " + r.data.turn + " 回合");
+            if (r.kind === "reuse") link(r, roleName(r.data.role) + "复用");
+        }
+    }
+    if (record.kind === "judgment" || record.kind === "resolution") {
+        for (const r of rows) {
+            if (r.kind === "artifact" && r.refs.includes(record.id)) link(r);
+        }
+    }
+    if (["dispatch", "dispatch_result", "artifact"].includes(record.kind)) {
+        const result = record.kind === "dispatch_result" ? record : rows.find(r =>
+            r.kind === "dispatch_result" && (record.kind === "dispatch" ?
+                r.refs[0] === record.id : r.data.artifact_id === record.id));
+        link(result, result?.data.status === "no_work" ? "执行结果 · 空转" : "执行结果");
+        const artifact = record.kind === "artifact" ? record : index.get(result?.data.artifact_id);
+        if (artifact) {
+            link(artifact);
+            link(rows.find(r => r.kind === "message" && r.refs[0] === artifact.id));
+        }
+    }
+    if (links.childElementCount) card.append(node("h3", "", "关联记录"), links);
+}
+
 function recordDetails(record, index) {
     const data = record.data;
     const detail = node("div", "proof-stack");
+    if (record.kind === "dispatch" && data.ready_actions) {
+        const event = index.get(record.refs[0]);
+        const trigger = event?.data;
+        const choices = Object.entries(data.ready_actions).map(([role, action]) =>
+            roleName(role) + " · " + actionNames[action]);
+        const why = {
+            fixed_rotation: data.action === "no_work" ? "按固定次序轮到该角色，当前无任务，消耗一回合。" : "按固定次序执行本轮任务。",
+            unverified_claim: "先核实群聊中的说法，再生成方案。",
+            missing_or_stale_artifact: data.role === "planner" ? "库存与定价已就绪，需按当前条件生成方案。" :
+                "当前条件下缺少有效产物，按候选顺序补齐。"
+        };
+        if (trigger?.type) detail.append(node("p", "section-note", "触发输入 · " + (eventText(event, {}) || trigger.type)));
+        detail.append(node("p", "section-note", "可执行 · " + choices.join("、")),
+            node("p", "", "第 " + data.turn + " 回合 · " + roleName(data.role) + " · " + actionNames[data.action]),
+            node("p", "section-note", why[data.reason] || data.reason));
+    }
+    if (record.kind === "dispatch_result") {
+        detail.append(node("p", "", data.status === "no_work" ? "本回合空转，没有生成产物或发言。" :
+            roleName(data.role) + "已完成任务，产物 " + data.artifact_id));
+    }
+    if (record.kind === "message") {
+        const origin = {llm: "模型原文", offline: "离线说明", fallback: "回退说明"};
+        detail.append(node("p", "section-note", roleName(data.speaker) + " · " + (origin[data.origin] || data.origin)),
+            node("p", "", data.text));
+    }
+    if (record.kind === "final") {
+        detail.append(node("p", "", data.status === "ready" ?
+            data.sku + " · 限量 " + data.quantity + " 件 · 单件利润 " + money(data.margin) :
+            data.finish_reason === "turn_budget_exhausted" ? "回合已用完，未形成完整方案。" : "当前条件下没有已确认可发布的商品。"));
+        if (data.pending_skus?.length) detail.append(node("p", "section-note", "库存未核实 · " + data.pending_skus.join("、")));
+        for (const item of data.unverified_claims || []) {
+            detail.append(node("p", "section-note", item.sku + " · " + metricNames[item.metric] + "未复核"));
+        }
+    }
+    if (record.kind === "resolution") {
+        detail.append(node("p", "", resolutionStatus(data)));
+        for (const c of data.clauses || []) detail.append(node("p", "section-note", c.text + " · " + c.reason));
+    }
+
     if (record.kind === "reuse") {
         const v = data.inputs;
         const match = data.role === "inventory" ? v.region :
@@ -379,8 +479,8 @@ function recordDetails(record, index) {
         if (raw?.snapshot) detail.append(node("p", "section-note",
             `导入行 ${data.value.fact_id} · 已与 ${raw.snapshot} 核对`));
     }
-    if (record.kind === "event" && data.text) {
-        detail.append(node("p", "section-note", data.text));
+    if (record.kind === "event" && data.type !== "independent") {
+        detail.append(node("p", "section-note", eventText(record, {})));
         if (data.retained_margins) {
             detail.append(node("p", "section-note", "下列核查仅沿用利润金额，达标结果以新定价产物为准。"));
         }
@@ -411,11 +511,20 @@ function proofCard(proof) {
     if (!record) return node("p", "section-note", "未找到该证据记录。");
     const card = node("section", "detail-card");
     const header = node("div", "card-row");
-    header.append(node("h3", "", proofLabel(record)), button("返回概览", "evidence-link", () => {
+    const archived = source !== state.view;
+    header.append(node("h3", "", proofLabel(record)), button(archived ? "返回对照" : "返回概览", "evidence-link", () => {
+        state.tab = archived ? "compare" : "evidence";
         state.proof = null;
         renderInsights();
     }));
+    if (proof.previous.length) {
+        header.prepend(button("上一级", "evidence-link", () => {
+            state.proof = {source, id: proof.previous.at(-1), previous: proof.previous.slice(0, -1)};
+            renderInsights();
+        }));
+    }
     card.append(header, node("code", "", record.id), recordDetails(record, index));
+    discussionLinks(card, source, record, index);
     if (record.refs.length) {
         card.append(node("h3", "", "直接引用"));
         const refs = node("div", "proof-buttons");
@@ -433,14 +542,14 @@ function proofCard(proof) {
         }
     }
     const found = new Set([id]);
-    const queue = [...record.refs];
+    const queue = ["dispatch", "event"].includes(record.kind) ? [] : [...record.refs];
     const origins = [];
     for (const ref of queue) {
         if (found.has(ref) || !index.has(ref)) continue;
         found.add(ref);
         const child = index.get(ref);
         if (child.kind === "evidence") origins.push(child);
-        queue.push(...child.refs);
+        if (!["dispatch", "event", "reuse"].includes(child.kind)) queue.push(...child.refs);
     }
     if (origins.length) {
         card.append(node("h3", "", "可回查的原始记录"));
@@ -638,13 +747,11 @@ function renderEvidence(container) {
             const data = entry.data;
             const known = view.active_checks != null || output.judgments?.selection;
             const historical = data.metric && known && !active.has(entry.id);
-            const status = historical ? "旧条件" : data.metric && !known ? "历史记录" : data.clauses ? "待澄清" :
-                data.status === "rejected" ? "已拒绝" :
-                data.status === "verified" ? (data.metric === "quantity" ? "库存足够" : "已核实") : "待核实";
+            const status = historical ? "旧条件" : data.metric && !known ? "历史记录" : resolutionStatus(data);
             const line = node("div", "card-row compare-row");
-            line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : "群聊主张",
+            line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : data.reason === "no_supported_claim" ? "群聊消息" : "群聊主张",
                 "evidence-link", () => openProof(view, entry.id)),
-            node("span", "status " + (historical ? "neutral" : data.status === "verified" ? "" : "warn"), status));
+            node("span", "status " + (historical || data.reason === "no_supported_claim" ? "neutral" : data.status === "verified" ? "" : "warn"), status));
             cards.append(line);
         }
     }
@@ -831,6 +938,7 @@ byId("tab-evidence").addEventListener("click", () => {
 });
 byId("tab-compare").addEventListener("click", async () => {
     state.tab = "compare";
+    state.proof = null;
     renderInsights();
     if (state.report) return;
     try {

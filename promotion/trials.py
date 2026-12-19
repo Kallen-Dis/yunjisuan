@@ -28,12 +28,15 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--local-model")
     parser.add_argument("--strategies", nargs="+", choices=SESSION_STRATEGIES, default=SESSION_STRATEGIES)
+    parser.add_argument("--cases", nargs="+", choices=CASES, help="指定复测案例，默认使用预设实验组")
     args = parser.parse_args()
+    if args.cases and len(set(args.cases)) != len(args.cases):
+        parser.error("复测案例不能重复")
     if len(set(args.strategies)) != len(args.strategies):
         parser.error("调度策略不能重复")
     model = Model.from_env(not args.local_model, args.local_model)
     args.out.mkdir(parents=True, exist_ok=False)
-    for key in MODEL_CASES if args.local_model else CASES:
+    for key in args.cases or (MODEL_CASES if args.local_model else CASES):
         for strategy in args.strategies:
             session = run(CASES[key], strategy, model)
             path = session.trace.write(args.out)

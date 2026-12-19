@@ -87,11 +87,16 @@ test_grounding_model_keeps_original_business_results (test_scheduling_archive.Ar
 test_limit_experiment_replay (test_scheduling_archive.ArchiveTests.test_limit_experiment_replay) ... ok
 test_limit_pairs_change_explanation_only (test_scheduling_archive.ArchiveTests.test_limit_pairs_change_explanation_only) ... ok
 test_repeat_study_archives (test_scheduling_archive.ArchiveTests.test_repeat_study_archives) ... ok
+test_crossed_links_and_wrong_phase_are_rejected (test_trial_integrity.TrialIntegrityTests.test_crossed_links_and_wrong_phase_are_rejected) ... ok
+test_duplicate_and_forward_references_are_rejected_on_load (test_trial_integrity.TrialIntegrityTests.test_duplicate_and_forward_references_are_rejected_on_load) ... ok
+test_local_model_trials_match_declared_inputs_and_costs (test_trial_integrity.TrialIntegrityTests.test_local_model_trials_match_declared_inputs_and_costs) ... ok
+test_same_answer_cannot_substitute_for_prescribed_input (test_trial_integrity.TrialIntegrityTests.test_same_answer_cannot_substitute_for_prescribed_input) ... ok
+test_same_identifiers_do_not_guarantee_correct_evidence (test_trial_integrity.TrialIntegrityTests.test_same_identifiers_do_not_guarantee_correct_evidence) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 92 tests in 6.517s
+Ran 97 tests in 7.262s
 
 OK

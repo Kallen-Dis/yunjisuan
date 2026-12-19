@@ -232,6 +232,9 @@ def main(argv=None):
                 selected = [cases[key] for key in dict.fromkeys(args.case)] if args.case else list(cases.values())
                 folder, reports = compare(selected, catalog, model, args.out, args.repeat, args.max_turns)
                 for item in reports:
+                    if item["status"] == "invalid_trace":
+                        print(item["case"], item["strategy"], " | ".join(item["failures"]))
+                        continue
                     status = "通过" if item["passed"] else "失败"
                     message = (f"{item['case']} {item['strategy']:12} {status}，调度 {item['turns']} 回合，"
                                f"证据 {item['evidence_valid']}/{item['evidence_total']}")

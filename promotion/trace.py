@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
+from .data import unique_fields
+
 
 class Trace:
     def __init__(self):
@@ -61,4 +63,11 @@ def walk_records(index, record_id):
 
 def read_trace(path):
     with Path(path).open(encoding="utf-8-sig") as stream:
-        return {row["id"]: row for row in map(json.loads, stream)}
+        records = {}
+        for seq, line in enumerate(stream, 1):
+            row = json.loads(line, object_pairs_hook=unique_fields)
+            rid = row["id"]
+            if rid in records or row["seq"] != seq or any(ref not in records for ref in row["refs"]):
+                raise ValueError(f"第 {seq} 行记录编号重复、顺序错误或引用无效：{rid}")
+            records[rid] = row
+        return records

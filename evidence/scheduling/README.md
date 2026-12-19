@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[调度抽查与评分核验](inspection/README.md) · [异常记录改前](inspection/before.jsonl) · [改后](inspection/after.jsonl) · [三策略实测索引](inspection/model/runs.jsonl)
+
 [定价说明与促销条件调整](decisions/README.md) · [连续变更前后对照](decisions/paired.jsonl) · [本地模型记录](decisions/model/842c81d88d36/trace.jsonl)
 
 [独立策划与群聊交叉核对](handoff/README.md) · [输入异常前后对比](handoff/comparison.jsonl) · [211件受阻到210件确认的完整日志](handoff/checked/18f3921eefdc/trace.jsonl)

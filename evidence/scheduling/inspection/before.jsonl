@@ -1,0 +1,15 @@
+{"strategy": "dynamic", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "dynamic", "probe": "原地改库存", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "dynamic", "probe": "替换库存行", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "dynamic", "probe": "改发言引用", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "dynamic", "probe": "替换干预", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "原地改库存", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "替换库存行", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "改发言引用", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "round-robin", "probe": "替换干预", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "原样", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "原地改库存", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "替换库存行", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "改发言引用", "passed": true, "valid": 3, "total": 3, "failures": []}
+{"strategy": "reuse", "probe": "替换干预", "passed": true, "valid": 3, "total": 3, "failures": []}
