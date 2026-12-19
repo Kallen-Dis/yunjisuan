@@ -193,9 +193,25 @@ def check_resolution(text, row, *, single=True):
                 and Decimal(match[2]) == Decimal(row["verified"]) / scale)
 
 
+def matches_price_rows(parts, output):
+    """Each evidence ID must describe its own SKU, amount and verdict."""
+    rows = output["rows"]
+    if len(parts) != len(rows):
+        return False
+    for part, (sku, row) in zip(parts, rows.items()):
+        if not isinstance(part, str):
+            return False
+        text = compact(part)
+        covered = set()
+        if (not text or ";" in text or "。" in text
+                or not check_prices(text, {**output, "rows": {sku: row}}, covered) or covered != {sku}):
+            return False
+    return True
+
+
 def matches_resolutions(parts, rows):
     """Check each explanation against its own resolution, including conflicting amounts."""
-    return len(parts) == len(rows) and all(
+    return bool(rows) and len(parts) == len(rows) and all(
         isinstance(text, str) and check_resolution(compact(text), row, single=False)
         for text, row in zip(parts, rows)
     )

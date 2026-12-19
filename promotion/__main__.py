@@ -95,6 +95,13 @@ def display_messages(session, start=0):
                 print(f"[策划核验] {entry['sku']} 建议 {entry['quantity']} 件，{label[entry['status']]}")
 
 
+def parse_count(value):
+    digits = value.removeprefix("+")
+    if not digits.isascii() or not digits.isdecimal():
+        raise ValueError("件数须用十进制整数表示。")
+    return int(digits)
+
+
 def interactive_event(value):
     command, _, remainder = value.partition(" ")
     if command == "/set":
@@ -107,7 +114,7 @@ def interactive_event(value):
                 raise ValueError("可设置 region、quantity、coupon 或 min_margin")
             if field in changes:
                 raise ValueError(f"同一次调整不能重复指定 {field}")
-            changes[field] = data if field == "region" else int(data) if field == "quantity" else money(data)
+            changes[field] = data if field == "region" else parse_count(data) if field == "quantity" else money(data)
         return {"type": "update", "changes": changes, "message": value}
     if command == "/claim":
         parts = remainder.split()
@@ -115,9 +122,11 @@ def interactive_event(value):
             raise ValueError("用法 /claim stock A 500、/claim quantity A 400 或 /claim margin A 6.00")
         metric, sku, amount = parts
         if metric == "margin":
+            if amount.startswith("-+"):
+                raise ValueError("利润只能带一个正负号。")
             claimed = -money(amount[1:]) if amount.startswith("-") else money(amount)
         else:
-            claimed = int(amount)
+            claimed = parse_count(amount)
         return {"type": "claim", "claims": [{"sku": sku.upper(), "metric": metric, "claimed": claimed}],
                 "message": value}
     if command.startswith("/"):
@@ -192,7 +201,7 @@ def run_chat(args, catalog, model):
 
 def add_conditions(parser):
     parser.add_argument("--region")
-    parser.add_argument("--quantity", type=int)
+    parser.add_argument("--quantity", type=parse_count)
     parser.add_argument("--coupon", metavar="元")
     parser.add_argument("--min-margin", metavar="元")
 

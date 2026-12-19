@@ -4,6 +4,7 @@ import argparse
 from copy import deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from urllib.parse import urlsplit
 from .agents import ROLE_NAMES
 from .audit import audit, require
 from .brief import explain, session_review, yuan
-from .data import Catalog, money, read_json, same_value
+from .data import Catalog, money, read_json, same_value, unique_fields
 from .engine import SESSION_STRATEGIES, Session, trace_metrics
 from .independent import run_independent
 from .impact import latest_change
@@ -29,6 +30,10 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
 }
+
+
+class SessionChanged(ValueError):
+    """Another request has advanced or closed the displayed session."""
 
 
 class BudgetWarning(ValueError):
@@ -160,10 +165,10 @@ class Workspace:
         with self.lock:
             view = self.views[session_id]
             if not view["editable"]:
-                raise ValueError("这条记录已归档，请开启新会话继续演示。")
+                raise SessionChanged("这条记录已归档。")
             session = self.sessions[session_id]
             if "last" in payload and payload["last"] != session.trace.records[-1]["id"]:
-                raise ValueError("会话已更新，请刷新并核对最新方案后再操作。")
+                raise SessionChanged("会话已更新。")
             action = payload.get("action")
             if preview and action not in ("conditions", "coupon"):
                 raise ValueError("只能预估活动条件或券额调整。")
@@ -231,7 +236,10 @@ class Workspace:
         params = {}
         inputs = {}
         if role == "planner":
-            params = {**self.meta()["planner_inputs"], "quantity": payload.get("quantity")}
+            quantity = payload.get("quantity")
+            if type(quantity) is not int or not 1 <= quantity <= 2**53 - 1:
+                raise ValueError("活动数量须为网页可精确表示的正整数。")
+            params = {**self.meta()["planner_inputs"], "quantity": quantity}
             inputs = {"inventory_path": self.reference_stock, "pricing_path": self.reference_pricing}
         elif role == "inventory":
             params = {"region": payload.get("region")}
@@ -307,7 +315,7 @@ def handler_for(workspace):
                 size = int(self.headers.get("Content-Length", 0))
                 if not 0 < size <= 12000:
                     raise ValueError("请求内容为空或超过允许长度。")
-                payload = json.loads(self.rfile.read(size))
+                payload = json.loads(self.rfile.read(size), parse_float=Decimal, object_pairs_hook=unique_fields)
                 if not isinstance(payload, dict):
                     raise ValueError("请求内容格式无效。")
                 if path == "/api/sessions":
@@ -320,10 +328,14 @@ def handler_for(workspace):
                     self.reply({"error": "未找到该操作。"}, 404)
             except KeyError:
                 self.reply({"error": "未找到该记录。"}, 404)
+            except SessionChanged as exc:
+                self.reply({"error": str(exc), "code": "session_changed"}, 409)
             except BudgetWarning as exc:
                 self.reply({"error": str(exc), "code": "incomplete_plan"}, 409)
             except OSError:
                 self.reply({"error": "本次操作未保存，原会话未改变。请检查存储空间或文件占用后重试。"}, 500)
+            except (InvalidOperation, RecursionError):
+                self.reply({"error": "请求中的数字或嵌套层级超出范围。"}, 400)
             except (ValueError, TypeError) as exc:
                 self.reply({"error": str(exc)}, 400)
 

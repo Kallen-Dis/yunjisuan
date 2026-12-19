@@ -8,6 +8,8 @@ const metricNames = { stock: "库存主张", quantity: "限量主张", margin: "
 const judgmentNames = { stock: "库存依据", margin: "利润依据", selection: "选品依据", correction: "纠偏依据" };
 const state = { meta: null, view: null, history: [], report: null, busy: false,
     tab: "evidence", proof: null, strategy: localStorage.getItem("promo-strategy") || "dynamic" };
+// Unsent drafts belong to one chat in this tab only.
+const drafts = new Map();
 let noticeTimer;
 
 function node(tag, className = "", text = "") {
@@ -85,6 +87,14 @@ function updateControls() {
         editable ? "可输入 A 有300件，C 限量200件，B 单件利润21元。消息只用于核实。" : "当前记录可回看。";
 }
 
+async function refreshChangedSession() {
+    const view = await request("/api/sessions/" + state.view.id);
+    setView(view);
+    await refreshHistory();
+    showError(view.editable ? "会话已更新，已同步其他窗口的结果。本次操作未执行，请核对后再操作。" :
+        "此会话已结束，已载入保存的记录。");
+}
+
 async function task(work) {
     if (state.busy) return;
     state.busy = true;
@@ -92,7 +102,13 @@ async function task(work) {
     try {
         await work();
     } catch (error) {
-        showError(error.message);
+        if (error.code === "session_changed") {
+            try {
+                await refreshChangedSession();
+            } catch (refreshError) {
+                showError(refreshError.message);
+            }
+        } else showError(error.message);
     } finally {
         state.busy = false;
         updateControls();
@@ -119,9 +135,18 @@ function renderHistory() {
 }
 
 function setView(view, scroll = "end") {
+    const input = byId("message");
+    if (state.view?.id !== view.id || !view.editable) {
+        if (state.view?.editable && input.value && state.view.id !== view.id) {
+            drafts.set(state.view.id, input.value);
+        }
+        input.value = view.editable ? drafts.get(view.id) || "" : "";
+        drafts.delete(view.id);
+    }
     state.view = view;
     state.proof = null;
     state.tab = "evidence";
+    sessionStorage.setItem("promo-current", view.id);
     localStorage.setItem("promo-current", view.id);
     byId("view-title").textContent = view.title;
     const status = byId("view-status");
@@ -867,14 +892,22 @@ function selectField(name, label, options, value) {
         input.append(item);
     }
     input.value = value;
+    if (name === "quantity") input.addEventListener("input", () => validateQuantity(input));
     field.append(input);
     return field;
+}
+
+// Check the typed value before Number() can round a fraction to a whole unit.
+function validateQuantity(input) {
+    const valid = /^\d+(?:\.0+)?$/.test(input.value) && Number.isSafeInteger(Number(input.value));
+    input.setCustomValidity(valid || !input.value ? "" : "请填写可精确表示的整数件数。");
 }
 
 function numberField(name, label, value, min, step) {
     const field = node("label", "", label);
     const input = node("input");
     Object.assign(input, { name, type: "number", min, step, value, required: true });
+    if (name === "quantity") input.addEventListener("input", () => validateQuantity(input));
     field.append(input);
     return field;
 }
@@ -964,6 +997,7 @@ function previewAdjustment(form) {
     clearTimeout(estimateTimer);
     submit.disabled = true;
     status.textContent = "正在核对调度回合…";
+    if (form.elements.quantity) validateQuantity(form.elements.quantity);
     if (!form.checkValidity()) {
         status.textContent = "请先补全并检查活动条件。";
         return;
@@ -983,7 +1017,11 @@ function previewAdjustment(form) {
                 "条件未变，无需重新调度。";
             submit.disabled = !cost.fits || !cost.turns;
         } catch (error) {
-            if (version === estimateVersion) status.textContent = error.message;
+            if (version !== estimateVersion || state.view !== view || !form.closest("dialog").open) return;
+            if (error.code === "session_changed") {
+                form.closest("dialog").close();
+                await task(refreshChangedSession);
+            } else status.textContent = error.message;
         }
     }, 100);
 }
@@ -1086,7 +1124,8 @@ task(async () => {
     byId("model-details").textContent = offline ? "本地规则与模拟数据" : meta.model.name;
     byId("settings-model").textContent = offline ? "服务当前使用离线规则说明。" : `服务当前使用 ${meta.model.name}。`;
     for (const [id, name] of Object.entries(meta.roles)) byId("spot-role").add(new Option(name, id));
-    const previous = state.history.find((entry) => entry.id === localStorage.getItem("promo-current")) || state.history[0];
+    const previous = state.history.find((entry) => entry.id === sessionStorage.getItem("promo-current"))
+        || state.history.find((entry) => entry.id === localStorage.getItem("promo-current")) || state.history[0];
     if (previous) setView(await request("/api/sessions/" + previous.id));
     else await newChat();
 });

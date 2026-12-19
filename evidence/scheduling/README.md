@@ -1,5 +1,20 @@
 # 促销条件撤销后的调度与证据核验
 
+## 改动与实测
+
+| 检查内容 | 改前 | 改后 | 日志 |
+|---|---|---|---|
+| 改券后恢复，R01 | 原动态策略重新定价，调用7次 | 核对历史定价后复用，调用6次，最终同样选A | [改前](model-before/5b073d353287/trace.jsonl) · [改后](model-reuse/e9783b93e056/trace.jsonl) |
+| 同一条消息含重复库存主张 | 4项分别核查 | 合并完全相同的主张，保留2项不同说法分别核查 | [改前](binding/before/trace.jsonl) · [改后](binding/after/trace.jsonl) |
+| 保存改券结果时文件被占用 | 后台与已保存方案不一致 | 保留原方案，重试成功才更新 | [失败和重试](recovery/checks.json) |
+| 券额跨过利润底线一分钱 | 10次调用中3次回退到规则说明 | 同一输入下10次模型说明全部通过核验 | [改前](edges/before/trace.jsonl) · [改后](edges/after/trace.jsonl) |
+
+各行是独立实验，前两行对照调度和核查次数，最后一行对照模型说明。原四例报告与补充实验分开保存。运行入口见[仓库说明](../../README.md)，复测命令见本页末尾。
+
+## 分项记录
+
+[一分钱边界与换数据复测](edges/README.md) · [浏览器记录](edges/browser.txt) · [全量测试](tests.txt)
+
 [异常恢复与连续干预](recovery/README.md) · [异常前后对照](recovery/checks.json) · [本地模型重试日志](recovery/trace.jsonl)
 
 [重复主张与证据错引](binding/README.md) · [模型改前](binding/before/trace.jsonl) · [改后](binding/after/trace.jsonl) · [引用对照](binding/citations.csv)

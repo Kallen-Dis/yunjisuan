@@ -10,7 +10,8 @@ from urllib.request import Request, urlopen
 from .agents import verification_note
 from .brief import yuan
 from .data import unique_fields
-from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, matches_resolutions,
+from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, matches_price_rows,
+                        matches_resolutions,
                         missing_results, uncited_results)
 
 
@@ -97,7 +98,7 @@ class Model:
         allowed = refs
         context = {}
         checks = (output or {}).get("resolutions", [])
-        if len(checks) > 1:
+        if len(checks) > 1 or (checks and checks[0]["metric"] == "margin"):
             context["per_resolution"] = True
             payload["messages"][0]["content"] = (
                 "你是促销核查助手。按证据编号逐条简述核查结果，保留各项主张、核实值和结论。"
@@ -117,23 +118,26 @@ class Model:
             )
             payload["messages"][1]["content"] = json.dumps(dict(facts, evidence_ids=allowed), ensure_ascii=False)
         elif output and "rows" in output and "coupon" in output:
-            # Short row strings leave room for all five citations in the local model's 128-token reply.
-            rows = "；".join(f"{sku}单件利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
-                            for sku, row in output["rows"].items())
-            payload["messages"][0]["content"] = (
-                "你是促销定价助手。把 verified_summary 的每件商品、单件利润和达标结果写成一行中文字符串，"
-                "各商品用分号隔开。保留全部商品及原数值，不要列表。只返回 JSON 对象，summary 是字符串，"
-                "evidence_ids 是原编号数组。"
-            )
-            if any(row["margin"] % 100 for row in output["rows"].values()):
-                # Cents take more tokens. Use the shorter profit label but keep full precision.
-                rows = rows.replace("单件利润", "利润")
+            prices = output["rows"]
+            if any(row["margin"] % 100 for row in prices.values()):
+                # A free-form summary often drops the cents or reports verdicts alone.
+                context["per_price"] = True
+                by_id = {row["fact_id"]: f"{sku}利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
+                         for sku, row in prices.items()}
                 payload["messages"][0]["content"] = (
-                    "你是定价助手。用一行中文报告全部商品的利润和达标结论，格式为每个商品编号后接利润、金额及达标状态，"
-                    "各项以分号分隔。保留负号和小数，不要分类或省略。只输出 JSON，summary 是字符串，"
-                    "evidence_ids 是给定的编号数组。"
+                    "你是促销定价助手。按证据编号逐条复述各商品的利润和达标结论，保留商品编号、金额、正负号和单位。"
+                    "只输出一个 JSON 对象，键为原证据编号，值为对应的中文字符串。"
                 )
-            payload["messages"][1]["content"] = json.dumps(dict(facts, verified_summary=rows), ensure_ascii=False)
+                payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
+            else:
+                rows = "；".join(f"{sku}单件利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
+                                for sku, row in prices.items())
+                payload["messages"][0]["content"] = (
+                    "你是促销定价助手。把 verified_summary 的每件商品、单件利润和达标结果写成一行中文字符串，"
+                    "各商品用分号隔开。保留全部商品及原数值，不要列表。只返回 JSON 对象，summary 是字符串，"
+                    "evidence_ids 是原编号数组。"
+                )
+                payload["messages"][1]["content"] = json.dumps(dict(facts, verified_summary=rows), ensure_ascii=False)
         usage = {}
         try:
             result = self.request(payload)
@@ -146,12 +150,12 @@ class Model:
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
                 content = content.partition("\n")[2][:-3].strip()
             reply = json.loads(content, object_pairs_hook=unique_fields)
-            if len(checks) > 1:
-                citations = [row["id"] for row in checks]
+            if context.get("per_resolution") or context.get("per_price"):
+                citations = [row["id"] for row in checks] if checks else list(by_id)
                 if not isinstance(reply, dict) or set(reply) != set(citations):
                     raise UnverifiedSummary("核查编号缺失或多余")
                 parts = [reply[ref] for ref in citations]
-                if not matches_resolutions(parts, checks):
+                if not (matches_resolutions(parts, checks) if checks else matches_price_rows(parts, output)):
                     raise UnverifiedSummary("核查编号与对应说明不符")
                 summary = "；".join(part.strip().rstrip("。.!") for part in parts)
             else:
@@ -187,4 +191,4 @@ class Model:
             headers["Authorization"] = f"Bearer {self.key}"
         request = Request(self.url, json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers)
         with urlopen(request, timeout=30) as response:
-            return json.load(response)
+            return json.load(response, object_pairs_hook=unique_fields)

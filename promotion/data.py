@@ -1,7 +1,7 @@
 from copy import deepcopy
 from dataclasses import dataclass, replace
-from decimal import Decimal, InvalidOperation
 import json
+import re
 from pathlib import Path
 
 
@@ -33,14 +33,15 @@ def same_value(actual, expected):
 
 
 def money(value):
-    try:
-        amount = Decimal(value)
-        cents = amount * 100
-        if not cents.is_finite() or cents < 0 or cents != int(cents):
-            raise ValueError
-        return int(cents)
-    except (InvalidOperation, ValueError, OverflowError):
-        raise ValueError("金额须为非负数，最多两位小数。") from None
+    text = str(value).strip()
+    if not re.fullmatch(r"\+?(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})", text):
+        raise ValueError("金额须为非负数，最多两位小数。")
+    whole, _, fraction = text.lstrip("+").partition(".")
+    whole = whole.lstrip("0") or "0"
+    # At 2**46 yuan adjacent binary64 values are more than one cent apart.
+    if len(whole) > 14 or int(whole) >= 2**46:
+        raise ValueError("金额过大，无法精确显示到分。")
+    return int(whole) * 100 + int(fraction.ljust(2, "0"))
 
 
 def require_integer(name, value, minimum=0):

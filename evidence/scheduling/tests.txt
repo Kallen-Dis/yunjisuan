@@ -38,6 +38,14 @@ test_model_call_attached_to_right_role (test_discussion.DiscussionTests.test_mod
 test_paired_evidence (test_discussion.DiscussionTests.test_paired_evidence) ... ok
 test_source_and_clarification_must_match (test_discussion.DiscussionTests.test_source_and_clarification_must_match) ... ok
 test_web_two_conditions_share_one_version (test_discussion.DiscussionTests.test_web_two_conditions_share_one_version) ... ok
+test_cli_numeric_inputs (test_edges.EdgeTests.test_cli_numeric_inputs) ... ok
+test_decimal_input (test_edges.EdgeTests.test_decimal_input) ... ok
+test_decisions_at_one_cent_and_one_item_boundaries (test_edges.EdgeTests.test_decisions_at_one_cent_and_one_item_boundaries) ... ok
+test_http_precision_duplicate_and_stale_submissions (test_edges.EdgeTests.test_http_precision_duplicate_and_stale_submissions) ... ok
+test_model_replies_against_control (test_edges.EdgeTests.test_model_replies_against_control) ... ok
+test_new_catalog_priority_ties_and_zero_price (test_edges.EdgeTests.test_new_catalog_priority_ties_and_zero_price) ... ok
+test_price_ids_cannot_be_swapped_or_lost (test_edges.EdgeTests.test_price_ids_cannot_be_swapped_or_lost) ... ok
+test_repeated_old_message_after_change_and_restore (test_edges.EdgeTests.test_repeated_old_message_after_change_and_restore) ... ok
 test_all_product_permutations (test_grounding.GroundingTests.test_all_product_permutations) ... ok
 test_audit_rejects_rewritten_message (test_grounding.GroundingTests.test_audit_rejects_rewritten_message) ... ok
 test_paired_model_replies (test_grounding.GroundingTests.test_paired_model_replies) ... ok
@@ -127,6 +135,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 127 tests in 13.810s
+Ran 135 tests in 18.291s
 
 OK

@@ -6,7 +6,8 @@ from pathlib import Path
 
 from .agents import ROLE_NAMES, rule_summary, verification_note
 from .claims import parse_message
-from .grounding import check_summary, fallback_note, matches_resolutions, missing_results, uncited_results
+from .grounding import (check_summary, fallback_note, matches_price_rows, matches_resolutions,
+                        missing_results, uncited_results)
 from .data import Catalog, Constraints, same_value, unique_fields
 from .reuse import snapshot
 
@@ -321,8 +322,12 @@ def check_turn(records, session, dispatch):
     if call["status"] == "ok":
         if call.get("per_resolution"):
             checks = output.get("resolutions", [])
-            require(len(checks) > 1 and note["evidence_ids"] == [r["id"] for r in checks]
+            require(checks and note["evidence_ids"] == [r["id"] for r in checks]
                     and matches_resolutions(note["text"].split("；"), checks), rid, "核查编号与对应说明不符")
+        if call.get("per_price"):
+            require(data["role"] == "pricing" and "rows" in output
+                    and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]
+                    and matches_price_rows(note["text"].split("；"), output), rid, "定价编号与对应说明不符")
         if "checked_summary" in call:
             require(call["checked_summary"] is True and check_summary(note["text"], output),
                     rid, "模型说明与本回合产物不符")
