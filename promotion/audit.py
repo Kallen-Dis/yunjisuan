@@ -1,0 +1,365 @@
+"""Recalculate decisions from raw SIM catalog data, never from model annotations."""
+import argparse
+from dataclasses import asdict
+import json
+from pathlib import Path
+
+from .data import Catalog, Constraints
+from .reuse import snapshot
+
+# Reference dependencies are deliberately independent of scheduler configuration.
+DEPENDENCIES = {"inventory": {"region"}, "pricing": {"coupon", "min_margin"},
+                "planner": {"region", "quantity", "coupon", "min_margin"}}
+
+
+class AuditError(ValueError):
+    pass
+
+
+def require(condition, record, reason):
+    if not condition:
+        raise AuditError(f"{record}: {reason}")
+
+
+def inventory(catalog, sku, c):
+    row = catalog.stock.get((sku, c.region))
+    if row is None:
+        return None, None
+    return max(0, row["on_hand"] - (row["reserved"] + row["safety"])), row["warehouse"]
+
+
+def pricing(catalog, sku, c):
+    p = catalog.products[sku]
+    gross = p["price"] - p["cost"] - p["fee"]
+    ceiling = min(p["price"] - 1, gross - c.min_margin)
+    return dict(pay_price=p["price"] - c.coupon, margin=gross - c.coupon,
+                max_coupon=None if ceiling < 0 else ceiling, eligible=c.coupon <= ceiling,
+                formula=[p["price"], c.coupon, p["cost"], p["fee"]])
+
+
+def decision(catalog, c):
+    """Independent reference: ranked feasibility, then largest viable alternative."""
+    stock = {s: inventory(catalog, s, c)[0] for s in catalog.priority}
+    prices = {s: pricing(catalog, s, c) for s in catalog.priority}
+    pending = [s for s, n in stock.items() if n is None]
+    usable = [s for s in stock if stock[s] and prices[s]["eligible"]]
+    for sku in usable:
+        if stock[sku] >= c.quantity:
+            return dict(status="ready", sku=sku, quantity=c.quantity, available=stock[sku],
+                        coupon=c.coupon, pay_price=prices[sku]["pay_price"],
+                        margin=prices[sku]["margin"], pending_skus=pending)
+    alt = max(usable, key=stock.get, default=None)
+    return dict(status="blocked", sku=None, reason="no_eligible_product",
+                max_known_available=max((n for n in stock.values() if n is not None), default=None),
+                pending_skus=pending, alternative=None if not alt else
+                dict(sku=alt, quantity=stock[alt], requires_approval=True))
+
+
+def check_rows(catalog, c, fields, role, record, index):
+    rid = record["id"]
+    output = record["data"]["output"]
+    require(set(output["rows"]) == set(catalog.priority), rid, "商品集合不完整")
+    required = ["region"] if role == "inventory" else ["coupon", "min_margin"]
+    for field in required:
+        require(output[field] == getattr(c, field), rid, "上游条件过期")
+    for sku, row in output["rows"].items():
+        fid = row["fact_id"]
+        require(fid in record["refs"], rid, "产物没有引用对应事实")
+        fact = index[fid]
+        state = "verified"
+        if role == "inventory":
+            value, warehouse = inventory(catalog, sku, c)
+            source = f"stock:{sku}:{c.region}"
+            if value is None:
+                state, source = "pending", f"missing:{sku}:{c.region}"
+            name = "available_stock"
+            expected = dict(available=value, warehouse=warehouse)
+        else:
+            value = expected = pricing(catalog, sku, c)
+            source, name = f"product:{sku}", "unit_economics"
+        require(row == dict(expected, fact_id=fid), rid, f"{sku} 计算值不一致")
+        require(fact["kind"] == "judgment" and fact["data"] == dict(
+            judgment=name, value=value, status=state), fid, "事实值或核实状态错误")
+        require(fact["refs"] == [source, *(fields[k] for k in required)], fid, "来源或约束版本过期")
+
+
+def check_plan(catalog, c, fields, record, index, active, resolutions):
+    rid = record["id"]
+    out = record["data"]["output"]
+    expected = decision(catalog, c)
+    ids = out["judgments"]
+    inputs = [active["inventory"], active["pricing"], "rules", *fields.values(), *resolutions]
+    require(out["constraints"] == asdict(c), rid, "策划条件过期")
+    require(all(out.get(k) == v and k in out for k, v in expected.items()), rid, "决策与独立复算不符")
+    require(set(inputs + list(ids.values())) <= set(record["refs"]), rid, "策划产物缺少引用")
+    require(set(ids) == {"selection", "stock", "margin"} | ({"correction"} if resolutions else set()),
+            rid, "缺少判断或沿用已失效的纠偏")
+    selection = index[ids["selection"]]
+    require(selection["refs"] == inputs and selection["data"] == dict(
+        judgment="promotion_decision", value=expected, status="verified"), rid, "选品依据或结论错误")
+    if resolutions:
+        fix = index[ids["correction"]]
+        require(fix["refs"] == list(resolutions) and fix["data"] == dict(
+            judgment="claim_handling", value="reviewed", status="verified"), rid, "纠偏证据不完整")
+    candidates = []
+    for sku in catalog.priority:
+        n, _ = inventory(catalog, sku, c)
+        price = pricing(catalog, sku, c)
+        reasons = ["stock_pending"] if n is None else ["insufficient_stock"] if n < c.quantity else []
+        if not price["eligible"]:
+            reasons.append("pricing_ineligible")
+        candidates.append(dict(sku=sku, available=n, margin=price["margin"], reasons=reasons))
+    require(out["candidates"] == candidates, rid, "候选商品或淘汰原因不符")
+    for item, role in (("stock", "inventory"), ("margin", "pricing")):
+        rows = index[active[role]]["data"]["output"]["rows"]
+        if expected["sku"]:
+            require(ids[item] == rows[expected["sku"]]["fact_id"], rid, "不同商品或版本的判断混用")
+        else:
+            fact = index[ids[item]]
+            name, value = "pricing_screen", "verified"
+            if item == "stock":
+                name = "known_stock_limit"
+                value = {"max": expected["max_known_available"], "pending": expected["pending_skus"]}
+            require(fact["refs"] == [r["fact_id"] for r in rows.values()] and
+                    fact["data"] == dict(judgment=name, value=value, status="verified"), rid, "阻塞依据不完整")
+
+
+def check_evidence(record, catalog):
+    rid, data, refs = record["id"], record["data"], record["refs"]
+    if rid == "rules":
+        raw = catalog.rules
+    elif rid.startswith("product:"):
+        raw = catalog.products[rid.split(":")[1]]
+    else:
+        tag, sku, area = rid.split(":")
+        raw = catalog.stock.get((sku, area))
+        require(tag == ("missing" if raw is None else "stock"), rid, "缺失标记错误")
+        if raw is None:
+            raw = dict(sku=sku, region=area, found=False)
+    require(not refs, rid, "原始记录不应有上游引用")
+    require(data == dict(source=catalog.path.name, locator=rid, json_pointer=catalog.pointers.get(rid),
+                         snapshot=catalog.dataset, value=raw), rid, "原始资料不一致")
+
+
+def check_dispatch(record, session, event, active, claims, turns, expected_dispatch):
+    rid, data, refs = record["id"], record["data"], record["refs"]
+    require(expected_dispatch is None, rid, "前次调度未结束")
+    ready = {}
+    for role in ("inventory", "pricing"):
+        if any((item["metric"] == "margin") == (role == "pricing") for _, item in claims):
+            ready[role] = "verify"
+    for role in ("inventory", "pricing"):
+        if role not in active:
+            ready.setdefault(role, "produce")
+    if not ready and "planner" not in active:
+        ready["planner"] = "produce"
+    require(ready and data["ready_actions"] == ready, rid, "候选动作不符")
+    if session["strategy"] == "round-robin":
+        chosen = ("inventory", "pricing", "planner")[turns % 3]
+        why = "fixed_rotation"
+    else:
+        chosen = next(iter(ready))
+        why = "unverified_claim" if ready[chosen] == "verify" else "missing_or_stale_artifact"
+    require(data["role"] == chosen and data["action"] == ready.get(chosen, "no_work")
+            and data["strategy"] == session["strategy"] and data["reason"] == why
+            and refs == [event, *active.values()], rid, "调度决策或来源不符")
+    turns += 1
+    require(data["turn"] == turns <= session["max_turns"] and data["valid_artifacts"] == active,
+            rid, "调度回合或有效产物不符")
+    return turns, rid
+
+
+def check_dispatch_result(record, index, expected_dispatch):
+    rid, data, refs = record["id"], record["data"], record["refs"]
+    require(expected_dispatch and refs and refs[0] == expected_dispatch, rid, "调度结果缺少关联")
+    dispatch = index[expected_dispatch]["data"]
+    require(data["role"] == dispatch["role"], rid, "调度角色不一致")
+    if dispatch["action"] == "no_work":
+        require(data["status"] == "no_work" and len(refs) == 1, rid, "空转记录不符")
+    else:
+        artifact = index[data["artifact_id"]]
+        require(data["status"] == "completed" and refs == [expected_dispatch, artifact["id"]]
+                and artifact["kind"] == "artifact" and artifact["data"]["role"] == data["role"]
+                and expected_dispatch in artifact["refs"], rid, "调度没有对应的产物")
+
+
+def check_resolution(record, index, catalog, c, fields, claims, resolutions):
+    rid, data, refs = record["id"], record["data"], record["refs"]
+    metric, sku, amount = data["metric"], data["sku"], data["claimed"]
+    role = "pricing" if metric == "margin" else "inventory"
+    item = (data["event"], dict(metric=metric, sku=sku, claimed=amount))
+    require(item in claims and data["event"] in refs, rid, "主张来源缺失")
+    claims.remove(item)
+    value = (pricing(catalog, sku, c)["margin"] if role == "pricing"
+             else inventory(catalog, sku, c)[0])
+    correct = amount == value or (metric == "quantity" and value is not None and amount <= value)
+    status = "pending" if value is None else ("verified" if correct else "rejected")
+    proof = index[data["proof"]]
+    if role == "pricing":
+        sources = [f"product:{sku}", fields["coupon"], fields["min_margin"]]
+        fact = pricing(catalog, sku, c)
+    else:
+        tag = "missing" if value is None else "stock"
+        sources, fact = [f"{tag}:{sku}:{c.region}", fields["region"]], value
+    require(data["verified"] == value and data["status"] == status and data["proof"] in refs
+            and proof["refs"] == sources and proof["data"]["value"] == fact
+            and proof["data"]["status"] == ("pending" if value is None else "verified"),
+            rid, "纠偏结果或证据不符")
+    resolutions[rid] = role
+
+
+def check_reuse(record, index, session, catalog, c, fields, event, version, originals, active):
+    rid, data, refs = record["id"], record["data"], record["refs"]
+    role = data["role"]
+    values = {k: getattr(c, k) for k in sorted(DEPENDENCIES[role])}
+    require(session["strategy"] == "reuse" and role not in active
+            and data["from"] in originals and data["snapshot"] == snapshot(catalog)
+            and data["inputs"] == values and data["version"] == version
+            and refs == [event, data["from"], *(fields[k] for k in values)], rid, "历史复用条件错误")
+    origin = index[data["from"]]["data"]
+    require(origin["role"] == role and all(origin["output"][k] == v for k, v in values.items()),
+            rid, "历史来源与当前约束不符")
+
+
+def audit(records, catalog=None):
+    catalog = catalog or Catalog()
+    index, active, fields, resolutions = {}, {}, {}, {}
+    originals, plans = set(), []
+    claims = []
+    version = turns = 0
+    c = event = None
+    pending_fields = set()
+    expected_dispatch = None
+    session = final = None
+    invalidated = {}
+    pending_reuse = None
+    draft = None
+    for seq, record in enumerate(records, 1):
+        rid, kind, data, refs = (record[k] for k in ("id", "kind", "data", "refs"))
+        require(seq <= 2 or version > 0, rid, "缺少初始事件")
+        require(final is None and record["seq"] == seq and rid not in index, rid, "日志顺序或编号错误")
+        require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
+        index[rid] = record
+        if kind != "constraint":
+            require(not pending_fields, rid, "变更后的条件记录不完整")
+        if kind not in ("invalidation", "constraint"):
+            require(not invalidated, rid, "缺少产物失效记录")
+        if kind == "event":
+            event = rid
+            if data["type"] == "initial":
+                require(version == 0 and seq == 2 and "rules" in index, rid, "初始事件重复")
+                c = Constraints(**data["constraints"]).validate(catalog.regions)
+                version = 1
+                pending_fields = set(data["constraints"])
+            elif data["type"] == "update":
+                changes = data["changes"]
+                c = c.update(changes, catalog.regions)
+                version += bool(changes)
+                pending_fields = set(changes)
+                for role, keys in DEPENDENCIES.items():
+                    if keys.intersection(changes) and role in active:
+                        invalidated[role] = active.pop(role)
+                resolutions = {i: role for i, role in resolutions.items()
+                               if not DEPENDENCIES[role].intersection(changes)}
+            elif data.get("claims"):
+                if "planner" in active:
+                    invalidated["planner"] = active.pop("planner")
+                claims.extend((rid, claim) for claim in data["claims"])
+            require(version == data["version"], rid, "事件版本错误")
+        elif kind == "invalidation":
+            stale = invalidated.pop(data["role"], None)
+            require(stale and stale == data["stale_id"] and refs == [event, stale], rid, "失效对象不符")
+        elif kind == "checkpoint":
+            require(draft is None and data["artifact_ids"] == active and set(active) == set(DEPENDENCIES),
+                    rid, "初稿检查点不符")
+            draft = active.copy()
+        elif kind == "session":
+            require(session is None and data["dataset"] == catalog.dataset
+                    and data["strategy"] in ("round-robin", "dynamic", "reuse"), rid, "数据集或策略不匹配")
+            session = data
+        elif kind == "constraint":
+            field = data["field"]
+            require(field in pending_fields, rid, "条件未变更或重复")
+            require(data["value"] == getattr(c, field) and data["version"] == version
+                    and refs == [event], rid, "条件来源错误")
+            pending_fields.remove(field)
+            fields[field] = rid
+        elif kind == "evidence":
+            check_evidence(record, catalog)
+        elif kind == "dispatch":
+            turns, expected_dispatch = check_dispatch(
+                record, session, event, active, claims, turns, expected_dispatch)
+        elif kind == "dispatch_result":
+            check_dispatch_result(record, index, expected_dispatch)
+            expected_dispatch = None
+        elif kind == "resolution" and "metric" in data:
+            require(expected_dispatch and expected_dispatch in refs and
+                    index[expected_dispatch]["data"]["action"] == "verify", rid, "主张未经复核调度")
+            check_resolution(record, index, catalog, c, fields, claims, resolutions)
+        elif kind == "reuse":
+            require(not pending_reuse and not expected_dispatch, rid, "重复复用或未完成调度")
+            pending_reuse = rid
+            check_reuse(record, index, session, catalog, c, fields, event, version, originals, active)
+        elif kind == "artifact" and "resolutions" in data["output"]:
+            require(expected_dispatch and refs[0] == expected_dispatch
+                    and index[expected_dispatch]["data"]["action"] == "verify", rid, "无复核调度")
+            require(data["output"]["resolutions"] == [
+                dict(index[i]["data"], id=i) for i in refs[1:] if i in resolutions
+            ] and len(refs) > 1, rid, "复核产物与处置记录不符")
+        elif kind == "artifact":
+            role = data["role"]
+            require(refs and refs[0] == (pending_reuse or expected_dispatch), rid, "产物没有对应调度")
+            pending_reuse = None
+            if role == "planner":
+                require(not claims, rid, "主张未复核即生成方案")
+                check_plan(catalog, c, fields, record, index, active, resolutions)
+                plans.append(rid)
+            else:
+                check_rows(catalog, c, fields, role, record, index)
+                if index[refs[0]]["kind"] == "dispatch":
+                    originals.add(rid)
+                else:
+                    require(index[refs[0]]["kind"] == "reuse" and index[refs[0]]["data"]["role"] == role,
+                            rid, "历史复用来源不明")
+            active[role] = rid
+        elif kind == "message":
+            require(refs and index[refs[0]]["kind"] == "artifact"
+                    and data["speaker"] == index[refs[0]]["data"]["role"]
+                    and refs[1:] == data["evidence_ids"]
+                    and set(refs[1:]) <= set(index[refs[0]]["refs"]), rid, "发言引用与产物不符")
+        elif kind == "final":
+            require(expected_dispatch is None and not pending_reuse, rid, "调度尚未结束")
+            final = data
+            require(draft and draft == final["draft_artifact_ids"], rid, "初稿引用错误")
+            require(final["artifact_ids"] == active and final["constraint_version"] == version
+                    and set(refs) == {event, *active.values()}, rid, "终稿来源错误")
+            if "planner" in active:
+                plan = index[active["planner"]]["data"]["output"]
+                expected_reason = plan.get("reason", "constraints_evaluated")
+                require(final == dict(plan, artifact_ids=active, draft_artifact_ids=draft,
+                                      constraint_version=version, finish_reason=expected_reason),
+                        rid, "终稿与策划不符")
+            else:
+                require(turns == session["max_turns"] and final["status"] == "blocked"
+                        and final["reason"] == "turn_budget_exhausted" and final["sku"] is None
+                        and not final["judgments"] and final["finish_reason"] == final["reason"]
+                        and not ({"quantity", "margin", "available", "pay_price"} & final.keys()),
+                        rid, "预算耗尽后错误发布")
+    require(final is not None and session is not None, "EOF", "缺少会话或终稿")
+    return plans
+
+
+def main():
+    parser = argparse.ArgumentParser(description="复核群聊日志的结构化业务判断")
+    parser.add_argument("trace", type=Path)
+    args = parser.parse_args()
+    try:
+        with args.trace.open(encoding="utf-8-sig") as stream:
+            plans = audit([json.loads(line) for line in stream])
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError) as exc:
+        parser.error(str(exc))
+    print(f"结构化判断核验通过，策划产物 {len(plans)} 份：{', '.join(plans)}")
+
+
+if __name__ == "__main__":
+    main()

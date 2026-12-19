@@ -36,6 +36,16 @@ def proof_closure(trace, root):
     return proof
 
 
+def propagated_claim(final, resolutions):
+    """Check only rejected claims still applicable to this product and context."""
+    columns = {"stock": "available", "quantity": "quantity", "margin": "margin"}
+    return any(
+        row["status"] == "rejected" and row["sku"] == final.get("sku")
+        and final.get(columns[row["metric"]]) == row["claimed"]
+        for row in resolutions
+    )
+
+
 def evaluate(case, session):
     final = session.finish()
     field_refs = session.fields
@@ -63,16 +73,19 @@ def evaluate(case, session):
             failures.append(f"evidence: {key}")
     planned_corrections = case.get("corrections", [])
     actual_corrections = [row["data"] for row in session.trace.records if row["kind"] == "resolution"]
-    handled = sum(any(all(actual.get(key) == value for key, value in expected.items())
-                      for actual in actual_corrections) for expected in planned_corrections)
+    remaining = actual_corrections.copy()
+    for expected in planned_corrections:
+        for actual in remaining:
+            if all(actual.get(key) == value for key, value in expected.items()):
+                remaining.remove(actual)
+                break
+    handled = len(actual_corrections) - len(remaining)
     if handled != len(planned_corrections):
         failures.append("corrections: expected claims were not all handled against evidence")
     propagated = None
     if planned_corrections:
-        propagated = any(
-            final.get({"stock": "available", "quantity": "quantity", "margin": "margin"}[row["metric"]]) == row["claimed"]
-            for row in planned_corrections
-        )
+        relevant = (session.trace.index[ref]["data"] for ref in session.corrections)
+        propagated = propagated_claim(final, relevant)
         if propagated:
             failures.append("corrections: rejected value entered the final plan")
     valid_count = sum(item["valid"] for item in coverage.values())

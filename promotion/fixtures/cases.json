@@ -28,8 +28,8 @@
     "reuse_roles": ["inventory", "pricing"],
     "refresh_roles": ["planner"],
     "corrections": [
-      {"metric": "stock", "claimed": 500, "verified": 300, "status": "rejected"},
-      {"metric": "quantity", "claimed": 400, "verified": 300, "status": "rejected"}
+      {"sku": "A", "metric": "stock", "claimed": 500, "verified": 300, "status": "rejected"},
+      {"sku": "A", "metric": "quantity", "claimed": 400, "verified": 300, "status": "rejected"}
     ]
   },
   {

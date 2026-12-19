@@ -6,7 +6,7 @@ import sys
 
 from .agents import ROLE_NAMES, ROLES
 from .data import Catalog, money
-from .engine import CLAIM_ROLES, STRATEGIES, Session
+from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
 from .model import Model
 from .independent import run_independent
@@ -44,6 +44,9 @@ def display_messages(session, start=0):
         if row["kind"] == "dispatch":
             data = row["data"]
             print(f"[调度 {data['turn']}] {ROLE_NAMES[data['role']]} · {data['action']} · {data['reason']}")
+        elif row["kind"] == "reuse":
+            data = row["data"]
+            print(f"[历史复用] {ROLE_NAMES[data['role']]} · {data['from']} · {data['inputs']}")
         elif row["kind"] == "message":
             data = row["data"]
             print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
@@ -148,7 +151,7 @@ def main(argv=None):
     chat_mode = chat.add_mutually_exclusive_group()
     chat_mode.add_argument("--case")
     chat_mode.add_argument("--interactive", action="store_true")
-    chat.add_argument("--strategy", choices=STRATEGIES, default="dynamic")
+    chat.add_argument("--strategy", choices=SESSION_STRATEGIES, default="dynamic")
     chat.add_argument("--max-turns", type=int, default=9)
     chat.add_argument("--json", action="store_true")
     add_conditions(chat)

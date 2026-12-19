@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const roleIcons = { inventory: "库", pricing: "价", planner: "策" };
-const strategyNames = { dynamic: "动态调度", "round-robin": "固定轮询" };
+const strategyNames = { dynamic: "动态调度", reuse: "动态调度＋历史复用", "round-robin": "固定轮询" };
 const actionNames = { produce: "生成产物", verify: "复核主张", independent: "独立运行", no_work: "无需调用" };
 const metricNames = { stock: "库存主张", quantity: "限量主张", margin: "利润主张" };
 const judgmentNames = { stock: "库存依据", margin: "利润依据", selection: "选品依据", correction: "纠偏依据" };
@@ -199,19 +199,41 @@ function renderMessages(scroll) {
         "本次仅执行选中的角色。结果可回查输入和所引用的资料。" :
         `华东与华南模拟库存 · ${strategyNames[view.strategy]} · ${view.metrics.turns} 个调度回合`));
     list.append(intro);
+    const byRecord = new Map(view.records.map(r => [r.id, r]));
     for (const record of view.records) {
         const data = record.data;
         if (record.kind === "event" && eventText(record, view)) {
             list.append(message(eventText(record, view), "user"));
+        } else if (record.kind === "reuse") {
+            const line = node("div", "dispatch");
+            const label = `${roleName(data.role)} · 条件恢复，复用 ${data.from}，未调用模型`;
+            line.append(button(label, "message-link", () => openProof(view, record.id)));
+            list.append(line);
         } else if (record.kind === "dispatch") {
             const line = node("div", "dispatch");
             const label = `${data.turn ? "回合 " + data.turn + " · " : ""}${roleName(data.role)} · ${actionNames[data.action]}`;
             line.append(button(label, "message-link", () => openProof(view, record.id)));
             list.append(line);
         } else if (record.kind === "message") {
-            list.append(message(data.text, data.speaker, record.refs[0],
-                data.origin === "llm" ? "模型说明" : "核验结果",
-                view.kind === "spot" ? resultTable(view) : null));
+            const output = byRecord.get(record.refs[0])?.data.output;
+            if (data.origin === "llm" && view.strategy === "reuse" && output) {
+                const details = node("details");
+                details.append(node("summary", "", "模型原文（仅供参考）"), node("p", "", data.text));
+                const states = { pending: "待核实", verified: "已核实", rejected: "已拒绝" };
+                const result = (output.resolutions || []).map(r => {
+                    const value = r.metric === "margin" ? money(r.verified) : r.verified + " 件";
+                    const note = r.verified == null ? "" : `，核实值 ${value}`;
+                    return `${r.sku} · ${metricNames[r.metric]} · ${states[r.status]}${note}`;
+                }).join("\n");
+                const content = node("div");
+                if (!result) content.append(resultTable({role: data.speaker, output}));
+                content.append(details);
+                list.append(message(result, data.speaker, record.refs[0], "结构化结果", content));
+            } else {
+                list.append(message(data.text, data.speaker, record.refs[0],
+                    data.origin === "llm" ? "模型说明" : "核验结果",
+                    view.kind === "spot" ? resultTable(view) : null));
+            }
         } else if (record.kind === "final") {
             const result = data.status === "ready" ? `已提交 ${data.sku} · 限量 ${data.quantity} 件` : "当前条件下方案无法发布。";
             list.append(message(result, "system", record.id, "最终结论"));
@@ -259,7 +281,7 @@ function proofLabel(record) {
     const data = record.data;
     const labels = {
         evidence: data.locator || record.id, artifact: roleName(data.role) + "产物",
-        judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
+        reuse: "历史复用", judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
         resolution: "主张处置", event: "会话输入", final: "最终结论",
     };
     return labels[record.kind] || record.kind;
@@ -268,6 +290,13 @@ function proofLabel(record) {
 function recordDetails(record) {
     const data = record.data;
     const detail = node("div", "proof-stack");
+    if (record.kind === "reuse") {
+        const v = data.inputs;
+        const match = data.role === "inventory" ? v.region :
+            `券额 ${money(v.coupon)}，利润底线 ${money(v.min_margin)}`;
+        detail.append(node("p", "section-note",
+            `${match} 与 ${data.from} 一致。商品与库存快照未变，已关联第 ${data.version} 版约束，策划仍需重新执行。`));
+    }
     if (record.kind === "evidence") {
         detail.append(node("p", "section-note", [data.source, data.json_pointer, data.snapshot].filter(Boolean).join(" · ")));
         const source = data.value;
@@ -359,6 +388,15 @@ function renderEvidence(container) {
             const reused = view.artifact_ids.planner !== view.draft_artifact_ids.planner;
             cards.append(node("p", "section-note", `${reused ? "沿用初稿库存产物" : "当前库存产物"} · ${view.artifact_ids.inventory}`));
         }
+        if (view.strategy === "reuse") {
+            const restored = view.records.filter(r => r.kind === "reuse");
+            cards.append(node("p", "section-note",
+                `实际调度 ${view.metrics.turns} 回合 · 历史复用 ${restored.length} 次`));
+            for (const r of restored) {
+                cards.append(button(`第 ${r.data.version} 版 · 复用${roleName(r.data.role)} ${r.data.from}`,
+                    "evidence-link", () => openProof(view, r.id)));
+            }
+        }
         if (!resolutions.length) cards.append(node("p", "section-note", "尚无待核实主张。"));
         for (const entry of resolutions) {
             const data = entry.data;
@@ -383,6 +421,7 @@ function renderCompare(container) {
     const overview = node("div", "compare-overview");
     for (const [key, label] of Object.entries(strategyNames)) {
         const runs = state.report.filter((row) => row.strategy === key);
+        if (!runs.length) continue;
         const sum = (metric) => runs.reduce((total, row) => total + (row[metric] || 0), 0);
         const card = node("section", "summary-card");
         card.append(node("strong", "", label), node("p", "", `${sum("turns")} 回合 · ${sum("model_calls")} 次调用`),

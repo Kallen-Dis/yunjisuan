@@ -88,7 +88,8 @@
     <dialog id="settings-dialog">
         <form id="settings-form" class="settings-form">
             <header class="modal-header"><div><h2>会话设置</h2><p>所选策略将在下一条新会话中生效。</p></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置">×</button></header>
-            <label>新会话的调度策略<select name="strategy" id="strategy"><option value="dynamic">动态调度</option><option value="round-robin">固定轮询</option></select></label>
+            <label>新会话的调度策略<select name="strategy" id="strategy"><option value="dynamic">动态调度</option><option value="round-robin">固定轮询</option><option value="reuse">动态调度＋历史复用</option></select></label>
+            <p class="section-note">历史复用仅限同一会话。新建会话后将券额改为35元，再恢复20元，可查看复用依据。</p>
             <p id="settings-model" class="form-hint"></p>
             <footer class="modal-footer"><button class="primary-button" type="submit">保存设置</button></footer>
         </form>

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from .agents import ROLE_NAMES
 from .data import Catalog, money, read_json
-from .engine import STRATEGIES, Session
+from .engine import SESSION_STRATEGIES, Session
 from .independent import run_independent
 from .model import Model
 from .trace import read_trace
@@ -92,8 +92,8 @@ class Workspace:
 
     def create_chat(self, payload):
         strategy = payload.get("strategy", "dynamic")
-        if strategy not in STRATEGIES:
-            raise ValueError("请选择动态调度或固定轮询。")
+        if strategy not in SESSION_STRATEGIES:
+            raise ValueError("请选择有效的调度策略。")
         with self.lock:
             session = Session(self.catalog, self.catalog.defaults, self.model, strategy, max_turns=24)
             session.start()

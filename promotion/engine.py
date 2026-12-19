@@ -3,19 +3,23 @@ import re
 from time import perf_counter
 
 from .agents import Agents, ROLES, ROLE_FIELDS
+from .audit import audit
 from .data import require_integer
 from .trace import Trace
+from .reuse import History
 
 
 STRATEGIES = ("dynamic", "round-robin")
+SESSION_STRATEGIES = (*STRATEGIES, "reuse")
 CLAIM_ROLES = {"stock": "inventory", "quantity": "inventory", "margin": "pricing"}
 
 
 class Session:
     def __init__(self, catalog, constraints, model, strategy="dynamic", max_turns=9):
-        if strategy not in STRATEGIES:
-            raise ValueError("未知调度策略。")
         require_integer("调度预算", max_turns, len(ROLES))
+        if strategy not in SESSION_STRATEGIES:
+            raise ValueError("未知调度策略。")
+        self.history = History(catalog) if strategy == "reuse" else None
         self.catalog = catalog
         self.constraints = constraints.validate(catalog.regions)
         self.model = model
@@ -68,6 +72,8 @@ class Session:
     def apply_event(self, event):
         if self.final_id is not None:
             raise ValueError("会话已结束。")
+        if self.history:
+            self.history.check(self.catalog)
         kind = event["type"]
         if kind == "update":
             updated = self.constraints.update(event["changes"], self.catalog.regions)
@@ -137,11 +143,16 @@ class Session:
         return actions
 
     def advance(self):
+        if self.history:
+            self.history.check(self.catalog)
+            for role in ROLES[:2]:
+                if role not in self.artifacts:
+                    self.history.restore(self, role)
         while self.turn < self.max_turns:
             actions = self.find_actions()
             if not actions:
                 break
-            if self.strategy == "dynamic":
+            if self.strategy != "round-robin":
                 role = next(iter(actions))
                 reason = "unverified_claim" if actions[role] == "verify" else "missing_or_stale_artifact"
             else:
@@ -170,6 +181,8 @@ class Session:
             else:
                 agent = getattr(self.agents, role)
                 artifact = agent(self.constraints, self.fields, self.catalog.priority, dispatch)
+                if self.history:
+                    self.history.remember(role, self.constraints, artifact)
             self.artifacts[role] = artifact
         else:
             self.trace.add("dispatch_result", {"role": role, "status": "no_work"}, [dispatch])
@@ -180,6 +193,8 @@ class Session:
     def finish(self):
         if self.final_id is not None:
             return self.trace.index[self.final_id]["data"]
+        if self.history:
+            self.history.check(self.catalog)
         plan = self.artifacts.get("planner")
         reason = "constraints_evaluated"
         if self.find_actions() or plan is None:
@@ -195,7 +210,13 @@ class Session:
             **output, "artifact_ids": self.current_ids(), "draft_artifact_ids": self.draft_artifacts,
             "constraint_version": self.version, "finish_reason": reason,
         }
-        self.final_id = self.trace.add("final", result, [self.last_event, *self.current_ids().values()])
+        refs = [self.last_event, *self.current_ids().values()]
+        if self.history:
+            # Check the candidate before publishing. Failure leaves no final record.
+            candidate = {"seq": len(self.trace.records) + 1, "kind": "final",
+                         "id": "candidate", "data": result, "refs": refs}
+            audit([*self.trace.records, candidate], self.catalog)
+        self.final_id = self.trace.add("final", result, refs)
         return result
 
     def validate_plan(self, plan):
