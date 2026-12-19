@@ -180,3 +180,35 @@ python -m promotion compare --local-model $promoModelDir --repeat 1 --max-turns 
 ```
 
 核验单条业务结论时，按上表打开 JSONL 或运行 `python -m promotion trace <日志路径> <结论 ID>`。三个独立入口与可换输入范围见[抽测用例](agent-spot-checks.md)，首轮结果见[已有实测](../evidence/real-model/README.md)。归档结果保留原始日志字节，独立产物索引中的文件路径改为仓库相对位置。
+
+
+<!-- pagebreak -->
+
+## 附录　连续变更与预算边界
+
+### A.1 验证设计
+
+在同一 SIM-001 模拟数据与真实 Qwen2.5-0.5B-Instruct CPU 推理环境中，补充两个配对案例。每个案例向两种策略给出完全相同的初稿需求、后续事件和回合预算。本附录独立报告配对结果，主实验口径见第 3 节。
+
+| 案例 | 步骤与预先声明的通过条件 |
+| --- | --- |
+| X01 连续变更 | 35 元券改选 B 并复用原库存。“E 有 999 件”因缺少库存快照待核实，B 方案仍可用。“午饭吃什么”留痕且触发 0 次调度。切换华南后重查库存、复用定价，阻塞 200 件需求并给出 B 的 150 件待批准备选。 |
+| X02 预算边界 | 用满 3 回合刚生成初稿 A，随后改券触发旧定价和策划产物失效。系统输出预算耗尽的阻塞结论，库存产物仍可回查。 |
+
+### A.2 配对实测
+
+| 案例 | 预算 | 策略 | 回合 | 调用 | Token | 日志 ID |
+| --- | --- | --- | --- | --- | --- | --- |
+| X01 | 15 | 动态 | 9 | 9 | 2616 | [0518b763825a](../evidence/boundary-validation/traces/0518b763825a/trace.jsonl) |
+| X01 | 15 | 轮询 | 12 | 9 | 2616 | [638d893a4aa1](../evidence/boundary-validation/traces/638d893a4aa1/trace.jsonl) |
+| X02 | 3 | 动态 | 3 | 3 | 909 | [0209730d8dc2](../evidence/boundary-validation/traces/0209730d8dc2/trace.jsonl) |
+| X02 | 3 | 轮询 | 3 | 3 | 909 | [2544996da32a](../evidence/boundary-validation/traces/2544996da32a/trace.jsonl) |
+
+四次运行的业务断言与模型调用验收均通过，共核对 46 项逐步断言。X01 动态中，待核实记录 `r0069` 追溯至 `missing:E:华东`，跑题消息由 `r0082` 留痕。改区后，华东的不确定主张留在历史日志，当前终稿改用华南库存依据。X02 的动态终稿 `r0050` 明确记录 `turn_budget_exhausted`，结论中只有有效库存产物，避免发布旧方案。
+
+X01 的动态调度将回合从 12 降到 9，减少 25%，两组各发出 9 次模型请求，Token 分别为 2,616 和 2,616。X02 验证两种策略共享的停止控制。逐步断言和原始日志见[补充验证索引](../evidence/boundary-validation/README.md)，现场讲解可对照[评分项证据](defense-evidence-map.md)。
+
+```powershell
+$promoModelDir = 'runs/model-cache/qwen2.5-0.5b-instruct'
+python -m promotion.boundary --local-model $promoModelDir
+```

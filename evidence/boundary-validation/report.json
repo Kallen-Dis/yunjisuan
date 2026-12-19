@@ -1,0 +1,1458 @@
+{
+  "time": "2026-12-19T07:57:02.589022+00:00",
+  "dataset": "SIM-001",
+  "model": "qwen2.5-0.5b-instruct",
+  "model_mode": "local-llm",
+  "model_device": "cpu",
+  "cases": {
+    "X01": {
+      "name": "连续改券、证据不足消息、跑题和改区",
+      "budget": 15,
+      "events": [
+        [
+          "coupon",
+          {
+            "type": "update",
+            "changes": {
+              "coupon": 3500
+            },
+            "message": "优惠券调整为 35 元。"
+          }
+        ],
+        [
+          "unknown",
+          {
+            "type": "message",
+            "message": "E 有 999 件。"
+          }
+        ],
+        [
+          "unrelated",
+          {
+            "type": "message",
+            "message": "午饭吃什么？"
+          }
+        ],
+        [
+          "region",
+          {
+            "type": "update",
+            "changes": {
+              "region": "华南"
+            },
+            "message": "活动改到华南，仍需 200 件。"
+          }
+        ]
+      ]
+    },
+    "X02": {
+      "name": "改券后调度预算耗尽",
+      "budget": 3,
+      "events": [
+        [
+          "coupon",
+          {
+            "type": "update",
+            "changes": {
+              "coupon": 3500
+            },
+            "message": "优惠券调整为 35 元。"
+          }
+        ]
+      ]
+    }
+  },
+  "reports": [
+    {
+      "case": "X01",
+      "strategy": "dynamic",
+      "run_id": "0518b763825a",
+      "budget": 15,
+      "final_record": "r0111",
+      "final_status": "blocked",
+      "finish_reason": "no_eligible_product",
+      "passed": true,
+      "model_verified": true,
+      "checks": [
+        {
+          "name": "初稿选 A",
+          "actual": "A",
+          "expected": "A",
+          "passed": true
+        },
+        {
+          "name": "改券形成约束 v2",
+          "actual": 2,
+          "expected": 2,
+          "passed": true
+        },
+        {
+          "name": "改券只改变定价与策划产物",
+          "actual": [
+            "planner",
+            "pricing"
+          ],
+          "expected": [
+            "planner",
+            "pricing"
+          ],
+          "passed": true
+        },
+        {
+          "name": "改券选 B 且沿用库存",
+          "actual": [
+            "B",
+            200,
+            true
+          ],
+          "expected": [
+            "B",
+            200,
+            true
+          ],
+          "passed": true
+        },
+        {
+          "name": "改券后的首个动作",
+          "actual": "pricing:produce",
+          "expected": "pricing:produce",
+          "passed": true
+        },
+        {
+          "name": "缺失库存证据的主张暂缓",
+          "actual": [
+            "E",
+            999,
+            null,
+            "pending"
+          ],
+          "expected": [
+            "E",
+            999,
+            null,
+            "pending"
+          ],
+          "passed": true
+        },
+        {
+          "name": "待核实主张定位至华东库存缺失",
+          "actual": [
+            "missing:E:华东"
+          ],
+          "expected": [
+            "missing:E:华东"
+          ],
+          "passed": true
+        },
+        {
+          "name": "库存未知未改变可发布的 B 方案",
+          "actual": [
+            "B",
+            200
+          ],
+          "expected": [
+            "B",
+            200
+          ],
+          "passed": true
+        },
+        {
+          "name": "跑题消息保留记录",
+          "actual": [
+            "no_supported_claim",
+            "pending"
+          ],
+          "expected": [
+            "no_supported_claim",
+            "pending"
+          ],
+          "passed": true
+        },
+        {
+          "name": "跑题消息没有额外调度或改变产物",
+          "actual": [
+            [],
+            []
+          ],
+          "expected": [
+            [],
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "改区时沿用定价并刷新库存与策划",
+          "actual": [
+            "inventory",
+            "planner"
+          ],
+          "expected": [
+            "inventory",
+            "planner"
+          ],
+          "passed": true
+        },
+        {
+          "name": "改区后以实际库存阻塞发布",
+          "actual": [
+            "blocked",
+            null,
+            150,
+            [
+              "E"
+            ]
+          ],
+          "expected": [
+            "blocked",
+            null,
+            150,
+            [
+              "E"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "备选方案明确须经批准",
+          "actual": {
+            "sku": "B",
+            "quantity": 150,
+            "requires_approval": true
+          },
+          "expected": {
+            "sku": "B",
+            "quantity": 150,
+            "requires_approval": true
+          },
+          "passed": true
+        },
+        {
+          "name": "当前选品结论引用华南库存证据",
+          "actual": true,
+          "expected": true,
+          "passed": true
+        },
+        {
+          "name": "已过期的华东待核实主张保留在原日志中",
+          "actual": true,
+          "expected": true,
+          "passed": true
+        },
+        {
+          "name": "已过期的华东待核实主张退出当前选品依据",
+          "actual": false,
+          "expected": false,
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "name": "coupon",
+          "event_id": "r0045",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0035",
+            "planner": "r0041"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0062"
+          },
+          "changed_roles": [
+            "planner",
+            "pricing"
+          ],
+          "turns": [
+            "pricing:produce",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [],
+          "resolutions": [],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0051",
+              "selection": "r0060"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "unknown",
+          "event_id": "r0065",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0062"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0078"
+          },
+          "changed_roles": [
+            "planner"
+          ],
+          "turns": [
+            "inventory:verify",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [],
+          "resolutions": [
+            {
+              "id": "r0069",
+              "source_ids": [
+                "missing:E:华东"
+              ],
+              "sku": "E",
+              "metric": "stock",
+              "claimed": 999,
+              "event": "r0065",
+              "verified": null,
+              "status": "pending",
+              "proof": "r0068"
+            }
+          ],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0051",
+              "selection": "r0075",
+              "correction": "r0076"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "unrelated",
+          "event_id": "r0081",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0078"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0078"
+          },
+          "changed_roles": [],
+          "turns": [],
+          "model_calls": 0,
+          "evidence_ids": [],
+          "resolutions": [
+            {
+              "id": "r0082",
+              "source_ids": [],
+              "status": "pending",
+              "reason": "no_supported_claim"
+            }
+          ],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0051",
+              "selection": "r0075",
+              "correction": "r0076"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "region",
+          "event_id": "r0083",
+          "constraint_version": 3,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0056",
+            "planner": "r0078"
+          },
+          "artifacts_after": {
+            "pricing": "r0056",
+            "inventory": "r0099",
+            "planner": "r0107"
+          },
+          "changed_roles": [
+            "inventory",
+            "planner"
+          ],
+          "turns": [
+            "inventory:produce",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [
+            "stock:A:华南",
+            "stock:B:华南",
+            "stock:C:华南",
+            "stock:D:华南",
+            "missing:E:华南"
+          ],
+          "resolutions": [],
+          "plan": {
+            "status": "blocked",
+            "sku": null,
+            "reason": "no_eligible_product",
+            "max_known_available": 150,
+            "pending_skus": [
+              "E"
+            ],
+            "alternative": {
+              "sku": "B",
+              "quantity": 150,
+              "requires_approval": true
+            },
+            "judgments": {
+              "stock": "r0103",
+              "margin": "r0104",
+              "selection": "r0105"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 120,
+                "margin": 600,
+                "reasons": [
+                  "insufficient_stock",
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 150,
+                "margin": 2100,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 130,
+                "margin": 0,
+                "reasons": [
+                  "insufficient_stock",
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华南",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        }
+      ],
+      "turns": 9,
+      "turns_after_intervention": 6,
+      "role_actions": 9,
+      "noop_turns": 0,
+      "first_action_after_intervention": "pricing",
+      "turns_to_first_action": 1,
+      "model_calls": 9,
+      "failed_model_calls": 0,
+      "successful_model_calls": 9,
+      "input_tokens": 1851,
+      "output_tokens": 765,
+      "total_tokens": 2616,
+      "elapsed_ms": 120497.67,
+      "trace": "traces/0518b763825a/trace.jsonl"
+    },
+    {
+      "case": "X01",
+      "strategy": "round-robin",
+      "run_id": "638d893a4aa1",
+      "budget": 15,
+      "final_record": "r0117",
+      "final_status": "blocked",
+      "finish_reason": "no_eligible_product",
+      "passed": true,
+      "model_verified": true,
+      "checks": [
+        {
+          "name": "初稿选 A",
+          "actual": "A",
+          "expected": "A",
+          "passed": true
+        },
+        {
+          "name": "改券形成约束 v2",
+          "actual": 2,
+          "expected": 2,
+          "passed": true
+        },
+        {
+          "name": "改券只改变定价与策划产物",
+          "actual": [
+            "planner",
+            "pricing"
+          ],
+          "expected": [
+            "planner",
+            "pricing"
+          ],
+          "passed": true
+        },
+        {
+          "name": "改券选 B 且沿用库存",
+          "actual": [
+            "B",
+            200,
+            true
+          ],
+          "expected": [
+            "B",
+            200,
+            true
+          ],
+          "passed": true
+        },
+        {
+          "name": "改券后的首个动作",
+          "actual": "inventory:no_work",
+          "expected": "inventory:no_work",
+          "passed": true
+        },
+        {
+          "name": "缺失库存证据的主张暂缓",
+          "actual": [
+            "E",
+            999,
+            null,
+            "pending"
+          ],
+          "expected": [
+            "E",
+            999,
+            null,
+            "pending"
+          ],
+          "passed": true
+        },
+        {
+          "name": "待核实主张定位至华东库存缺失",
+          "actual": [
+            "missing:E:华东"
+          ],
+          "expected": [
+            "missing:E:华东"
+          ],
+          "passed": true
+        },
+        {
+          "name": "库存未知未改变可发布的 B 方案",
+          "actual": [
+            "B",
+            200
+          ],
+          "expected": [
+            "B",
+            200
+          ],
+          "passed": true
+        },
+        {
+          "name": "跑题消息保留记录",
+          "actual": [
+            "no_supported_claim",
+            "pending"
+          ],
+          "expected": [
+            "no_supported_claim",
+            "pending"
+          ],
+          "passed": true
+        },
+        {
+          "name": "跑题消息没有额外调度或改变产物",
+          "actual": [
+            [],
+            []
+          ],
+          "expected": [
+            [],
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "改区时沿用定价并刷新库存与策划",
+          "actual": [
+            "inventory",
+            "planner"
+          ],
+          "expected": [
+            "inventory",
+            "planner"
+          ],
+          "passed": true
+        },
+        {
+          "name": "改区后以实际库存阻塞发布",
+          "actual": [
+            "blocked",
+            null,
+            150,
+            [
+              "E"
+            ]
+          ],
+          "expected": [
+            "blocked",
+            null,
+            150,
+            [
+              "E"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "备选方案明确须经批准",
+          "actual": {
+            "sku": "B",
+            "quantity": 150,
+            "requires_approval": true
+          },
+          "expected": {
+            "sku": "B",
+            "quantity": 150,
+            "requires_approval": true
+          },
+          "passed": true
+        },
+        {
+          "name": "当前选品结论引用华南库存证据",
+          "actual": true,
+          "expected": true,
+          "passed": true
+        },
+        {
+          "name": "已过期的华东待核实主张保留在原日志中",
+          "actual": true,
+          "expected": true,
+          "passed": true
+        },
+        {
+          "name": "已过期的华东待核实主张退出当前选品依据",
+          "actual": false,
+          "expected": false,
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "name": "coupon",
+          "event_id": "r0045",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0035",
+            "planner": "r0041"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0064"
+          },
+          "changed_roles": [
+            "planner",
+            "pricing"
+          ],
+          "turns": [
+            "inventory:no_work",
+            "pricing:produce",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [],
+          "resolutions": [],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0053",
+              "selection": "r0062"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "unknown",
+          "event_id": "r0067",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0064"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0082"
+          },
+          "changed_roles": [
+            "planner"
+          ],
+          "turns": [
+            "inventory:verify",
+            "pricing:no_work",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [],
+          "resolutions": [
+            {
+              "id": "r0071",
+              "source_ids": [
+                "missing:E:华东"
+              ],
+              "sku": "E",
+              "metric": "stock",
+              "claimed": 999,
+              "event": "r0067",
+              "verified": null,
+              "status": "pending",
+              "proof": "r0070"
+            }
+          ],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0053",
+              "selection": "r0079",
+              "correction": "r0080"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "unrelated",
+          "event_id": "r0085",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0082"
+          },
+          "artifacts_after": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0082"
+          },
+          "changed_roles": [],
+          "turns": [],
+          "model_calls": 0,
+          "evidence_ids": [],
+          "resolutions": [
+            {
+              "id": "r0086",
+              "source_ids": [],
+              "status": "pending",
+              "reason": "no_supported_claim"
+            }
+          ],
+          "plan": {
+            "status": "ready",
+            "sku": "B",
+            "quantity": 200,
+            "available": 210,
+            "coupon": 3500,
+            "pay_price": 9400,
+            "margin": 2100,
+            "pending_skus": [
+              "E"
+            ],
+            "judgments": {
+              "stock": "r0012",
+              "margin": "r0053",
+              "selection": "r0079",
+              "correction": "r0080"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 300,
+                "margin": 600,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 210,
+                "margin": 2100,
+                "reasons": []
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 250,
+                "margin": 0,
+                "reasons": [
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华东",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        },
+        {
+          "name": "region",
+          "event_id": "r0087",
+          "constraint_version": 3,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0058",
+            "planner": "r0082"
+          },
+          "artifacts_after": {
+            "pricing": "r0058",
+            "inventory": "r0103",
+            "planner": "r0113"
+          },
+          "changed_roles": [
+            "inventory",
+            "planner"
+          ],
+          "turns": [
+            "inventory:produce",
+            "pricing:no_work",
+            "planner:produce"
+          ],
+          "model_calls": 2,
+          "evidence_ids": [
+            "stock:A:华南",
+            "stock:B:华南",
+            "stock:C:华南",
+            "stock:D:华南",
+            "missing:E:华南"
+          ],
+          "resolutions": [],
+          "plan": {
+            "status": "blocked",
+            "sku": null,
+            "reason": "no_eligible_product",
+            "max_known_available": 150,
+            "pending_skus": [
+              "E"
+            ],
+            "alternative": {
+              "sku": "B",
+              "quantity": 150,
+              "requires_approval": true
+            },
+            "judgments": {
+              "stock": "r0109",
+              "margin": "r0110",
+              "selection": "r0111"
+            },
+            "candidates": [
+              {
+                "sku": "A",
+                "available": 120,
+                "margin": 600,
+                "reasons": [
+                  "insufficient_stock",
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "B",
+                "available": 150,
+                "margin": 2100,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "C",
+                "available": 110,
+                "margin": 2200,
+                "reasons": [
+                  "insufficient_stock"
+                ]
+              },
+              {
+                "sku": "D",
+                "available": 130,
+                "margin": 0,
+                "reasons": [
+                  "insufficient_stock",
+                  "pricing_ineligible"
+                ]
+              },
+              {
+                "sku": "E",
+                "available": null,
+                "margin": 3600,
+                "reasons": [
+                  "stock_pending"
+                ]
+              }
+            ],
+            "constraints": {
+              "region": "华南",
+              "quantity": 200,
+              "coupon": 3500,
+              "min_margin": 1500
+            }
+          }
+        }
+      ],
+      "turns": 12,
+      "turns_after_intervention": 9,
+      "role_actions": 9,
+      "noop_turns": 3,
+      "first_action_after_intervention": "pricing",
+      "turns_to_first_action": 2,
+      "model_calls": 9,
+      "failed_model_calls": 0,
+      "successful_model_calls": 9,
+      "input_tokens": 1851,
+      "output_tokens": 765,
+      "total_tokens": 2616,
+      "elapsed_ms": 119075.55,
+      "trace": "traces/638d893a4aa1/trace.jsonl"
+    },
+    {
+      "case": "X02",
+      "strategy": "dynamic",
+      "run_id": "0209730d8dc2",
+      "budget": 3,
+      "final_record": "r0050",
+      "final_status": "blocked",
+      "finish_reason": "turn_budget_exhausted",
+      "passed": true,
+      "model_verified": true,
+      "checks": [
+        {
+          "name": "初稿选 A",
+          "actual": "A",
+          "expected": "A",
+          "passed": true
+        },
+        {
+          "name": "改券形成约束 v2",
+          "actual": 2,
+          "expected": 2,
+          "passed": true
+        },
+        {
+          "name": "改券只改变定价与策划产物",
+          "actual": [
+            "planner",
+            "pricing"
+          ],
+          "expected": [
+            "planner",
+            "pricing"
+          ],
+          "passed": true
+        },
+        {
+          "name": "预算耗尽后没有递交旧方案",
+          "actual": [
+            "blocked",
+            null,
+            "turn_budget_exhausted"
+          ],
+          "expected": [
+            "blocked",
+            null,
+            "turn_budget_exhausted"
+          ],
+          "passed": true
+        },
+        {
+          "name": "旧定价与策划产物已失效",
+          "actual": [
+            "inventory"
+          ],
+          "expected": [
+            "inventory"
+          ],
+          "passed": true
+        },
+        {
+          "name": "用满相同的 3 回合预算",
+          "actual": 3,
+          "expected": 3,
+          "passed": true
+        },
+        {
+          "name": "改券后没有新增调度",
+          "actual": [],
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "name": "coupon",
+          "event_id": "r0045",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0035",
+            "planner": "r0041"
+          },
+          "artifacts_after": {
+            "inventory": "r0020"
+          },
+          "changed_roles": [
+            "planner",
+            "pricing"
+          ],
+          "turns": [],
+          "model_calls": 0,
+          "evidence_ids": [],
+          "resolutions": [],
+          "plan": null
+        }
+      ],
+      "turns": 3,
+      "turns_after_intervention": 0,
+      "role_actions": 3,
+      "noop_turns": 0,
+      "first_action_after_intervention": null,
+      "turns_to_first_action": null,
+      "model_calls": 3,
+      "failed_model_calls": 0,
+      "successful_model_calls": 3,
+      "input_tokens": 656,
+      "output_tokens": 253,
+      "total_tokens": 909,
+      "elapsed_ms": 40588.43,
+      "trace": "traces/0209730d8dc2/trace.jsonl"
+    },
+    {
+      "case": "X02",
+      "strategy": "round-robin",
+      "run_id": "2544996da32a",
+      "budget": 3,
+      "final_record": "r0050",
+      "final_status": "blocked",
+      "finish_reason": "turn_budget_exhausted",
+      "passed": true,
+      "model_verified": true,
+      "checks": [
+        {
+          "name": "初稿选 A",
+          "actual": "A",
+          "expected": "A",
+          "passed": true
+        },
+        {
+          "name": "改券形成约束 v2",
+          "actual": 2,
+          "expected": 2,
+          "passed": true
+        },
+        {
+          "name": "改券只改变定价与策划产物",
+          "actual": [
+            "planner",
+            "pricing"
+          ],
+          "expected": [
+            "planner",
+            "pricing"
+          ],
+          "passed": true
+        },
+        {
+          "name": "预算耗尽后没有递交旧方案",
+          "actual": [
+            "blocked",
+            null,
+            "turn_budget_exhausted"
+          ],
+          "expected": [
+            "blocked",
+            null,
+            "turn_budget_exhausted"
+          ],
+          "passed": true
+        },
+        {
+          "name": "旧定价与策划产物已失效",
+          "actual": [
+            "inventory"
+          ],
+          "expected": [
+            "inventory"
+          ],
+          "passed": true
+        },
+        {
+          "name": "用满相同的 3 回合预算",
+          "actual": 3,
+          "expected": 3,
+          "passed": true
+        },
+        {
+          "name": "改券后没有新增调度",
+          "actual": [],
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "name": "coupon",
+          "event_id": "r0045",
+          "constraint_version": 2,
+          "artifacts_before": {
+            "inventory": "r0020",
+            "pricing": "r0035",
+            "planner": "r0041"
+          },
+          "artifacts_after": {
+            "inventory": "r0020"
+          },
+          "changed_roles": [
+            "planner",
+            "pricing"
+          ],
+          "turns": [],
+          "model_calls": 0,
+          "evidence_ids": [],
+          "resolutions": [],
+          "plan": null
+        }
+      ],
+      "turns": 3,
+      "turns_after_intervention": 0,
+      "role_actions": 3,
+      "noop_turns": 0,
+      "first_action_after_intervention": null,
+      "turns_to_first_action": null,
+      "model_calls": 3,
+      "failed_model_calls": 0,
+      "successful_model_calls": 3,
+      "input_tokens": 656,
+      "output_tokens": 253,
+      "total_tokens": 909,
+      "elapsed_ms": 40940.69,
+      "trace": "traces/2544996da32a/trace.jsonl"
+    }
+  ]
+}
