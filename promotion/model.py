@@ -7,6 +7,8 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from .grounding import UnverifiedSummary, check_summary
+
 
 def amounts_and_counts(text):
     """Compare explicit amounts and counts, allowing 36 and 36.00 to match."""
@@ -42,7 +44,7 @@ class Model:
     def mode(self):
         return "llm" if self.url else "offline"
 
-    def describe(self, trace, role, facts, fallback, refs):
+    def describe(self, trace, role, facts, fallback, refs, *, output=None):
         if self.mode == "offline":
             return {"text": fallback, "evidence_ids": [], "origin": "offline"}
         payload = {
@@ -81,13 +83,15 @@ class Model:
                 raise ValueError("模型结论结构或证据引用无效")
             if not amounts_and_counts(summary) <= amounts_and_counts(fallback):
                 raise ValueError("模型添加了未经核验的金额或件数")
+            if output is not None and not check_summary(summary, output):
+                raise UnverifiedSummary("模型说明与当前回合的已核实事实不匹配")
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
             trace.add("model_call", {"role": role, "model": self.name, "status": "failed",
                                      "error": type(exc).__name__, "input_tokens": usage.get("prompt_tokens"),
                                      "output_tokens": usage.get("completion_tokens")}, refs)
             return {"text": fallback + "（本回合模型请求或校验失败，使用规则说明。）",
                     "evidence_ids": [], "origin": "fallback"}
-        trace.add("model_call", {"role": role, "model": self.name, "status": "ok",
+        trace.add("model_call", {"role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
                                  "input_tokens": usage.get("prompt_tokens"),
                                  "output_tokens": usage.get("completion_tokens")}, refs)
         return {"text": summary.strip(), "evidence_ids": list(dict.fromkeys(citations)), "origin": "llm"}

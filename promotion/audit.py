@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .agents import ROLE_NAMES
 from .claims import parse_message
+from .grounding import check_summary
 from .data import Catalog, Constraints
 from .reuse import snapshot
 
@@ -266,6 +267,8 @@ def check_turn(records, session, dispatch):
     require((call["status"], note["origin"]) in (("ok", "llm"), ("failed", "fallback")),
             rid, "模型调用状态与发言来源不符")
     if call["status"] == "ok":
+        if call.get("checked_summary"):
+            require(check_summary(note["text"], product["data"]["output"]), rid, "模型说明与本回合产物不符")
         require(note["evidence_ids"] and all(type(call[k]) is int and call[k] > 0
                 for k in ("input_tokens", "output_tokens")), rid, "成功调用缺少引用或有效用量")
 

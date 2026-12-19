@@ -25,7 +25,7 @@ class RecordedAnnotations:
         self.calls = iter(r for r in rows if r["kind"] == "model_call")
         self.messages = iter(r for r in rows if r["kind"] == "message")
 
-    def describe(self, trace, role, facts, fallback, refs):
+    def describe(self, trace, role, facts, fallback, refs, *, output=None):
         call = next(self.calls)
         trace.add("model_call", call["data"], refs)
         message = next(self.messages)["data"]
@@ -52,6 +52,23 @@ class ArchiveTests(unittest.TestCase):
                         r["data"]["run_id"] = expected[seq]["data"]["run_id"]
                     self.assertEqual(r, expected[seq])
                 self.assertEqual(len(session.trace.records), len(expected))
+
+    def test_grounding_model_keeps_original_business_results(self):
+        traces = []
+        for root in (ROOT / "limits" / "validated", ROOT / "grounding" / "model"):
+            report = json.loads((root / "result.json").read_text(encoding="utf-8"))
+            rows = read(root / report["trace"])
+            audit(rows)
+            session, steps = exercise(RecordedAnnotations(rows))
+            self.assertEqual(steps, report["steps"])
+            self.assertEqual(session.metrics()["total_tokens"], report["metrics"]["total_tokens"])
+            for row in rows:
+                if row["kind"] == "session":
+                    row["data"].pop("run_id")
+                if row["kind"] == "model_call":
+                    row["data"].pop("checked_summary", None)
+            traces.append(rows)
+        self.assertEqual(*traces)
 
     def test_limit_pairs_change_explanation_only(self):
         root = ROOT / "limits"

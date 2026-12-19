@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+[第四轮商品与数字核对及对照日志](grounding/README.md)
+
 [第三轮限量确认、利润边界与模型复测](limits/README.md)
 
 [第二轮群聊核验与修复前后日志](discussion/README.md) · [混合主张的真实模型记录](discussion/model/982c2f742831/trace.jsonl)

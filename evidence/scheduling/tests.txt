@@ -8,6 +8,10 @@ test_model_call_attached_to_right_role (test_discussion.DiscussionTests.test_mod
 test_paired_evidence (test_discussion.DiscussionTests.test_paired_evidence) ... ok
 test_source_and_clarification_must_match (test_discussion.DiscussionTests.test_source_and_clarification_must_match) ... ok
 test_web_two_conditions_share_one_version (test_discussion.DiscussionTests.test_web_two_conditions_share_one_version) ... ok
+test_all_product_permutations (test_grounding.GroundingTests.test_all_product_permutations) ... ok
+test_audit_rejects_rewritten_message (test_grounding.GroundingTests.test_audit_rejects_rewritten_message) ... ok
+test_paired_model_replies (test_grounding.GroundingTests.test_paired_model_replies) ... ok
+test_resolution_claim_is_not_observed_value (test_grounding.GroundingTests.test_resolution_claim_is_not_observed_value) ... ok
 test_added_amounts_and_swapped_units (test_limit_review.LimitReviewTests.test_added_amounts_and_swapped_units) ... ok
 test_approval_ties_back_to_original_decision (test_limit_review.LimitReviewTests.test_approval_ties_back_to_original_decision) ... ok
 test_capacity_alone_does_not_imply_acceptance (test_limit_review.LimitReviewTests.test_capacity_alone_does_not_imply_acceptance) ... ok
@@ -41,6 +45,7 @@ test_web_reversal_and_persisted_trace (test_reliability.ReliabilityTests.test_we
 test_wrong_sku_no_longer_reports_propagation (test_reliability.ReliabilityTests.test_wrong_sku_no_longer_reports_propagation) ... ok
 test_control_experiments (test_scheduling_archive.ArchiveTests.test_control_experiments) ... ok
 test_final_code_replays_business_records (test_scheduling_archive.ArchiveTests.test_final_code_replays_business_records) ... ok
+test_grounding_model_keeps_original_business_results (test_scheduling_archive.ArchiveTests.test_grounding_model_keeps_original_business_results) ... ok
 test_limit_experiment_replay (test_scheduling_archive.ArchiveTests.test_limit_experiment_replay) ... ok
 test_limit_pairs_change_explanation_only (test_scheduling_archive.ArchiveTests.test_limit_pairs_change_explanation_only) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
@@ -48,6 +53,6 @@ test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 48 tests in 4.172s
+Ran 53 tests in 4.054s
 
 OK

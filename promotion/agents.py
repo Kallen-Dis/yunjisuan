@@ -30,7 +30,7 @@ class Agents:
         refs = list(dict.fromkeys(refs))
         evidence = [ref for ref in refs if self.trace.index[ref]["kind"] != "dispatch"]
         context = {"verified_summary": explanation, "evidence_ids": evidence}
-        annotation = self.model.describe(self.trace, ROLE_NAMES[role], context, explanation, evidence)
+        annotation = self.model.describe(self.trace, ROLE_NAMES[role], context, explanation, evidence, output=output)
         artifact_id = self.trace.add("artifact", {"role": role, "output": output}, refs)
         self.trace.add("message", {"speaker": role, **annotation}, [artifact_id, *annotation["evidence_ids"]])
         return Artifact(artifact_id, output)

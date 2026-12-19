@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "step": "初稿",
+      "plan": "r0043",
+      "turn": 3,
+      "roles": [
+        "inventory",
+        "pricing",
+        "planner"
+      ],
+      "sku": null,
+      "quantity": 200,
+      "review": null
+    },
+    {
+      "step": "群聊提出限量",
+      "plan": "r0062",
+      "turn": 5,
+      "roles": [
+        "inventory",
+        "planner"
+      ],
+      "sku": null,
+      "quantity": 200,
+      "review": "different_limit"
+    },
+    {
+      "step": "确认调整",
+      "plan": "r0072",
+      "turn": 6,
+      "roles": [
+        "planner"
+      ],
+      "sku": "B",
+      "quantity": 150,
+      "review": "matches_plan"
+    },
+    {
+      "step": "利润低于底线一分",
+      "plan": "r0095",
+      "turn": 8,
+      "roles": [
+        "pricing",
+        "planner"
+      ],
+      "sku": null,
+      "quantity": 150,
+      "review": "price_blocked"
+    },
+    {
+      "step": "恢复原券额",
+      "plan": "r0113",
+      "turn": 9,
+      "roles": [
+        "planner"
+      ],
+      "sku": "B",
+      "quantity": 150,
+      "review": "matches_plan"
+    }
+  ],
+  "metrics": {
+    "turns": 9,
+    "turns_after_intervention": 6,
+    "role_actions": 9,
+    "noop_turns": 0,
+    "first_action_after_intervention": "inventory",
+    "turns_to_first_action": 1,
+    "model_calls": 9,
+    "failed_model_calls": 4,
+    "successful_model_calls": 5,
+    "input_tokens": 1902,
+    "output_tokens": 815,
+    "total_tokens": 2717,
+    "elapsed_ms": 107929.32
+  },
+  "trace": "4098a0ca57b7/trace.jsonl"
+}
