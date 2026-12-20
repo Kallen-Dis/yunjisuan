@@ -11,9 +11,44 @@ MARGIN = re.compile(r"(?:单件|每件)?利润\s*(?:为|是|[:：])?\s*(-?[0-9]{
 BUSINESS = re.compile(r"库存|限量|可售|销售|利润|卖|[0-9]\s*[元件]")
 
 
+AREA_SUFFIX = r"(?:地区|区域|区)?\s*(?:仓库|仓)?"
+HEADING = re.compile(
+    r"(?:【|\[)?\s*(?:地区|区域)?\s*(?:[:：]\s*)?"
+    r"(?P<label>[\u4e00-\u9fff、，,/ \t]+?)\s*(?:】|\])?\s*(?P<sep>[:：]|$)"
+)
+
+
+def section_lines(text, areas, region):
+    """A heading applies to all pasted rows, including a first row on the same line."""
+    section = region
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            section = region
+            continue
+        heading = HEADING.match(line)
+        if heading:
+            label = re.sub(r"\s+", "", heading["label"])
+            names = [a for a in areas if a in label]
+            if not names and re.fullmatch(r"[\u4e00-\u9fff]{1,10}仓(?:库)?(?:库存)?", label):
+                section = None
+                line = line[heading.end():].strip()
+            elif names:
+                pattern = rf"{re.escape(names[0])}{AREA_SUFFIX}(?:的)?\s*(?:可售)?(?:库存(?:清单|情况|明细|表)?)?"
+                if len(names) == 1 and re.fullmatch(pattern, label):
+                    section = names[0]
+                    line = line[heading.end():].strip()
+                elif len(names) > 1 or (heading["sep"] and any(k in label for k in ("仓", "库存"))):
+                    # Ambiguous headings must never select the current warehouse by default.
+                    section = None
+                    line = line[heading.end():].strip()
+        if line:
+            yield line, section
+
+
 def area_prefix(clause, area):
     """Strip only a complete location prefix, keeping other qualifiers for rejection."""
-    prefix = rf"{re.escape(area)}(?:地区|区域|区)?\s*(?:的\s*)?[:：]?\s*"
+    prefix = rf"{re.escape(area)}{AREA_SUFFIX}\s*(?:的\s*)?[:：]?\s*"
     if clause.startswith(area):
         return re.sub("^" + prefix, "", clause)
     head = HEAD.match(clause)
@@ -27,13 +62,16 @@ def area_prefix(clause, area):
 def parse_message(text, catalog, region):
     """Keep the area through a coordinated list; never infer across messages."""
     claims, unclear = [], []
-    subjects = set()
-    parts = SPLIT.split(text) + [""]
-    area = region
-    section = region
-    line_start = True
-    # Unavailable areas must not silently fall back to the current warehouse.
     areas = sorted(set(catalog.regions) | {"华北", "华中", "东北", "西南", "西北"}, key=len, reverse=True)
+    for line, section in section_lines(text, areas, region):
+        parse_line(line, section, areas, catalog, region, claims, unclear)
+    return claims, unclear
+
+
+def parse_line(line, section, areas, catalog, region, claims, unclear):
+    subjects = set()
+    parts = SPLIT.split(line) + [""]
+    area = section
     for raw, stop in zip(parts[::2], parts[1::2]):
         original = clause = raw.strip()
         mentioned = [a for a in areas if a in clause]
@@ -44,14 +82,6 @@ def parse_message(text, catalog, region):
             area = next_area
             if area:
                 clause = area_prefix(clause, area)
-        # A region-only line labels the following rows up to a blank line
-        # or the next heading. A regular sentence still has local scope.
-        if line_start and stop == "\n":
-            if not original:
-                section = region
-            elif mentioned and (not clause or (len(mentioned) > 1 and original.endswith((":", "：")))):
-                section = area
-        line_start = stop == "\n"
         if BUSINESS.search(clause):
             if area != region:
                 result = ("地区与当前活动不一致" if mentioned and area else
@@ -74,7 +104,6 @@ def parse_message(text, catalog, region):
             subjects.clear()
         if stop in ("。", "！", "!", "？", "?", "\n"):
             area = section
-    return claims, unclear
 
 
 def parse_clause(clause, stop, subjects, catalog):

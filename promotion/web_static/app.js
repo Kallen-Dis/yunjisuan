@@ -750,6 +750,15 @@ function renderEvidence(container) {
         container.append(node("p", "section-note",
             `模型调用 ${m.model_calls} 次 · 回退 ${m.failed_model_calls} 次 · ${usage}`));
     }
+    const quality = view.assessment;
+    if (quality?.model_verified != null) {
+        const verdict = quality.model_verified ? "模型核验通过" : "模型核验未通过";
+        const calls = view.metrics?.model_calls ?? 1;
+        const fallback = view.kind === "spot" && view.records.some(r => r.data.origin === "fallback");
+        container.append(node("p", "section-note",
+            `${verdict} · 说明完整 ${quality.complete_model_calls}/${calls} · 漏答 ${quality.incomplete_model_calls} 次` +
+            (fallback ? " · 已采用规则说明" : "")));
+    }
     if (view.kind === "chat") {
         const c = view.constraints;
         container.append(node("p", "section-note",
@@ -840,6 +849,7 @@ function renderCompare(container) {
     const cases = new Set(state.report.map(row => row.case));
     const models = new Set(state.report.map(row => row.model_name || row.model_mode));
     container.append(node("p", "section-note", `${source} · ${[...models].join("、")} · ${cases.size} 个案例`));
+    container.append(node("p", "section-note", "两版均按当前标准复核原始发言。模型须完整说明业务结果、引用对应证据并记录用量。漏答和规则回退分开统计。"));
     if (state.meta.has_retest) {
         container.append(button(state.retest ? "查看原报告实测" : "查看优化版复测", "evidence-link",
             () => task(async () => {
@@ -877,10 +887,17 @@ function renderCompare(container) {
             const verification = run.model_verified == null ? "未做模型核验" :
                 run.model_verified ? "模型核验通过" : "模型核验未通过";
             card.append(node("p", "section-note", verification));
+            if (run.complete_model_calls != null) {
+                card.append(node("p", "section-note",
+                    `说明完整 ${run.complete_model_calls}/${run.model_calls} · 漏答 ${run.incomplete_model_calls} 次 · 回退 ${run.failed_model_calls} 次`));
+            }
             card.append(node("p", "section-note", `${number(run.model_calls)} 次调用 · ${number(run.total_tokens)} Token · 证据 ${run.evidence_valid}/${run.evidence_total}`));
             const detail = node("details");
             const correction = run.corrections_expected == null ? "" :
                 ` · 纠偏 ${run.corrections_handled}/${run.corrections_expected}`;
+            if (run.archived_model_verified === true && run.model_verified === false) {
+                card.append(node("p", "section-note", "原报告按调用成功和用量记录判定通过。按当前标准，模型说明未通过复核。"));
+            }
             detail.append(node("summary", "", "用量明细"),
                 node("p", "section-note", `输入 ${number(run.input_tokens)} · 输出 ${number(run.output_tokens)} Token${correction}`));
             card.append(detail);

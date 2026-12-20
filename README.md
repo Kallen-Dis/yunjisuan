@@ -41,7 +41,7 @@ python -m promotion.web --offline
 2. 点击**库存纠偏**，系统会对当前方案的商品发出两条演示主张。确认库存助手复核，500 件库存与 400 件限量均被拒绝。
 3. 点击**提交方案**。在右栏点开库存依据、纠偏依据或最终结论，再点关联的原始记录。
 4. 点击右上**智能体抽测**，任选角色并修改输入。策划沿用归档的华东库存与 35 元券定价，可用 210 和 211 件测试边界。
-5. 在右栏切换到**策略对照**，默认显示原报告实测，点击**查看优化版复测**可切换到[本轮真实模型结果](evidence/scheduling/final-check/README.md)，两组均可逐例查看证据。右上**设置**可为下一条新会话选择固定轮询。
+5. 在右栏切换到**策略对照**，默认显示原报告实测，点击**查看优化版复测**可切换到[本轮真实模型结果](evidence/scheduling/input-review/README.md)，两组均可逐例查看证据。右上**设置**可为下一条新会话选择固定轮询。
 
 网页会话记录默认写入 `runs/web/`。同一次服务运行期间可继续未完成的群聊，重启后旧记录可回看。要用已有权重运行网页，把 `--offline` 换成 `--local-model $promoModelDir`，权重准备方式见下文。
 
@@ -78,7 +78,7 @@ python -m promotion chat --offline --interactive
 2. 输入 `B 有 500 件，活动可以卖 400 件。`。库存助手按华东快照复核 B 的可售量为 210 件。该消息无法改变用户正式限量 200 件。
 3. 输入 `/finish` 提交结论。可用 `/set region 华南`、`/set quantity 200`、`/set min_margin 15` 更换其他约束。
 
-普通消息支持「A 有 500 件」「A 库存 500 件」等简单的库存表达。其他形式可用显式主张命令，例如 `/claim stock A 500`、`/claim quantity A 400`、`/claim margin A 6.00`。未识别消息会留下待核实记录。输入主张只触发复核，正式条件通过 `/set` 更新。
+普通消息支持「A 有 500 件」「A 库存 500 件」等简单的库存表达。其他形式可用显式主张命令，例如 `/claim stock A 500`、`/claim quantity A 400`、`/claim margin A 6.00`。粘贴多行库存时，可用“华南仓：”或“华东库存：”标注分组，标题也可与第一条库存同一行。下一标题切换分组，空行恢复活动地区。其他地区或地区不明确的记录不会自动修改方案。未识别消息会留下待核实记录。输入主张只触发复核，正式条件通过 `/set` 更新。
 
 ## 模拟数据与证据
 
@@ -121,7 +121,7 @@ python -m promotion chat --local-model $promoModelDir --case E02
 python -m promotion compare --local-model $promoModelDir
 ```
 
-E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码，单次生成最多 128 Token。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。后一项要求所有有效角色动作都有成功的模型调用及完整 Token 数据。
+E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码，单次生成最多 128 Token。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。原报告的模型接入验证检查调用成功和 Token 数据。当前版本的 `model_verified` 还要求每次发言完整说明业务结果并引用对应证据。模型返回内容有遗漏时计入 `incomplete_model_calls`，调用或校验失败而采用规则说明时计入 `failed_model_calls`，两项均不能通过模型核验。离线模式不评价模型。详见[换输入复测与核验口径](evidence/scheduling/input-review/README.md)。
 
 ### 兼容端点
 

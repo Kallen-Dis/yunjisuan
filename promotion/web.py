@@ -18,6 +18,7 @@ from .data import Catalog, Constraints, money, read_json, same_value, unique_fie
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, trace_metrics
 from .independent import checked_rows, run_independent
 from .impact import latest_change
+from .grounding import assess_explanations
 from .model import Model
 from .trace import read_trace
 
@@ -146,6 +147,7 @@ def read_archive(file, catalog):
             {CLAIM_ROLES[q["metric"]] for q in view["pending"]})
         view["review"] = explain(index, view["artifact_id"])
         view["impact"] = latest_change(rows) if view["strategy"] == "reuse" else None
+    view["assessment"] = assess_explanations(rows, view["mode"])
     return {**view, "editable": False}
 
 
@@ -156,7 +158,7 @@ class Workspace:
         self.directory = Path(directory)
         self.comparison_dir = SUBMISSION_COMPARISON if evidence == EVIDENCE else evidence / "comparison"
         self.comparisons = read_json(self.comparison_dir / "report.json")
-        self.retest_dir = evidence.parent / "scheduling" / "final-check" / "comparison"
+        self.retest_dir = evidence.parent / "scheduling" / "input-review" / "comparison"
         retest = self.retest_dir / "report.json"
         self.retests = read_json(retest) if evidence == EVIDENCE and retest.is_file() else []
         self.reference_stock = evidence / "independent" / "inventory.json"
@@ -187,6 +189,7 @@ class Workspace:
         }
 
     def save(self, view):
+        view["assessment"] = assess_explanations(view["records"], view["mode"])
         self.directory.mkdir(parents=True, exist_ok=True)
         file = self.directory / (view["id"] + ".json")
         temporary = file.with_suffix(".tmp")
@@ -340,6 +343,21 @@ class Workspace:
                 "mode": self.model.mode,
             })
 
+    def reviewed_comparisons(self, *, retest=False):
+        """Apply the same rubric to both versions without editing archived reports."""
+        results = []
+        for run in self.retests if retest else self.comparisons:
+            trace = self.comparison_trace(run["run_id"], retest=retest)
+            records = trace["records"]
+            metrics = trace_metrics(records)
+            meta, = [row["data"] for row in records if row["kind"] == "session"]
+            require(meta["strategy"] == run["strategy"] and meta["model_mode"] == run["model_mode"]
+                    and all(same_value(run[key], value) for key, value in metrics.items()),
+                    run["run_id"], "对照统计与运行记录不符")
+            quality = assess_explanations(records, meta["model_mode"])
+            results.append({**run, "archived_model_verified": run["model_verified"], **quality})
+        return results
+
     def comparison_trace(self, run_id, *, retest=False):
         report = self.retests if retest else self.comparisons
         run = next((row for row in report if row["run_id"] == run_id), None)
@@ -386,9 +404,9 @@ def handler_for(workspace):
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 3:
                     self.reply(workspace.view(parts[2]))
                 elif path == "/api/comparisons":
-                    self.reply(workspace.comparisons)
+                    self.reply(workspace.reviewed_comparisons())
                 elif path == "/api/retests":
-                    self.reply(workspace.retests)
+                    self.reply(workspace.reviewed_comparisons(retest=True))
                 elif len(parts) == 3 and parts[0] == "api" and parts[1] in ("comparisons", "retests"):
                     self.reply(workspace.comparison_trace(parts[2], retest=parts[1] == "retests"))
                 else:

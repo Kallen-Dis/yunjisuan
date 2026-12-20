@@ -2,6 +2,8 @@
 
 ## 改动与实测
 
+[换输入抽测、按仓库核查和模型回答完整性](input-review/README.md) · [本轮四例真实模型对照](input-review/comparison/report.csv)
+
 [单商品说明、分行地区、会话回放和四例复测](final-check/README.md)
 
 | 检查内容 | 改前 | 改后 | 日志 |

@@ -117,6 +117,17 @@ class Model:
                 "evidence_ids 是数组，只引用给定的选品判断编号。"
             )
             payload["messages"][1]["content"] = json.dumps(dict(facts, evidence_ids=allowed), ensure_ascii=False)
+        elif output and "region" in output and len(output.get("rows", {})) == 1:
+            # Keep the SKU with its value even when there is just one result.
+            sku, row = next(iter(output["rows"].items()))
+            value = "库存待核实" if row["available"] is None else f'可售{row["available"]}件'
+            by_id = {row["fact_id"]: f'{output["region"]}，{sku}{value}'}
+            context["per_stock"] = True
+            payload["messages"][0]["content"] = (
+                "你是库存助手。按证据编号报告库存，保留地区、商品字母、件数或待核实状态。"
+                "只返回一个 JSON 对象，键是原证据编号，值为完整中文字符串。"
+            )
+            payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
         elif output and len(output.get("rows", {})) == 1:
             # A single SKU can keep the full rule summary within the reply budget.
             payload["messages"][0]["content"] = (
@@ -156,12 +167,19 @@ class Model:
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
                 content = content.partition("\n")[2][:-3].strip()
             reply = json.loads(content, object_pairs_hook=unique_fields)
-            if context.get("per_resolution") or context.get("per_price"):
+            if context.get("per_resolution") or context.get("per_price") or context.get("per_stock"):
                 citations = [row["id"] for row in checks] if checks else list(by_id)
                 if not isinstance(reply, dict) or set(reply) != set(citations):
                     raise UnverifiedSummary("核查编号缺失或多余")
                 parts = [reply[ref] for ref in citations]
-                if not (matches_resolutions(parts, checks) if checks else matches_price_rows(parts, output)):
+                if context.get("per_stock"):
+                    valid = (isinstance(parts[0], str) and output["region"] in parts[0]
+                             and check_summary(parts[0], output) and not missing_results(parts[0], output))
+                elif checks:
+                    valid = matches_resolutions(parts, checks)
+                else:
+                    valid = matches_price_rows(parts, output)
+                if not valid:
                     raise UnverifiedSummary("核查编号与对应说明不符")
                 summary = "；".join(part.strip().rstrip("。.!") for part in parts)
             else:

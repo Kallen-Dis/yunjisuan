@@ -62,6 +62,38 @@ class ClaimScopeTests(unittest.TestCase):
             self.assertEqual(s.finish()["sku"], "B")
             audit(s.trace.records)
 
+    def test_warehouse_section_covers_first_and_subsequent_rows(self):
+        catalog = Catalog()
+        for region, other in (("华东", "华南"), ("华南", "华东")):
+            for header in (other + "仓", other + "仓库", other + "区仓库库存明细", other + "库存",
+                           "【" + other + "仓】", "华东、华南", "华东，华南", "北京仓", "华北仓"):
+                for break_after in ("", "\n", "\r\n"):
+                    text = header + "：" + break_after + "A库存120件\nB库存150件\n" + region + "仓：C库存110件"
+                    claims, unclear = parse_message(text, catalog, region)
+                    self.assertEqual([q["sku"] for q in claims], ["C"], text)
+                    self.assertEqual(len(unclear), 2, text)
+            text = f"{other}仓：\nA库存120件\n{region}B库存210件\nC库存110件\n\nD库存250件"
+            claims, unclear = parse_message(text, catalog, region)
+            self.assertEqual([q["sku"] for q in claims], ["B", "D"])
+            self.assertEqual(len(unclear), 2)
+            self.assertEqual(len(parse_message("A库存300件", catalog, region)[0]), 1)
+
+    def test_warehouse_heading_preserves_budget_and_disagreement_scope(self):
+        for strategy in SESSION_STRATEGIES:
+            s = start(strategy, 6)
+            s.apply_event(message("华南仓：\nA库存120件\nB库存150件"))
+            self.assertEqual(s.turn, 3)
+            self.assertFalse(s.corrections)
+            self.assertTrue(s.preview_update({"coupon": 3500})["fits"])
+            s.apply_event(update(coupon=3500))
+            self.assertEqual(s.finish()["sku"], "B")
+            audit(s.trace.records)
+        s = start()
+        s.apply_event(message("华东仓：\nA库存300件\nA库存120件"))
+        self.assertEqual([s.trace.index[r]["data"]["status"] for r in s.corrections], ["verified", "rejected"])
+        s.finish()
+        audit(s.trace.records)
+
     def test_both_directions_and_explicit_region_switch(self):
         catalog = Catalog()
         for region, other in (("华东", "华南"), ("华南", "华东")):

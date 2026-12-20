@@ -6,6 +6,7 @@ from uuid import uuid4
 from .audit import audit, require
 from .data import Constraints, FIXTURES, read_json, require_integer, same_value
 from .engine import Session, STRATEGIES
+from .grounding import assess_explanations
 
 
 def load_cases():
@@ -136,10 +137,7 @@ def evaluate(case, session):
             failures.append("corrections: rejected value entered the final plan")
     valid_count = sum(item["valid"] for item in coverage.values())
     metrics = session.metrics()
-    model_verified = None if session.model.mode == "offline" else (
-        metrics["model_calls"] == metrics["role_actions"] and metrics["model_calls"] > 0
-        and metrics["failed_model_calls"] == 0 and metrics["total_tokens"] is not None
-    )
+    assessment = assess_explanations(session.trace.records, session.model.mode)
     return {
         "case": case["id"], "name": case["name"], "strategy": session.strategy, "run_id": session.trace.run_id,
         "passed": not failures, "failures": failures,
@@ -149,7 +147,7 @@ def evaluate(case, session):
         "corrections_handled": handled if planned_corrections else None,
         "corrections_expected": len(planned_corrections) if planned_corrections else None,
         "error_propagated": propagated, "model_mode": session.model.mode, "model_name": session.model.name or None,
-        "model_device": getattr(session.model, "device", None), "model_verified": model_verified,
+        "model_device": getattr(session.model, "device", None), **assessment,
         **metrics,
     }
 

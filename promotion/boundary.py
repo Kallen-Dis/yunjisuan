@@ -9,6 +9,7 @@ from uuid import uuid4
 from .data import Catalog
 from .engine import STRATEGIES, Session
 from .evaluation import proof_closure
+from .grounding import assess_explanations
 from .model import Model
 
 
@@ -127,9 +128,7 @@ def run_case(case_id, strategy, catalog, model):
         "case": case_id, "strategy": strategy, "run_id": session.trace.run_id, "budget": spec["budget"],
         "final_record": session.final_id, "final_status": final["status"],
         "finish_reason": final["finish_reason"], "passed": all(row["passed"] for row in checks),
-        "model_verified": None if model.mode == "offline" else (
-            metrics["model_calls"] == metrics["role_actions"]
-            and not metrics["failed_model_calls"] and metrics["total_tokens"] is not None),
+        **assess_explanations(session.trace.records, model.mode),
         "checks": checks,
         "steps": list(steps.values()),
         **metrics,

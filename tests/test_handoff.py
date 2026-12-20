@@ -10,7 +10,7 @@ from unittest.mock import patch
 from promotion.audit import audit, AuditError
 from promotion.data import Catalog, read_json, same_value
 from promotion.engine import Session, SESSION_STRATEGIES
-from promotion.grounding import check_summary
+from promotion.grounding import assess_explanations, check_summary
 from promotion.independent import run_independent
 from promotion.model import Model
 from promotion.scenarios import message, update
@@ -41,10 +41,15 @@ class HandoffTests(unittest.TestCase):
     def test_single_sku_explanation_and_amounts(self):
         def reply(payload):
             facts = json.loads(payload["messages"][1]["content"])
-            text = facts["verified_summary"]
-            if invalid:
-                text = text.replace("150 件", "151 件").replace("14.99 元", "15 元")
-            content = json.dumps(dict(summary=text, evidence_ids=facts["evidence_ids"]))
+            if "verified_summary" in facts:
+                text = facts["verified_summary"]
+                if invalid:
+                    text = text.replace("14.99 元", "15 元")
+                content = json.dumps(dict(summary=text, evidence_ids=facts["evidence_ids"]))
+            else:
+                key, = facts
+                self.assertEqual(facts[key], "华南，B可售150件")
+                content = json.dumps({key: "华南，B可售151件" if invalid else facts[key]})
             return {"choices": [{"message": {"content": content}}]}
 
         model = Model("http://model.invalid", "controlled")
@@ -54,6 +59,50 @@ class HandoffTests(unittest.TestCase):
                 with self.subTest(role=role, invalid=invalid), patch.object(Model, "request", side_effect=reply):
                     _, trace = run_independent(self.catalog, model, role, constraints, [sku])
                     self.assertEqual(trace.records[-1]["data"]["origin"], "fallback" if invalid else "llm")
+
+    def test_stock_annotation_requires_correct_sku_region_count_and_reference(self):
+        model = Model("http://model.invalid", "controlled")
+        c = self.catalog.defaults.update(dict(region="华南"), self.catalog.regions)
+        for bad in ("华东，B可售150件", "B可售150件", "华南，可售150件", "华南，A可售150件",
+                    "华南，B可售151件", "华南，B库存待核实", "已核对当前产物", None):
+            def respond(payload):
+                ref, = json.loads(payload["messages"][1]["content"])
+                content = json.dumps({ref: bad} if bad else {"other": "华南，B可售150件"})
+                return dict(choices=[dict(message=dict(content=content))])
+            with self.subTest(text=bad), patch.object(Model, "request", side_effect=respond):
+                result, trace = run_independent(self.catalog, model, "inventory", c, ["B"])
+                self.assertEqual(result.output["rows"]["B"]["available"], 150)
+                self.assertEqual(trace.records[-1]["data"]["origin"], "fallback")
+
+    def test_replay_changed_input_annotations_and_archive(self):
+        # Recheck stored raw answers with no model requests. Test both live output and restart.
+        path = EVIDENCE.parent / "scheduling/input-review/model.jsonl"
+        samples = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+        self.assertEqual({(r["sku"], r["region"]) for r in samples if r["role"] == "inventory"},
+                         set(product(self.catalog.priority, self.catalog.regions)))
+        self.assertEqual(sum(r["role"] == "pricing" for r in samples), 6)
+        model = Model("http://model.invalid", "replay")
+        workspace = Workspace(self.catalog, model, self.folder)
+        for sample in samples:
+            data = sample["after"]
+            def respond(payload):
+                usage = dict(prompt_tokens=data["call"]["input_tokens"], completion_tokens=data["call"]["output_tokens"])
+                return dict(choices=[dict(message=dict(content=data["raw"]))], usage=usage)
+            payload = dict(role=sample["role"], sku=sample["sku"])
+            if sample["role"] == "inventory":
+                payload.update(region=sample["region"])
+            else:
+                payload.update(coupon=f'{sample["coupon"] / 100:.2f}', min_margin="15")
+            with self.subTest(payload=payload), patch.object(Model, "request", side_effect=respond):
+                view = workspace.spot(payload)
+                self.assertEqual(view["output"]["rows"][sample["sku"]], sample["output"])
+                self.assertEqual(view["records"][-1]["data"], data["message"])
+                self.assertTrue(view["assessment"]["model_verified"])
+        fresh = Workspace(self.catalog, model, self.folder)
+        self.assertEqual(fresh.archive_errors, {})
+        self.assertEqual(len(fresh.views), len(samples))
+        for view in fresh.views.values():
+            self.assertTrue(assess_explanations(view["records"], view["mode"])["model_verified"])
 
     def test_imported_rows_keep_both_sources_and_one_dispatch(self):
         for n in (200, 210, 211):

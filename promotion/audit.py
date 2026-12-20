@@ -324,6 +324,11 @@ def check_turn(records, session, dispatch):
             checks = output.get("resolutions", [])
             require(checks and note["evidence_ids"] == [r["id"] for r in checks]
                     and matches_resolutions(note["text"].split("；"), checks), rid, "核查编号与对应说明不符")
+        if call.get("per_stock"):
+            require(data["role"] == "inventory" and output["region"] in note["text"] and len(output["rows"]) == 1
+                    and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]
+                    and check_summary(note["text"], output) and not missing_results(note["text"], output),
+                    rid, "库存编号与商品说明不符")
         if call.get("per_price"):
             require(data["role"] == "pricing" and "rows" in output
                     and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]

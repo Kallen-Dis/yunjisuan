@@ -1,0 +1,236 @@
+[
+  {
+    "input": "neutral",
+    "messages": [
+      "已核对当前产物",
+      "已核对当前产物",
+      "已核对当前产物"
+    ],
+    "before": {
+      "business_passed": true,
+      "model_verified": true,
+      "complete": null
+    },
+    "after": {
+      "business_passed": true,
+      "model_verified": false,
+      "complete": 0
+    }
+  },
+  {
+    "input": "partial",
+    "messages": [
+      "区域 华东。A 可售 300 件；B 可售 210 件；C 可售 110 件；D 可售 250 件；E 库存待核实",
+      "最低单件利润为15元",
+      "选择 A，活动限量 200 件，单件利润 21.00 元。"
+    ],
+    "before": {
+      "business_passed": true,
+      "model_verified": true,
+      "complete": null
+    },
+    "after": {
+      "business_passed": true,
+      "model_verified": false,
+      "complete": 2
+    }
+  },
+  {
+    "input": "complete",
+    "messages": [
+      "区域 华东。A 可售 300 件；B 可售 210 件；C 可售 110 件；D 可售 250 件；E 库存待核实",
+      "A单件利润21元，达标；B单件利润36元，达标；C单件利润37元，达标；D单件利润15元，达标；E单件利润51元，达标",
+      "选择 A，活动限量 200 件，单件利润 21.00 元。"
+    ],
+    "before": {
+      "business_passed": true,
+      "model_verified": true,
+      "complete": null
+    },
+    "after": {
+      "business_passed": true,
+      "model_verified": true,
+      "complete": 3
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\nB库存150件",
+    "strategy": "dynamic",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南库存：A库存120件\nB库存150件",
+    "strategy": "dynamic",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\n华东仓：\nB库存210件",
+    "strategy": "dynamic",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\nB库存150件",
+    "strategy": "round-robin",
+    "before": {
+      "turns": 6,
+      "remaining": 0,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南库存：A库存120件\nB库存150件",
+    "strategy": "round-robin",
+    "before": {
+      "turns": 6,
+      "remaining": 0,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\n华东仓：\nB库存210件",
+    "strategy": "round-robin",
+    "before": {
+      "turns": 6,
+      "remaining": 0,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 6,
+      "remaining": 0,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\nB库存150件",
+    "strategy": "reuse",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南库存：A库存120件\nB库存150件",
+    "strategy": "reuse",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 3,
+      "remaining": 3,
+      "verified": [],
+      "can_change_coupon": true,
+      "selected": "B"
+    }
+  },
+  {
+    "input": "华南仓：\nA库存120件\n华东仓：\nB库存210件",
+    "strategy": "reuse",
+    "before": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "A",
+        "B"
+      ],
+      "can_change_coupon": false
+    },
+    "after": {
+      "turns": 5,
+      "remaining": 1,
+      "verified": [
+        "B"
+      ],
+      "can_change_coupon": false
+    }
+  }
+]

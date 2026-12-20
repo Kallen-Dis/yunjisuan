@@ -23,6 +23,8 @@ test_conflicts_follow_only_current_evidence (test_claim_scope.ClaimScopeTests.te
 test_region_heading_is_not_lost_across_pasted_rows (test_claim_scope.ClaimScopeTests.test_region_heading_is_not_lost_across_pasted_rows) ... ok
 test_single_subject_checks_each_metric_without_changing_the_limit (test_claim_scope.ClaimScopeTests.test_single_subject_checks_each_metric_without_changing_the_limit) ... ok
 test_two_unknown_values_need_two_distinguishable_replies (test_claim_scope.ClaimScopeTests.test_two_unknown_values_need_two_distinguishable_replies) ... ok
+test_warehouse_heading_preserves_budget_and_disagreement_scope (test_claim_scope.ClaimScopeTests.test_warehouse_heading_preserves_budget_and_disagreement_scope) ... ok
+test_warehouse_section_covers_first_and_subsequent_rows (test_claim_scope.ClaimScopeTests.test_warehouse_section_covers_first_and_subsequent_rows) ... ok
 test_wrong_region_cannot_use_up_turns_needed_for_real_update (test_claim_scope.ClaimScopeTests.test_wrong_region_cannot_use_up_turns_needed_for_real_update) ... ok
 test_all_reductions_on_small_catalog (test_decisions.DecisionTests.test_all_reductions_on_small_catalog) ... ok
 test_budget_cut_clears_explanation (test_decisions.DecisionTests.test_budget_cut_clears_explanation) ... ok
@@ -59,7 +61,9 @@ test_missing_rows_null_values_and_repeated_keys (test_handoff.HandoffTests.test_
 test_model_cannot_cite_an_unrelated_valid_record (test_handoff.HandoffTests.test_model_cannot_cite_an_unrelated_valid_record) ... ok
 test_no_old_alternative_or_stale_claim_after_interruption (test_handoff.HandoffTests.test_no_old_alternative_or_stale_claim_after_interruption) ... ok
 test_option_label_checks_all_facts (test_handoff.HandoffTests.test_option_label_checks_all_facts) ... ok
+test_replay_changed_input_annotations_and_archive (test_handoff.HandoffTests.test_replay_changed_input_annotations_and_archive) ... ok
 test_single_sku_explanation_and_amounts (test_handoff.HandoffTests.test_single_sku_explanation_and_amounts) ... ok
+test_stock_annotation_requires_correct_sku_region_count_and_reference (test_handoff.HandoffTests.test_stock_annotation_requires_correct_sku_region_count_and_reference) ... ok
 test_supplied_files_original_traces_and_real_planner_runs (test_handoff.HandoffTests.test_supplied_files_original_traces_and_real_planner_runs) ... ok
 test_all_combinations_against_new_runs (test_impact.ImpactTests.test_all_combinations_against_new_runs) ... ok
 test_boundary_and_budget (test_impact.ImpactTests.test_boundary_and_budget) ... ok
@@ -94,6 +98,7 @@ test_exhausted_budget_cannot_export_stale_plan (test_promotion.PromotionTests.te
 test_export_has_replayable_paths_and_final_ids (test_promotion.PromotionTests.test_export_has_replayable_paths_and_final_ids) ... ok
 test_independent_roles_and_planner_supplied_inputs (test_promotion.PromotionTests.test_independent_roles_and_planner_supplied_inputs) ... ok
 test_model_annotations_and_usage_are_validated (test_promotion.PromotionTests.test_model_annotations_and_usage_are_validated) ... ok
+test_truthful_partial_answer_is_not_complete (test_promotion.PromotionTests.test_truthful_partial_answer_is_not_complete) ... ok
 test_utf8_interactive_cli_with_pipe (test_promotion.PromotionTests.test_utf8_interactive_cli_with_pipe) ... ok
 test_changed_offline_and_fallback_statements_are_rejected (test_recovery.RecoveryTests.test_changed_offline_and_fallback_statements_are_rejected) ... ok
 test_cli_accept_and_cancel (test_recovery.RecoveryTests.test_cli_accept_and_cancel) ... ok
@@ -137,10 +142,11 @@ test_same_answer_cannot_substitute_for_prescribed_input (test_trial_integrity.Tr
 test_same_identifiers_do_not_guarantee_correct_evidence (test_trial_integrity.TrialIntegrityTests.test_same_identifiers_do_not_guarantee_correct_evidence) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
+test_report_review_recalculates_messages_without_changing_source (test_web.WebWorkspaceTests.test_report_review_recalculates_messages_without_changing_source) ... ok
 test_retest_traces_match_their_own_report (test_web.WebWorkspaceTests.test_retest_traces_match_their_own_report) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
 
 ----------------------------------------------------------------------
-Ran 141 tests in 22.475s
+Ran 147 tests in 24.246s
 
 OK

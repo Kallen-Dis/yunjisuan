@@ -275,3 +275,40 @@ def missing_results(summary, output):
     if output["status"] == "blocked":
         return []
     return [label for label in ("限量", "单件利润") if label not in covered]
+
+
+def assess_explanations(records, mode):
+    """Grade actual messages, independently of older success flags and cached gap lists."""
+    if mode == "offline":
+        return dict(complete_model_calls=None, incomplete_model_calls=None, model_verified=None)
+    index = {r["id"]: r for r in records}
+    calls = [r for r in records if r["kind"] == "model_call"]
+    actions = [r for r in records if r["kind"] == "dispatch" and r["data"]["action"] != "no_work"]
+    complete = incomplete = 0
+    usage = True
+    for record in calls:
+        call = record["data"]
+        if call["status"] != "ok":
+            continue
+        usage &= all(type(call.get(k)) is int and call[k] > 0 for k in ("input_tokens", "output_tokens"))
+        # Model calls are followed by the actual product and its attributed message.
+        pair = records[record["seq"]:record["seq"] + 2]
+        if [r["kind"] for r in pair] != ["artifact", "message"]:
+            incomplete += 1
+            continue
+        product, message = pair
+        note = message["data"]
+        out = product["data"]["output"]
+        text, ids = note["text"], note["evidence_ids"]
+        selection = out.get("judgments", {}).get("selection")
+        if (note["origin"] == "llm" and note["speaker"] == product["data"]["role"]
+                and message["refs"] == [product["id"], *ids] and ids
+                and all(i in index and i in product["refs"] and i in record["refs"] for i in ids)
+                and (not selection or selection in ids)
+                and check_summary(text, out) and not missing_results(text, out)
+                and not uncited_results(text, out, ids)):
+            complete += 1
+        else:
+            incomplete += 1
+    return dict(complete_model_calls=complete, incomplete_model_calls=incomplete,
+                model_verified=bool(calls) and complete == len(calls) == len(actions) and usage)

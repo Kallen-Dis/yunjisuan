@@ -104,6 +104,35 @@ class PromotionTests(unittest.TestCase):
             statuses = [row["data"]["status"] for row in records.values() if row["kind"] == "resolution"]
             self.assertEqual(statuses, ["rejected", "rejected"])
 
+    def test_truthful_partial_answer_is_not_complete(self):
+        model = Model("http://model.invalid/api", "mock")
+        case = self.cases["E01"]
+        for selected in ("inventory", "pricing", "planner", None):
+            def respond(payload):
+                facts = json.loads(payload["messages"][1]["content"])
+                text, ids = facts["verified_summary"], facts["evidence_ids"]
+                if selected == "inventory" and "库存" in text:
+                    text, ids = "A可售300件", ids[:1]
+                elif selected == "pricing" and "达标" in text:
+                    text = "最低单件利润为15元"
+                elif selected == "planner" and "选择" in text:
+                    text = "选择A"
+                content = json.dumps(dict(summary=text, evidence_ids=ids))
+                return dict(choices=[dict(message=dict(content=content))],
+                            usage=dict(prompt_tokens=17, completion_tokens=5))
+            with self.subTest(selected=selected), patch.object(Model, "request", side_effect=respond):
+                session = replay(case, self.catalog, model, "dynamic", 9)
+                report = evaluate(case, session)
+                self.assertTrue(report["passed"], report["failures"])
+                self.assertEqual(report["failed_model_calls"], 0)
+                self.assertEqual(report["complete_model_calls"], 2 if selected else 3)
+                self.assertEqual(report["incomplete_model_calls"], 1 if selected else 0)
+                self.assertIs(report["model_verified"], selected is None)
+                for record in session.trace.records:
+                    if record["kind"] == "model_call":
+                        record["data"].pop("missing_results", None)
+                self.assertEqual(evaluate(case, session)["model_verified"], selected is None)
+
     def test_model_annotations_and_usage_are_validated(self):
         def fake_urlopen(request, timeout):
             request_body = json.loads(request.data)
@@ -119,6 +148,10 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(session.metrics()["failed_model_calls"], 0)
         notes = [row["data"] for row in session.trace.records if row["kind"] == "message"]
         self.assertEqual([note["origin"] for note in notes], ["llm"] * 3)
+        report = evaluate(self.cases["E01"], session)
+        self.assertTrue(report["passed"])
+        self.assertFalse(report["model_verified"])
+        self.assertEqual((report["complete_model_calls"], report["incomplete_model_calls"]), (0, 3))
 
         fabricated = {"choices": [{"message": {"content": '{"summary":"存疑","evidence_ids":["made-up"]}'}}]}
         with patch("promotion.model.urlopen", side_effect=lambda *args, **kwargs: BytesIO(json.dumps(fabricated).encode())):

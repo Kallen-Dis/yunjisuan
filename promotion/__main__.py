@@ -10,6 +10,7 @@ from .data import Catalog, money
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session
 from .evaluation import compare, load_cases, replay
 from .model import Model
+from .grounding import assess_explanations
 from .independent import run_independent
 from .trace import read_trace, walk_records
 
@@ -34,6 +35,7 @@ def run_agent(args, catalog, model):
     path = trace.write(args.out)
     payload = {"role": args.role, "mode": model.mode, "artifact_id": result.id,
                "output": result.output, "trace": str(path)}
+    payload.update(assess_explanations(trace.records, model.mode))
     if args.role == "planner":
         payload["review"] = explain(trace.index, result.id)
     if args.save:
@@ -192,6 +194,7 @@ def run_chat(args, catalog, model):
     path = session.trace.write(args.out)
     result = {"final_record": session.final_id, "trace": str(path),
               "final": session.finish(), "metrics": session.metrics()}
+    result["metrics"].update(assess_explanations(session.trace.records, model.mode))
     if result["final"]["finish_reason"] == "turn_budget_exhausted":
         result["remaining_steps"] = session.remaining_steps()
     else:
@@ -277,8 +280,9 @@ def main(argv=None):
                                f"证据 {item['evidence_valid']}/{item['evidence_total']}")
                     if item["model_mode"] != "offline":
                         tokens = item["total_tokens"] if item["total_tokens"] is not None else "无完整用量"
-                        message += (f"，模型 {item['successful_model_calls']}/{item['model_calls']} 次有效，"
-                                    f"Token {tokens}")
+                        verdict = "通过" if item["model_verified"] else "未通过"
+                        message += (f"，模型核验{verdict}，说明完整 {item['complete_model_calls']}/{item['model_calls']}，"
+                                    f"漏答 {item['incomplete_model_calls']}，回退 {item['failed_model_calls']}，Token {tokens}")
                     print(message, flush=True)
                 print(f"实验输出：{folder}")
                 return int(any(not item["passed"] or item["model_verified"] is False for item in reports))

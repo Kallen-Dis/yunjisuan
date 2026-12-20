@@ -50,6 +50,20 @@ class WebWorkspaceTests(unittest.TestCase):
                 self.assertEqual([r["data"]["role"] for r in result["records"] if r["kind"] == "dispatch"],
                                  [payload["role"]])
 
+    def test_report_review_recalculates_messages_without_changing_source(self):
+        old = self.workspace.reviewed_comparisons()
+        new = self.workspace.reviewed_comparisons(retest=True)
+        self.assertEqual(sum(r["complete_model_calls"] for r in old), 16)
+        self.assertEqual(sum(r["incomplete_model_calls"] for r in old), 20)
+        self.assertEqual(sum(r["complete_model_calls"] for r in new), 36)
+        self.assertTrue(all(r["passed"] and r["archived_model_verified"] for r in old + new))
+        self.assertTrue(all(not r["model_verified"] for r in old))
+        self.assertTrue(all(r["model_verified"] for r in new))
+        self.assertEqual(self.workspace.comparisons, read_json(SUBMISSION_COMPARISON / "report.json"))
+        self.workspace.retests[0]["model_calls"] += 1
+        with self.assertRaisesRegex(ValueError, "统计"):
+            self.workspace.reviewed_comparisons(retest=True)
+
     def test_retest_traces_match_their_own_report(self):
         workspace = self.workspace
         self.assertTrue(workspace.meta()["has_retest"])
