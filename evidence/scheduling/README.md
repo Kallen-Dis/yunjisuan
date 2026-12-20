@@ -2,6 +2,8 @@
 
 ## 改动与实测
 
+[同一行换仓、疑问句与多商品核查](message-scope/README.md) · [三种策略的前后对照](message-scope/comparison.jsonl) · [本地模型会话](message-scope/trace.jsonl)
+
 [单项与多项核查、跨区清单、对照表复核](claim-review/README.md) · [连续会话日志](claim-review/trace.jsonl)
 
 [换输入抽测、按仓库核查和模型回答完整性](input-review/README.md) · [本轮四例真实模型对照](input-review/comparison/report.csv)

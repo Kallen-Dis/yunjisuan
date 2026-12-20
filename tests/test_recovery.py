@@ -93,6 +93,65 @@ class RecoveryTests(unittest.TestCase):
             path.write_text(json.dumps(saved), encoding="utf8")
             self.assertIn(path.name, Workspace(self.catalog, Model(), self.path).archive_errors)
 
+    def test_missing_and_inconsistent_planner_inputs_are_isolated(self):
+        original = self.w.reference_stock
+        folder = self.path / "input"
+        folder.mkdir()
+        self.w.reference_stock = folder / "inventory.json"
+        bad = read_json(original)
+        bad["output"]["rows"]["A"]["available"] += 1
+        for content in (None, "{", "[]", json.dumps(bad)):
+            if content is not None:
+                self.w.reference_stock.write_text(content, encoding="utf8")
+            meta = self.w.meta()
+            self.assertIsNone(meta["planner_inputs"])
+            self.assertIn("策划抽测", meta["planner_error"])
+            with self.assertRaisesRegex(ValueError, "输入文件"):
+                self.w.spot(dict(role="planner", quantity=211))
+        self.assertEqual(self.w.history(), [])
+        self.assertEqual(self.w.create_chat({})["output"]["sku"], "A")
+        self.assertEqual(self.w.spot(dict(role="inventory", sku="B", region="华南"))["metrics"]["model_calls"], 0)
+        self.w.reference_stock.write_bytes(original.read_bytes())
+        pricing = self.w.reference_pricing
+        self.w.reference_pricing = folder / "pricing.json"
+        for content in (None, "{}", json.dumps(read_json(original))):
+            if content is not None:
+                self.w.reference_pricing.write_text(content, encoding="utf8")
+            meta = self.w.meta()
+            self.assertIsNone(meta["planner_inputs"])
+            self.assertIn("pricing.json", meta["planner_error"])
+            self.assertNotIn(str(folder), meta["planner_error"])
+        self.assertEqual(self.w.spot(dict(role="pricing", sku="A", coupon="35",
+                                          min_margin="15"))["metrics"]["model_calls"], 0)
+        self.w.reference_pricing = pricing
+        self.assertIsNone(self.w.meta()["planner_error"])
+        self.assertEqual(self.w.spot(dict(role="planner", quantity=211))["output"]["status"], "blocked")
+
+    def test_spot_usage_is_rebuilt_when_reopened_in_a_different_mode(self):
+        def answer(payload):
+            source = json.loads(payload["messages"][1]["content"])
+            return dict(choices=[dict(message=dict(content=json.dumps(source)))],
+                        usage=dict(prompt_tokens=52, completion_tokens=14))
+
+        online = Workspace(self.catalog, Model("http://model.invalid", "controlled"), self.path)
+        with patch.object(Model, "request", side_effect=answer):
+            view = online.spot(dict(role="inventory", sku="B", region="华南"))
+        self.assertEqual(view["metrics"]["total_tokens"], 66)
+        self.assertTrue(view["assessment"]["model_verified"])
+        path = self.path / (view["id"] + ".json")
+        saved = read_json(path)
+        for fake in (None, dict(model_calls=999, total_tokens=999)):
+            saved.pop("metrics", None)
+            if fake:
+                saved["metrics"] = fake
+            saved["impact"] = {"current": "wrong"}
+            path.write_text(json.dumps(saved), encoding="utf8")
+            fresh = Workspace(self.catalog, Model(), self.path).view(view["id"])
+            self.assertEqual(fresh["mode"], "llm")
+            self.assertEqual(fresh["metrics"], view["metrics"])
+            self.assertNotIn("impact", fresh)
+            self.assertEqual(read_json(path), saved)
+
     def test_spot_replay_rejects_cross_product_reference(self):
         view = self.w.spot(dict(role="planner", quantity=210))
         path = self.path / (view["id"] + ".json")

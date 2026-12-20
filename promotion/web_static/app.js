@@ -237,6 +237,10 @@ function renderMessages(scroll) {
     intro.append(node("p", "", view.kind === "spot" ?
         "本次仅执行选中的角色。结果可回查输入和所引用的资料。" :
         `华东与华南模拟库存 · ${strategyNames[view.strategy]} · ${view.metrics.turns} 个调度回合`));
+    const model = view.records.find(r => r.kind === "session")?.data.model_name ||
+        view.records.find(r => r.kind === "model_call")?.data.model;
+    const mode = view.mode === "offline" ? "离线规则" : view.mode === "local-llm" ? "本地模型" : "在线模型";
+    intro.append(node("p", "section-note", "本次记录 · " + mode + (model ? " · " + model : "")));
     list.append(intro);
     const byRecord = new Map(view.records.map(r => [r.id, r]));
     for (const record of view.records) {
@@ -748,16 +752,15 @@ function renderEvidence(container) {
         const usage = m.total_tokens == null ? "Token 用量不完整" :
             `输入 ${number(m.input_tokens)} · 输出 ${number(m.output_tokens)} Token`;
         container.append(node("p", "section-note",
-            `模型调用 ${m.model_calls} 次 · 回退 ${m.failed_model_calls} 次 · ${usage}`));
+            `模型调用 ${m.model_calls} 次 · 回退 ${m.failed_model_calls} 次 · ${usage}` +
+            (view.kind === "spot" && m.failed_model_calls ? " · 已采用规则说明" : "")));
     }
     const quality = view.assessment;
     if (quality?.model_verified != null) {
         const verdict = quality.model_verified ? "模型核验通过" : "模型核验未通过";
-        const calls = view.metrics?.model_calls ?? 1;
-        const fallback = view.kind === "spot" && view.records.some(r => r.data.origin === "fallback");
+        const calls = view.metrics.model_calls;
         container.append(node("p", "section-note",
-            `${verdict} · 说明完整 ${quality.complete_model_calls}/${calls} · 漏答 ${quality.incomplete_model_calls} 次` +
-            (fallback ? " · 已采用规则说明" : "")));
+            `${verdict} · 说明完整 ${quality.complete_model_calls}/${calls} · 漏答 ${quality.incomplete_model_calls} 次`));
     }
     if (view.kind === "chat") {
         const c = view.constraints;
@@ -965,15 +968,17 @@ function renderSpotFields() {
     }
     if (role === "inventory") {
         fields.append(selectField("region", "区域", state.meta.regions.map((name) => [name, name]), "华南"));
-        hint.textContent = "A 在华南可售 120 件。可现场改为 B 或库存待核实的 E。";
+        hint.textContent = "可对比同一商品在华东和华南的可售量，或选择 E 检查库存缺失时的处理。";
     } else if (role === "pricing") {
         fields.append(numberField("coupon", "券额（元）", 21, 0, 0.01),
             numberField("min_margin", "最低利润（元）", 15, 0, 0.01));
-        hint.textContent = "D 发 21 元券时单件利润为 14 元。换成 20 元券时恰好达标。";
+        hint.textContent = "可固定商品和最低利润，只调整券额，比较单件利润及达标结果。";
     } else {
         fields.append(numberField("quantity", "活动数量（件）", 210, 1, 1));
         const inputs = state.meta.planner_inputs;
-        hint.textContent = `使用${inputs.region}库存与 ${money(inputs.coupon)} 券归档定价。可用 210 和 211 件测试库存上限。`;
+        hint.textContent = inputs ?
+            `使用${inputs.region}库存与 ${money(inputs.coupon)} 券归档定价，最低单件利润 ${money(inputs.min_margin)}。可比较不同活动数量下的选品结果。` :
+            state.meta.planner_error;
     }
 }
 
@@ -1018,9 +1023,29 @@ byId("spot-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const payload = Object.fromEntries(new FormData(event.target));
     if (payload.quantity !== undefined) payload.quantity = Number(payload.quantity);
-    byId("spot-dialog").close();
+    const dialog = byId("spot-dialog");
+    const controls = [...event.target.elements];
     task(async () => {
-        setView(await request("/api/spot-checks", payload));
+        const hint = byId("spot-hint");
+        hint.textContent = "正在核对输入并运行抽测…";
+        controls.forEach(control => { control.disabled = true; });
+        let view;
+        try {
+            view = await request("/api/spot-checks", payload);
+        } catch (error) {
+            if (!dialog.open) throw error;
+            hint.textContent = error.message;
+            return;
+        } finally {
+            controls.forEach(control => { control.disabled = false; });
+        }
+        if (dialog.open) dialog.close();
+        if (view.role === "planner") {
+            const {region, coupon, min_margin} = view.constraints;
+            state.meta.planner_inputs = {region, coupon, min_margin};
+            state.meta.planner_error = null;
+        }
+        setView(view);
         await refreshHistory();
     });
 });

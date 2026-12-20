@@ -367,7 +367,8 @@ def trace_metrics(records):
     """Use the same count and missing-usage rules for running and saved sessions."""
     calls = [row["data"] for row in records if row["kind"] == "model_call"]
     dispatches = [row["data"] for row in records if row["kind"] == "dispatch"]
-    after = [row for row in dispatches if row["phase"] == "after_intervention"]
+    # Independent checks have one dispatch, with no group-chat intervention.
+    after = [row for row in dispatches if row.get("phase") == "after_intervention"]
     effective = [(index, row) for index, row in enumerate(after, start=1) if row["action"] != "no_work"]
     first_index, first_action = effective[0] if effective else (None, {})
     has_usage = bool(calls) and all(

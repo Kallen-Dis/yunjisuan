@@ -106,6 +106,10 @@ def check_spot(view, catalog, index):
     calls = [r["data"] for r in rows if r["kind"] == "model_call"]
     turn = [r for r in rows if not (r["kind"] == "artifact" and r["data"].get("imported"))]
     check_turn(turn, dict(model_mode=view["mode"], model_name=calls[0]["model"] if calls else None), dispatch)
+    # Old spot checks have no metrics. Use only this role's own model call.
+    view["metrics"] = trace_metrics(rows)
+    for name in ("impact", "final_id", "remaining", "strategy"):
+        view.pop(name, None)
     view["review"] = explain(index, product["id"]) if role == "planner" else None
     view["title"] = f"{ROLE_NAMES[role]}抽测"
 
@@ -187,14 +191,31 @@ class Workspace:
                 continue
             self.views[saved["id"]] = saved
 
+    def planner_inputs(self):
+        params = {}
+        for role, path, fields in (
+            ("inventory", self.reference_stock, ("region",)),
+            ("pricing", self.reference_pricing, ("coupon", "min_margin")),
+        ):
+            try:
+                artifact = read_json(path)
+                params.update({name: artifact["output"][name] for name in fields})
+                constraints = self.catalog.defaults.update(params, self.catalog.regions)
+                checked_rows(artifact, role, self.catalog, constraints)
+            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+                reason = "无法读取" if isinstance(exc, OSError) else "内容无法通过核对"
+                raise ValueError(f"策划抽测的{ROLE_NAMES[role]}输入文件{reason}，请检查 {path.name} 后重试。") from exc
+        return params
+
     def meta(self):
-        stock = read_json(self.reference_stock)["output"]
-        pricing = read_json(self.reference_pricing)["output"]
+        try:
+            inputs, error = self.planner_inputs(), None
+        except ValueError as exc:
+            inputs, error = None, str(exc)
         return {
             "roles": ROLE_NAMES, "products": list(self.catalog.products.values()),
             "regions": self.catalog.regions, "defaults": asdict(self.catalog.defaults),
-            "planner_inputs": {"region": stock["region"], "coupon": pricing["coupon"],
-                               "min_margin": pricing["min_margin"]},
+            "planner_inputs": inputs, "planner_error": error,
             "model": {"mode": self.model.mode, "name": self.model.name},
             "has_retest": bool(self.retests),
             "unavailable_archives": sorted(self.archive_errors),
@@ -334,7 +355,7 @@ class Workspace:
             quantity = payload.get("quantity")
             if type(quantity) is not int or not 1 <= quantity <= 2**53 - 1:
                 raise ValueError("活动数量须为网页可精确表示的正整数。")
-            params = {**self.meta()["planner_inputs"], "quantity": quantity}
+            params = {**self.planner_inputs(), "quantity": quantity}
             inputs = {"inventory_path": self.reference_stock, "pricing_path": self.reference_pricing}
         elif role == "inventory":
             params = {"region": payload.get("region")}
@@ -351,6 +372,7 @@ class Workspace:
                 "editable": False, "status": "finished", "updated": datetime.now(timezone.utc).isoformat(),
                 "role": role, "constraints": asdict(constraints), "skus": skus,
                 "artifact_id": result.id, "output": result.output, "records": trace.records,
+                "metrics": trace_metrics(trace.records),
                 "review": explain(trace.index, result.id) if role == "planner" else None,
                 "mode": self.model.mode,
             })

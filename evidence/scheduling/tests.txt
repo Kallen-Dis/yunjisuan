@@ -14,6 +14,7 @@ test_collapsing_repeats_preserves_disagreement_and_original (test_claim_binding.
 test_historical_and_new_claims_share_neither_metric_nor_product (test_claim_binding.BindingTests.test_historical_and_new_claims_share_neither_metric_nor_product) ... ok
 test_local_limits_follow_the_number_of_checks_not_input_length (test_claim_binding.BindingTests.test_local_limits_follow_the_number_of_checks_not_input_length) ... ok
 test_multi_claim_key_order_not_value_order (test_claim_binding.BindingTests.test_multi_claim_key_order_not_value_order) ... ok
+test_multi_stock_verdict_alone_is_not_a_complete_reply (test_claim_binding.BindingTests.test_multi_stock_verdict_alone_is_not_a_complete_reply) ... ok
 test_partial_summary_and_swapped_trace (test_claim_binding.BindingTests.test_partial_summary_and_swapped_trace) ... ok
 test_recorded_pair (test_claim_binding.BindingTests.test_recorded_pair) ... ok
 test_same_turn_wrong_reference_and_replay (test_claim_binding.BindingTests.test_same_turn_wrong_reference_and_replay) ... ok
@@ -23,9 +24,13 @@ test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests
 test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
 test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
 test_conflicts_follow_only_current_evidence (test_claim_scope.ClaimScopeTests.test_conflicts_follow_only_current_evidence) ... ok
+test_full_width_values_keep_original_and_exact_cents (test_claim_scope.ClaimScopeTests.test_full_width_values_keep_original_and_exact_cents) ... ok
+test_message_comparisons_replay_all_strategies (test_claim_scope.ClaimScopeTests.test_message_comparisons_replay_all_strategies) ... ok
 test_pasted_annotations_keep_their_warehouse_until_reset (test_claim_scope.ClaimScopeTests.test_pasted_annotations_keep_their_warehouse_until_reset) ... ok
 test_region_heading_is_not_lost_across_pasted_rows (test_claim_scope.ClaimScopeTests.test_region_heading_is_not_lost_across_pasted_rows) ... ok
+test_region_switch_in_one_line_and_following_row (test_claim_scope.ClaimScopeTests.test_region_switch_in_one_line_and_following_row) ... ok
 test_single_subject_checks_each_metric_without_changing_the_limit (test_claim_scope.ClaimScopeTests.test_single_subject_checks_each_metric_without_changing_the_limit) ... ok
+test_tag_questions_and_uncertain_claims_preserve_the_budget (test_claim_scope.ClaimScopeTests.test_tag_questions_and_uncertain_claims_preserve_the_budget) ... ok
 test_two_unknown_values_need_two_distinguishable_replies (test_claim_scope.ClaimScopeTests.test_two_unknown_values_need_two_distinguishable_replies) ... ok
 test_warehouse_heading_preserves_budget_and_disagreement_scope (test_claim_scope.ClaimScopeTests.test_warehouse_heading_preserves_budget_and_disagreement_scope) ... ok
 test_warehouse_section_covers_first_and_subsequent_rows (test_claim_scope.ClaimScopeTests.test_warehouse_section_covers_first_and_subsequent_rows) ... ok
@@ -108,11 +113,13 @@ test_changed_offline_and_fallback_statements_are_rejected (test_recovery.Recover
 test_cli_accept_and_cancel (test_recovery.RecoveryTests.test_cli_accept_and_cancel) ... ok
 test_corrupt_archives_do_not_hide_healthy_chats (test_recovery.RecoveryTests.test_corrupt_archives_do_not_hide_healthy_chats) ... ok
 test_failed_write_does_not_advance_or_finish_the_session (test_recovery.RecoveryTests.test_failed_write_does_not_advance_or_finish_the_session) ... ok
+test_missing_and_inconsistent_planner_inputs_are_isolated (test_recovery.RecoveryTests.test_missing_and_inconsistent_planner_inputs_are_isolated) ... ok
 test_replay_rebuilds_check_status_and_rejects_stale_outputs (test_recovery.RecoveryTests.test_replay_rebuilds_check_status_and_rejects_stale_outputs) ... ok
 test_replay_rejects_lookalike_numbers_and_invalid_failure_usage (test_recovery.RecoveryTests.test_replay_rejects_lookalike_numbers_and_invalid_failure_usage) ... ok
 test_seeded_schedules (test_recovery.RecoveryTests.test_seeded_schedules) ... ok
 test_spot_replay_checks_evidence_even_when_cache_matches (test_recovery.RecoveryTests.test_spot_replay_checks_evidence_even_when_cache_matches) ... ok
 test_spot_replay_rejects_cross_product_reference (test_recovery.RecoveryTests.test_spot_replay_rejects_cross_product_reference) ... ok
+test_spot_usage_is_rebuilt_when_reopened_in_a_different_mode (test_recovery.RecoveryTests.test_spot_usage_is_rebuilt_when_reopened_in_a_different_mode) ... ok
 test_usage_missing_or_malformed_is_not_a_model_pass (test_recovery.RecoveryTests.test_usage_missing_or_malformed_is_not_a_model_pass) ... ok
 test_warning_preserves_draft_and_binds_confirmation_to_turn (test_recovery.RecoveryTests.test_warning_preserves_draft_and_binds_confirmation_to_turn) ... ok
 test_audit_rejects_damaged_records (test_reliability.ReliabilityTests.test_audit_rejects_damaged_records) ... ok
@@ -155,6 +162,6 @@ test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_c
 test_unreadable_report_does_not_stop_sessions_or_other_archive (test_web.WebWorkspaceTests.test_unreadable_report_does_not_stop_sessions_or_other_archive) ... ok
 
 ----------------------------------------------------------------------
-Ran 155 tests in 21.805s
+Ran 162 tests in 22.437s
 
 OK

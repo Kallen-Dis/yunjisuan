@@ -99,6 +99,81 @@ class ClaimScopeTests(unittest.TestCase):
                 self.assertEqual([q["sku"] for q in claims], ["C"], data)
                 self.assertEqual(len(unclear), 2, data)
 
+    def test_message_comparisons_replay_all_strategies(self):
+        folder = ROOT.parent / "message-scope"
+        pairs = read(folder / "comparison.jsonl")
+        texts = {pair["text"] for pair in pairs}
+        self.assertEqual(len(texts), 9)
+        self.assertCountEqual([(p["text"], p["strategy"]) for p in pairs], product(texts, SESSION_STRATEGIES))
+        for pair in pairs:
+            s = start(pair["strategy"], 6)
+            s.apply_event(message(pair["text"]))
+            event = next(r["data"] for r in s.trace.records
+                         if r["kind"] == "event" and r["data"]["type"] == "message")
+            result = dict(claims=event["claims"], turns=s.turn)
+            if s.preview_update({"coupon": 3500})["fits"]:
+                s.apply_event(update(coupon=3500))
+            result.update(coupon=s.constraints.coupon, sku=s.finish()["sku"])
+            self.assertEqual(result, pair["after"], pair["text"])
+            audit(s.trace.records)
+        for name, failures in (("prior", 1), ("trace", 0)):
+            records = read(folder / (name + ".jsonl"))
+            audit(records)
+            calls = [r["data"] for r in records if r["kind"] == "model_call"]
+            self.assertEqual(len(calls), 10)
+            self.assertEqual(sum(c["status"] == "failed" for c in calls), failures)
+            self.assertEqual(records[-1]["data"]["sku"], "B")
+
+    def test_region_switch_in_one_line_and_following_row(self):
+        catalog = Catalog()
+        for region, first, stop, label, colon, tail in product(
+                catalog.regions, catalog.regions, "，,；;。！？\n",
+                ("仓", "仓库", "仓库存", "仓（今日）", "地区", "库存表", ""), "：:", "\n，；。"):
+            second = next(a for a in catalog.regions if a != first)
+            text = (f"{first}{label}{colon}A库存120件{stop}"
+                    f"{second}{label}{colon}B库存210件{tail}C库存110件")
+            claims, _ = parse_message(text, catalog, region)
+            expected = ["B", "C"] if region == second else ([] if stop == "？" else ["A"])
+            self.assertEqual([q["sku"] for q in claims], expected, text)
+        for header in ("华南仓 ", "华南仓", "华南仓库"):
+            for prefix in ("", "华东仓：A库存300件。"):
+                text = prefix + header + "Ｂ库存１５０件\nＣ库存１１０件"
+                self.assertEqual([q["sku"] for q in parse_message(text, catalog, "华东")[0]],
+                                 ["A"] if prefix else [], text)
+                self.assertEqual([q["sku"] for q in parse_message(text, catalog, "华南")[0]], ["B", "C"])
+        for item in ("B库存：150件", "B：库存150件"):
+            self.assertFalse(parse_message("华南，A库存120件；" + item, catalog, "华东")[0])
+
+    def test_tag_questions_and_uncertain_claims_preserve_the_budget(self):
+        for strategy in SESSION_STRATEGIES:
+            s = start(strategy, 6)
+            draft = s.current_ids()
+            for tail in ("对吗？", "是真的吗？", "对不对?", "对吧", "暂未核实", "待确认", "还没确认"):
+                event = message("A库存500件，限量400件，" + tail)
+                self.assertEqual(s.preview_message(event)["turns"], 0)
+                s.apply_event(event)
+                self.assertEqual(s.current_ids(), draft)
+                self.assertEqual(len(s.trace.records[-1]["data"]["clauses"]), 2)
+            self.assertEqual(s.turn, 3)
+            s.apply_event(update(coupon=3500))
+            self.assertEqual(s.finish()["sku"], "B")
+            audit(s.trace.records)
+        claims, unclear = parse_message("A库存300件。B有150件，对吗？C有110件", Catalog(), "华东")
+        self.assertEqual([q["sku"] for q in claims], ["A", "C"])
+        self.assertEqual(len(unclear), 1)
+
+    def test_full_width_values_keep_original_and_exact_cents(self):
+        s = start()
+        text = "Ａ库存３００件，单件利润－１．５０元；Ｂ限量２１０件"
+        s.apply_event(message(text))
+        event = next(r["data"] for r in s.trace.records if r["data"].get("type") == "message")
+        self.assertEqual(event["text"], text)
+        self.assertEqual([q["claimed"] for q in event["claims"]], [300, -150, 210])
+        self.assertEqual(s.finish()["quantity"], 200)
+        audit(s.trace.records)
+        for invalid in ("Ａ不能卖２００件", "Ｂ利润１．００１元", "Ｃ限量０件", "Ａ可售３００件？"):
+            self.assertFalse(parse_message(invalid, s.catalog, "华东")[0])
+
     def test_warehouse_heading_preserves_budget_and_disagreement_scope(self):
         for strategy in SESSION_STRATEGIES:
             s = start(strategy, 6)

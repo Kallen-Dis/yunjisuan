@@ -199,6 +199,22 @@ class BindingTests(unittest.TestCase):
                         self.assertFalse(note["evidence_ids"])
                     self.assertEqual(rows[-1]["data"]["quantity"], 200)
 
+    def test_multi_stock_verdict_alone_is_not_a_complete_reply(self):
+        for text in ("A库存300件，B库存210件", "A库存500件，B库存210件"):
+            for omit in (False, True):
+                def transform(facts):
+                    if not omit or "summary" in facts:
+                        return facts
+                    return {key: value[0] + value.split("，")[-1] for key, value in facts.items()}
+
+                rows = controlled(transform, text)
+                audit(rows)
+                call, = [r for r in rows if r["data"].get("per_resolution")]
+                note = rows[call["seq"] + 1]["data"]
+                self.assertEqual(note["origin"], "fallback" if omit else "llm")
+                self.assertIn("300", note["text"])
+                self.assertIn("210", note["text"])
+
     def test_multi_claim_key_order_not_value_order(self):
         for text in (SAMPLE, "B利润21元，B利润36元", "A有500件，A限量200件", "E有100件，E有200件"):
             rows = controlled(lambda d: dict(reversed(d.items())), text)
@@ -271,6 +287,9 @@ class BindingTests(unittest.TestCase):
         for before, after in zip(old, new):
             self.assertEqual(before["text"], after["text"])
             self.assertEqual(before["checks"], after["checks"])
+        stocks = read(ROOT.parent / "message-scope" / "batch.jsonl")
+        self.assertEqual(len(stocks), 4)
+        for after in new + stocks:
             session = start(strategy="dynamic")
             session.apply_event(message(after["text"]))
             artifact, = [r for r in session.trace.records if r["kind"] == "artifact"

@@ -34,6 +34,9 @@ def token_usage(usage, *, failed=False):
 
 def resolution_instruction(checks):
     """Use separate wording for an assertion, a proposed limit and an unknown stock."""
+    if len(checks) > 1 and all(row["metric"] == "stock" and row["status"] == "verified" for row in checks):
+        # Summarisation can collapse several matching stocks into verdicts without counts.
+        return "请原样输出以下 JSON 对象，保留每一个编号和完整中文原句，不合并，不省略。"
     if len(checks) != 1 or checks[0]["metric"] == "margin":
         return (
             "你是促销核查助手。按证据编号逐条简述核查结果，保留各项主张、核实值和结论。"

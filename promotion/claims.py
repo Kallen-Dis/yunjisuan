@@ -26,15 +26,43 @@ ANNOTATION = re.compile(
 )
 
 
+# Preserve the original message for replay. Translate only the full-width
+# forms of letters, digits and decimal signs used by the supported grammar.
+WIDTH = {n + 0xFEE0: n for n in range(33, 127) if chr(n).isalnum() or chr(n) in ".-"}
+TAG = re.compile(r"(?:是?真的|对|是|正确|准确|确定|属实|没错|可以|合理)(?:吗|么|吧)|对不对|是不是(?:真的)?")
+UNCERTAIN = re.compile(r"(?:暂时?|尚|还)?(?:未|没(?:有)?)(?:核实|确认)|(?:暂时?)?不确定|待(?:核实|确认)")
+
+
+def report_lines(text, areas):
+    """An explicit new heading may start after a sentence on the same line."""
+    for line in text.splitlines():
+        start = 0
+        for boundary in re.finditer(r"[，,；;。！？!?]\s*", line):
+            if line[boundary.start()] in "，," and not re.search(r"[件元]\s*$", line[start:boundary.start()]):
+                continue  # Do not split a joint heading such as 华东，华南.
+            tail = line[boundary.end():]
+            heading = HEADING.match(tail.translate(WIDTH))
+            if not heading:
+                continue
+            label = heading["label"]
+            explicit = heading[0].rstrip().endswith((":", "：", "】", "]"))
+            # An SKU with a colon (B库存：150件) continues the current area.
+            warehouse = "仓" in label and heading.end() < len(tail)
+            if heading["prefix"] or warehouse or (explicit and ("仓" in label or any(a in label for a in areas))):
+                yield line[start:boundary.end()]
+                start = boundary.end()
+        yield line[start:]
+
+
 def section_lines(text, areas, region):
     """A heading applies to all pasted rows, including a first row on the same line."""
     section = region
-    for line in text.splitlines():
+    for line in report_lines(text, areas):
         line = line.strip()
         if not line:
             section = region
             continue
-        heading = HEADING.match(line)
+        heading = HEADING.match(line.translate(WIDTH))
         if heading:
             raw = heading["label"]
             label = re.sub(r"\s+", "", raw).strip("【】[]")
@@ -86,8 +114,22 @@ def parse_line(line, section, areas, catalog, region, claims, unclear):
     subjects = set()
     parts = SPLIT.split(line) + [""]
     area = section
-    for raw, stop in zip(parts[::2], parts[1::2]):
-        original = clause = raw.strip()
+    # A detached confirmation question qualifies its comma-linked statement.
+    # Do not carry it across a semicolon, sentence boundary or warehouse title.
+    group_start = 0
+    qualified = {}
+    for i in range(0, len(parts) - 1, 2):
+        ending = parts[i + 1]
+        tail = re.sub(r"\s+", "", parts[i])
+        if i > group_start and (TAG.fullmatch(tail) or UNCERTAIN.fullmatch(tail)):
+            reason = "疑问句未作为事实采纳" if TAG.fullmatch(tail) else "消息注明尚未核实，未作为事实采纳"
+            qualified.update(dict.fromkeys(range(group_start, i, 2), reason))
+            group_start = i + 2
+        if ending not in ("，", ","):
+            group_start = i + 2
+    for i in range(0, len(parts) - 1, 2):
+        original, stop = parts[i].strip(), parts[i + 1]
+        clause = original.translate(WIDTH)
         mentioned = [a for a in areas if a in clause]
         if mentioned:
             next_area = mentioned[0] if len(mentioned) == 1 else None
@@ -100,6 +142,8 @@ def parse_line(line, section, areas, catalog, region, claims, unclear):
             if area != region:
                 result = ("地区与当前活动不一致" if mentioned and area else
                           f"沿用上文{area}，与当前活动地区不一致" if area else "请明确单一活动地区")
+            elif i in qualified:
+                result = qualified[i]
             else:
                 result = parse_clause(clause, stop, subjects, catalog)
             if isinstance(result, dict):
