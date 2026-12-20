@@ -842,6 +842,14 @@ function renderEvidence(container) {
 function renderCompare(container) {
     container.append(node("h2", "section-title", "动态调度与固定轮询"));
     if (!state.report) {
+        if (state.reportError) {
+            container.append(node("p", "section-note", state.reportError),
+                button("重新加载原报告", "evidence-link", () => loadComparison(false)));
+            if (state.meta.has_retest) {
+                container.append(button("查看优化版复测", "evidence-link", () => loadComparison(true)));
+            }
+            return;
+        }
         container.append(node("p", "section-note", "正在加载归档结果。"));
         return;
     }
@@ -1112,14 +1120,24 @@ byId("tab-compare").addEventListener("click", async () => {
     state.tab = "compare";
     state.proof = null;
     renderInsights();
-    if (state.report) return;
-    try {
-        state.report = await request("/api/comparisons");
-        if (state.tab === "compare") renderInsights();
-    } catch (error) {
-        showError(error.message);
-    }
+    if (!state.report) await loadComparison(false);
 });
+
+async function loadComparison(retest) {
+    if (state.loadingReport) return;
+    state.loadingReport = true;
+    state.reportError = null;
+    if (state.tab === "compare") renderInsights();
+    try {
+        state.report = await request(retest ? "/api/retests" : "/api/comparisons");
+        state.retest = retest;
+    } catch (error) {
+        state.reportError = error.message;
+    } finally {
+        state.loadingReport = false;
+        if (state.tab === "compare") renderInsights();
+    }
+}
 byId("open-settings").addEventListener("click", () => {
     byId("strategy").value = state.strategy;
     byId("settings-dialog").showModal();

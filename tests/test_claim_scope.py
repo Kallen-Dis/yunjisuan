@@ -1,5 +1,6 @@
 """Interventions must not borrow the wrong warehouse, product or constraint."""
 import unittest
+from itertools import product
 from pathlib import Path
 
 from promotion.audit import audit
@@ -77,6 +78,26 @@ class ClaimScopeTests(unittest.TestCase):
             self.assertEqual([q["sku"] for q in claims], ["B", "D"])
             self.assertEqual(len(unclear), 2)
             self.assertEqual(len(parse_message("A库存300件", catalog, region)[0]), 1)
+
+    def test_pasted_annotations_keep_their_warehouse_until_reset(self):
+        catalog = Catalog()
+        for region, other in (("华东", "华南"), ("华南", "华东")):
+            headers = ("{}仓（第二批）", "{}仓 12月20日", "{}库", "{}仓库库存表（单位：件）", "【{}仓】",
+                       "{}仓库存明细", "{}仓(已核实)", "当前区域：{}仓", "{}仓-库存表", "{}库存如下",
+                       "{}仓库 2026-12-20", "{}地区仓")
+            for template, sep, sku, newline in product(
+                    headers, ("：", ":", "：\n", "\n"), catalog.products, ("\r\n", "\n")):
+                data = newline.join([template.format(other) + sep + sku + "有333件", "B有150件",
+                                     template.format(region) + sep + sku + "库存123件", "D库存456件"])
+                claims, unclear = parse_message(data, catalog, region)
+                self.assertEqual([(q["sku"], q["claimed"]) for q in claims], [(sku, 123), ("D", 456)], data)
+                self.assertEqual(len(unclear), 2, data)
+            for header in ("上海仓，", "地区：上海\n", "北京仓（待核实）：", "华南仓/华东仓：",
+                           "【" + other + "仓】", other + "仓库 ", other + "仓"):
+                data = header + "A有120件\nB有150件\n\nC库存110件"
+                claims, unclear = parse_message(data, catalog, region)
+                self.assertEqual([q["sku"] for q in claims], ["C"], data)
+                self.assertEqual(len(unclear), 2, data)
 
     def test_warehouse_heading_preserves_budget_and_disagreement_scope(self):
         for strategy in SESSION_STRATEGIES:

@@ -307,7 +307,16 @@ def check_turn(records, session, dispatch):
                 and (note["evidence_ids"] == [call["summary_ref"]] if call["status"] == "ok"
                      else not note["evidence_ids"]), rid, "策划说明未引用本次选品判断")
     output = product["data"]["output"]
+    if "reply_limit" in call:
+        size = len(output.get("resolutions", []))
+        require(session["model_mode"] == "local-llm" and call.get("per_resolution") is True
+                and size >= 3 and same_value(call["reply_limit"], min(384, size * 48))
+                and (call.get("output_tokens") is None or (
+                    type(call["output_tokens"]) is int and call["output_tokens"] <= call["reply_limit"])),
+                rid, "多项核查的生成上限或用量与记录不符")
     if call["status"] == "failed":
+        require(all(k in call and (call[k] is None or (type(call[k]) is int and call[k] >= 0))
+                    for k in ("input_tokens", "output_tokens")), rid, "失败调用的用量记录不符")
         check_rule_note(note, output, rid, call)
     if "citation_error" in call or call.get("error") == "CitationMismatch":
         issue = call.get("citation_error")
@@ -374,7 +383,7 @@ def replay_chat(records, catalog, *, finished):
                          "dispatch", "dispatch_result", "reuse", "artifact", "message", "model_call",
                          "resolution", "judgment", "final"}, rid, "未知记录类型")
         require(seq <= 2 or version > 0, rid, "缺少初始事件")
-        require(final is None and record["seq"] == seq and rid not in index, rid, "日志顺序或编号错误")
+        require(final is None and same_value(record["seq"], seq) and rid not in index, rid, "日志顺序或编号错误")
         require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
         index[rid] = record
         if explanation is not None and kind != "invalidation":
@@ -397,7 +406,7 @@ def replay_chat(records, catalog, *, finished):
             event = rid
             if data["type"] == "message":
                 parsed, unclear = parse_message(data["text"], catalog, c.region)
-                require(parsed == data["claims"], rid, "主张与群聊原文不符")
+                require(same_value(parsed, data["claims"]), rid, "主张与群聊原文不符")
                 if unclear:
                     explanation = dict(status="pending", reason="clarification_required", clauses=unclear)
                 elif not parsed:
@@ -435,6 +444,12 @@ def replay_chat(records, catalog, *, finished):
                 incoming = data["claims"]
                 require(data["source"] == "group_chat" and (data["type"] != "confirm" or not incoming),
                         rid, "群聊来源或确认内容错误")
+                require(isinstance(incoming, list) and all(
+                    isinstance(q, dict) and set(q) == {"sku", "metric", "claimed"}
+                    and q["sku"] in catalog.products and q["metric"] in ("margin", "stock", "quantity")
+                    and type(q["claimed"]) is int
+                    and (q["metric"] == "margin" or q["claimed"] >= int(q["metric"] == "quantity"))
+                    for q in incoming), rid, "主张的商品、指标或数值不符")
                 pending = incoming
                 if "prior_checks" in data or refs:
                     links = data.get("prior_checks")
@@ -470,7 +485,7 @@ def replay_chat(records, catalog, *, finished):
                 claims.extend((rid, claim) for claim in pending)
             else:
                 raise AuditError(f"{rid}: 未知事件类型")
-            require(version == data["version"], rid, "事件版本错误")
+            require(same_value(version, data["version"]), rid, "事件版本错误")
         elif kind == "invalidation":
             stale = invalidated.pop(data["role"], None)
             require(stale and stale == data["stale_id"] and refs == [event, stale], rid, "失效对象不符")
@@ -488,7 +503,7 @@ def replay_chat(records, catalog, *, finished):
         elif kind == "constraint":
             field = data["field"]
             require(field in pending_fields, rid, "条件未变更或重复")
-            require(data["value"] == getattr(c, field) and data["version"] == version
+            require(same_value(data["value"], getattr(c, field)) and same_value(data["version"], version)
                     and refs == [event], rid, "条件来源错误")
             pending_fields.remove(field)
             fields[field] = rid

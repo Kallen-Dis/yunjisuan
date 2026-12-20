@@ -32,6 +32,30 @@ def token_usage(usage, *, failed=False):
     return counts
 
 
+def resolution_instruction(checks):
+    """Use separate wording for an assertion, a proposed limit and an unknown stock."""
+    if len(checks) != 1 or checks[0]["metric"] == "margin":
+        return (
+            "你是促销核查助手。按证据编号逐条简述核查结果，保留各项主张、核实值和结论。"
+            "只输出一个 JSON 对象，键为原证据编号，值为对应的中文字符串。"
+        )
+    row = checks[0]
+    if row["verified"] is None:
+        return (
+            "你是库存核查助手。库存未知，禁止补充任何库存数。请逐字复述输入中的商品、主张件数、"
+            "缺少库存记录的结论和括号内的编号。只返回原格式 JSON 对象，不增删内容。"
+        )
+    if row["metric"] == "quantity":
+        return (
+            f"你是库存核查助手。请完整复述输入 JSON，字符串必须以“{row['sku']}建议限量”开头。"
+            "保留商品字母、建议限量、实际可售件数及核验结论，只输出原格式 JSON，不增删内容。"
+        )
+    return (
+        f"你是库存核查助手。请逐字复述核查记录，以商品字母{row['sku']}开头，保留主张件数、实际可售量和原结论，"
+        "不得概括或省略。只返回原格式的 JSON 对象，键是原证据编号，值是完整中文原句。"
+    )
+
+
 def resolution_prompt(row):
     """Keep the proposed and observed quantities distinct within a short reply."""
     sku, n, value = row["sku"], row["claimed"], row["verified"]
@@ -98,12 +122,13 @@ class Model:
         allowed = refs
         context = {}
         checks = (output or {}).get("resolutions", [])
-        if len(checks) > 1 or (checks and checks[0]["metric"] == "margin"):
+        if checks:
             context["per_resolution"] = True
-            payload["messages"][0]["content"] = (
-                "你是促销核查助手。按证据编号逐条简述核查结果，保留各项主张、核实值和结论。"
-                "只输出一个 JSON 对象，键为原证据编号，值为对应的中文字符串。"
-            )
+            if self.mode == "local-llm" and len(checks) >= 3:
+                # A five-product JSON reply can exceed the default 128 tokens.
+                # Keep one call per dispatch and leave short/control trials unchanged.
+                payload["max_tokens"] = context["reply_limit"] = min(384, 48 * len(checks))
+            payload["messages"][0]["content"] = resolution_instruction(checks)
             payload["messages"][1]["content"] = json.dumps(
                 {row["id"]: resolution_prompt(row) for row in checks}, ensure_ascii=False)
         elif selection and selection in refs:
@@ -189,7 +214,10 @@ class Model:
                 or not isinstance(citations, list) or not citations
                 or any(not isinstance(ref, str) or ref not in allowed for ref in citations)):
                 raise ValueError("模型结论结构或证据引用无效")
-            if not amounts_and_counts(summary) <= amounts_and_counts(fallback):
+            # A short pending fallback omits the proposed number. Only the original
+            # claim may supply it, after checking each ID and its missing-data verdict.
+            source = "；".join(resolution_prompt(row) for row in checks) if checks else fallback
+            if not amounts_and_counts(summary) <= amounts_and_counts(source):
                 raise ValueError("模型添加了未经核验的金额或件数")
             if output is not None and not check_summary(summary, output):
                 raise UnverifiedSummary("模型说明与当前回合的已核实事实不匹配")

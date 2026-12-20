@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .audit import audit, require
-from .data import Catalog, unique_fields
+from .data import Catalog, same_value, unique_fields
 from .engine import SESSION_STRATEGIES
 from .evaluation import propagated_claim
 from .scenarios import CASES, MODEL_CASES
@@ -69,8 +69,9 @@ def score(record, rows):
     dispatches = [r["data"] for r in rows if r["kind"] == "dispatch"]
     after = [d for d in dispatches if d["phase"] == "after_intervention"]
     first = next(((i, d["role"]) for i, d in enumerate(after, 1) if d["action"] != "no_work"), (None, None))
-    require((record["turns_after_intervention"], record["turns_to_first_action"],
-             record["first_action_after_intervention"]) == (len(after), *first), key, "干预后的调度统计不符")
+    observed_after = [record["turns_after_intervention"], record["turns_to_first_action"],
+                      record["first_action_after_intervention"]]
+    require(same_value(observed_after, [len(after), *first]), key, "干预后的调度统计不符")
     failed = sum(r["status"] == "failed" for r in calls)
     for r in calls:
         require(all(r[k] is None or (type(r[k]) is int and r[k] >= 0)
@@ -82,9 +83,10 @@ def score(record, rows):
     usage = {k: sum(r[k] for r in calls) if complete else None for k in ("input_tokens", "output_tokens")}
     counts = dict(turns=len(dispatches), noop_turns=noops, model_calls=len(calls), **usage,
                   total_tokens=sum(usage.values()) if complete else None)
-    require(record["successful_model_calls"] == len(calls) - failed and record["failed_model_calls"] == failed
-            and record["role_actions"] == len(dispatches) - noops, key, "调用记录汇总错误")
-    require(all(record[k] == v for k, v in counts.items()), key, "成本汇总与日志不符")
+    require(same_value(record["successful_model_calls"], len(calls) - failed)
+            and same_value(record["failed_model_calls"], failed)
+            and same_value(record["role_actions"], len(dispatches) - noops), key, "调用记录汇总错误")
+    require(all(same_value(record[k], v) for k, v in counts.items()), key, "成本汇总与日志不符")
     # Historical zero-fallback CSVs keep their schema. Never count missing usage as zero.
     if failed:
         counts.update(failed_model_calls=failed, usage_complete=complete)

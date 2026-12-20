@@ -38,7 +38,8 @@ class LocalModel(Model):
         input_count = inputs["input_ids"].shape[-1]
         with self.torch.inference_mode():
             output = self.generator.generate(
-                **inputs, do_sample=False, max_new_tokens=128, temperature=None, top_p=None, top_k=None,
+                **inputs, do_sample=False, max_new_tokens=payload.get("max_tokens", 128),
+                temperature=None, top_p=None, top_k=None,
             )
         generated = output[0, input_count:]
         return {

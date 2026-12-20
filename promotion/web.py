@@ -15,7 +15,8 @@ from .agents import ROLE_NAMES, ROLES
 from .audit import (check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
 from .brief import explain, session_review, yuan
 from .data import Catalog, Constraints, money, read_json, same_value, unique_fields
-from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, trace_metrics
+from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, STRATEGIES, trace_metrics
+from .evaluation import load_cases, score_records
 from .independent import checked_rows, run_independent
 from .impact import latest_change
 from .grounding import assess_explanations
@@ -137,7 +138,7 @@ def read_archive(file, catalog):
                 file.name, "归档方案、条件或来源与日志不一致")
         metrics = trace_metrics(rows)
         require(all(same_value(view["metrics"][k], value) for k, value in metrics.items())
-                and view["remaining"] == session["max_turns"] - metrics["turns"]
+                and same_value(view["remaining"], session["max_turns"] - metrics["turns"])
                 and view["mode"] == session["model_mode"], file.name, "归档统计与调用记录不一致")
         view["title"] = f'{result["constraints"]["region"]}促销决策'
         view["active_checks"] = result["active_checks"]
@@ -151,16 +152,27 @@ def read_archive(file, catalog):
     return {**view, "editable": False}
 
 
+def _read_report(directory):
+    # A broken comparison must not stop live sessions or the other archive.
+    try:
+        report = read_json(directory / "report.json")
+        if isinstance(report, list) and all(isinstance(row, dict) for row in report):
+            return report
+    except (ValueError, OSError, RecursionError):
+        pass
+    return []
+
+
 class Workspace:
     def __init__(self, catalog, model, directory, evidence=EVIDENCE):
         self.catalog = catalog
         self.model = model
         self.directory = Path(directory)
         self.comparison_dir = SUBMISSION_COMPARISON if evidence == EVIDENCE else evidence / "comparison"
-        self.comparisons = read_json(self.comparison_dir / "report.json")
+        self.comparisons = _read_report(self.comparison_dir)
         self.retest_dir = evidence.parent / "scheduling" / "input-review" / "comparison"
         retest = self.retest_dir / "report.json"
-        self.retests = read_json(retest) if evidence == EVIDENCE and retest.is_file() else []
+        self.retests = _read_report(self.retest_dir) if evidence == EVIDENCE and retest.is_file() else []
         self.reference_stock = evidence / "independent" / "inventory.json"
         self.reference_pricing = evidence / "independent" / "pricing.json"
         self.views = {}
@@ -170,7 +182,7 @@ class Workspace:
         for file in self.directory.glob("*.json"):
             try:
                 saved = read_archive(file, self.catalog)
-            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError) as exc:
                 self.archive_errors[file.name] = str(exc)
                 continue
             self.views[saved["id"]] = saved
@@ -345,34 +357,53 @@ class Workspace:
 
     def reviewed_comparisons(self, *, retest=False):
         """Apply the same rubric to both versions without editing archived reports."""
+        report = self.retests if retest else self.comparisons
+        cases = load_cases()
+        expected = {(case, strategy) for case in cases for strategy in STRATEGIES}
+        require(len(report) == len(expected) and all(same_value(row.get("iteration"), 1) for row in report)
+                and {(row.get("case"), row.get("strategy")) for row in report} == expected
+                and len({row.get("run_id") for row in report}) == len(expected),
+                "report", "对照实验有缺失、重复或未知的案例与策略")
         results = []
-        for run in self.retests if retest else self.comparisons:
-            trace = self.comparison_trace(run["run_id"], retest=retest)
-            records = trace["records"]
-            metrics = trace_metrics(records)
-            meta, = [row["data"] for row in records if row["kind"] == "session"]
-            require(meta["strategy"] == run["strategy"] and meta["model_mode"] == run["model_mode"]
-                    and all(same_value(run[key], value) for key, value in metrics.items()),
-                    run["run_id"], "对照统计与运行记录不符")
-            quality = assess_explanations(records, meta["model_mode"])
-            results.append({**run, "archived_model_verified": run["model_verified"], **quality})
+        settings = set()
+        for run in report:
+            records, scores = self._checked_run(run, cases, retest)
+            meta = next(r["data"] for r in records if r["kind"] == "session")
+            settings.add((meta["max_turns"], meta["model_mode"], meta["model_name"], meta.get("model_device")))
+            results.append({**run, "archived_model_verified": run["model_verified"], **scores})
+        require(len(settings) == 1, "report", "对照实验的回合预算或模型配置不一致")
         return results
 
     def comparison_trace(self, run_id, *, retest=False):
         report = self.retests if retest else self.comparisons
-        run = next((row for row in report if row["run_id"] == run_id), None)
+        run = next((row for row in report if row.get("run_id") == run_id), None)
         if not run:
             raise KeyError(run_id)
+        records, _ = self._checked_run(run, load_cases(), retest)
+        return {"id": run_id, "kind": "comparison", "title": f'{run["case"]} {run["name"]}',
+                "records": records, "final_id": run["final_record"]}
+
+    def _checked_run(self, run, cases, retest):
+        run_id = run["run_id"]
         directory = self.retest_dir if retest else self.comparison_dir
         path = directory / run["trace"]
         if not path.resolve().is_relative_to(directory.resolve()):
             raise KeyError(run_id)
         records = list(read_trace(path).values())
-        if (records[-1]["kind"] != "final" or records[-1]["id"] != run["final_record"]
-                or [r["data"]["run_id"] for r in records if r["kind"] == "session"] != [run_id]):
-            raise ValueError("实验记录与对照表不符。")
-        return {"id": run_id, "kind": "comparison", "title": f'{run["case"]} {run["name"]}',
-                "records": records, "final_id": run["final_record"]}
+        require(records and records[-1]["id"] == run["final_record"] and run["case"] in cases,
+                run_id, "实验记录与对照表不符")
+        scores = score_records(cases[run["case"]], records, self.catalog)
+        # The first archive predates the message completeness rubric.
+        expected = scores.copy()
+        if not retest:
+            expected.pop("complete_model_calls")
+            expected.pop("incomplete_model_calls")
+            expected["model_verified"] = None if scores["model_mode"] == "offline" else (
+                scores["model_calls"] == scores["role_actions"] > 0
+                and scores["failed_model_calls"] == 0 and scores["total_tokens"] is not None)
+        require(all(key in run and same_value(run[key], value) for key, value in expected.items()),
+                run_id, "对照统计或业务判断与运行记录不符")
+        return records, scores
 
 
 def handler_for(workspace):
@@ -413,7 +444,7 @@ def handler_for(workspace):
                     self.reply({"error": "未找到该页面。"}, 404)
             except KeyError:
                 self.reply({"error": "未找到该记录。"}, 404)
-            except (OSError, ValueError, TypeError, IndexError):
+            except (OSError, ValueError, TypeError, IndexError, AttributeError, RecursionError):
                 self.reply({"error": "实验记录缺失或内容不一致，无法回放。"}, 422)
 
         def do_POST(self):

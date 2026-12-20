@@ -140,6 +140,25 @@ class RecoveryTests(unittest.TestCase):
                     with self.assertRaisesRegex(AuditError, "规则说明"):
                         audit(rows)
 
+    def test_replay_rejects_lookalike_numbers_and_invalid_failure_usage(self):
+        s = Session(self.catalog, self.catalog.defaults, Model("http://model.invalid", "failed"))
+        with patch.object(Model, "request", side_effect=OSError()):
+            s.start()
+            s.apply_event(message("A限量1件"))
+            s.finish()
+        audit(s.trace.records)
+        for kind, key, value in (("event", "version", True), ("constraint", "version", 1.0),
+                                 ("model_call", "output_tokens", -1), ("model_call", "input_tokens", False)):
+            rows = deepcopy(s.trace.records)
+            next(r["data"] for r in rows if r["kind"] == kind)[key] = value
+            with self.subTest(kind=kind, key=key), self.assertRaises(AuditError):
+                audit(rows)
+        rows = deepcopy(s.trace.records)
+        event = next(r["data"] for r in rows if r["kind"] == "event" and r["data"]["type"] == "message")
+        event["claims"][0]["claimed"] = True
+        with self.assertRaises(AuditError):
+            audit(rows)
+
     def test_usage_missing_or_malformed_is_not_a_model_pass(self):
         case = load_cases()["E01"]
         for value in (None, True, 0, -1, "7", 1.5):

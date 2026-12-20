@@ -183,7 +183,11 @@ class Session:
             return parse_message(event["message"], self.catalog, self.constraints.region)
         if event["type"] == "claim":
             claims = event["claims"]
+            if not isinstance(claims, list):
+                raise ValueError("主张应为列表。")
             for claim in claims:
+                if not isinstance(claim, dict) or set(claim) != {"sku", "metric", "claimed"}:
+                    raise ValueError("每项主张须包含商品、指标和数值。")
                 if claim["metric"] not in CLAIM_ROLES:
                     raise ValueError("支持 stock、quantity 和 margin 主张。")
                 self.catalog.validate_skus([claim["sku"]])

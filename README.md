@@ -121,7 +121,7 @@ python -m promotion chat --local-model $promoModelDir --case E02
 python -m promotion compare --local-model $promoModelDir
 ```
 
-E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码，单次生成最多 128 Token。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。原报告的模型接入验证检查调用成功和 Token 数据。当前版本的 `model_verified` 还要求每次发言完整说明业务结果并引用对应证据。模型返回内容有遗漏时计入 `incomplete_model_calls`，调用或校验失败而采用规则说明时计入 `failed_model_calls`，两项均不能通过模型核验。离线模式不评价模型。详见[换输入复测与核验口径](evidence/scheduling/input-review/README.md)。
+E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码。四个对照案例的单次生成上限均为128 Token。群聊中同一角色一次核查三项及以上主张时，每项预留48 Token，单次最多384 Token。日志中的 reply_limit 记录调整后的上限，用量按实际生成统计。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。原报告的模型接入验证检查调用成功和 Token 数据。当前版本的 `model_verified` 还要求每次发言完整说明业务结果并引用对应证据。模型返回内容有遗漏时计入 `incomplete_model_calls`，调用或校验失败而采用规则说明时计入 `failed_model_calls`，两项均不能通过模型核验。离线模式不评价模型。详见[换输入复测与核验口径](evidence/scheduling/input-review/README.md)。
 
 ### 兼容端点
 

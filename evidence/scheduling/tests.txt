@@ -9,17 +9,21 @@ test_rejected_edit_preserves_session_and_acceptance_requires_current_version (te
 test_round_robin_approval_includes_idle_turns (test_budget_preview.BudgetPreviewTests.test_round_robin_approval_includes_idle_turns) ... ok
 test_artifact_cannot_drop_a_resolution_together_with_its_link (test_claim_binding.BindingTests.test_artifact_cannot_drop_a_resolution_together_with_its_link) ... ok
 test_citation_grid (test_claim_binding.BindingTests.test_citation_grid) ... ok
+test_claim_archive_replays_raw_replies (test_claim_binding.BindingTests.test_claim_archive_replays_raw_replies) ... ok
 test_collapsing_repeats_preserves_disagreement_and_original (test_claim_binding.BindingTests.test_collapsing_repeats_preserves_disagreement_and_original) ... ok
 test_historical_and_new_claims_share_neither_metric_nor_product (test_claim_binding.BindingTests.test_historical_and_new_claims_share_neither_metric_nor_product) ... ok
+test_local_limits_follow_the_number_of_checks_not_input_length (test_claim_binding.BindingTests.test_local_limits_follow_the_number_of_checks_not_input_length) ... ok
 test_multi_claim_key_order_not_value_order (test_claim_binding.BindingTests.test_multi_claim_key_order_not_value_order) ... ok
 test_partial_summary_and_swapped_trace (test_claim_binding.BindingTests.test_partial_summary_and_swapped_trace) ... ok
 test_recorded_pair (test_claim_binding.BindingTests.test_recorded_pair) ... ok
 test_same_turn_wrong_reference_and_replay (test_claim_binding.BindingTests.test_same_turn_wrong_reference_and_replay) ... ok
+test_single_claim_must_retain_sku_metric_number_and_verdict (test_claim_binding.BindingTests.test_single_claim_must_retain_sku_metric_number_and_verdict) ... ok
 test_unknown_stock_and_no_budget (test_claim_binding.BindingTests.test_unknown_stock_and_no_budget) ... ok
 test_ambiguous_does_not_imply_the_last_product (test_claim_scope.ClaimScopeTests.test_ambiguous_does_not_imply_the_last_product) ... ok
 test_before_after_pairs_and_actual_calls (test_claim_scope.ClaimScopeTests.test_before_after_pairs_and_actual_calls) ... ok
 test_both_directions_and_explicit_region_switch (test_claim_scope.ClaimScopeTests.test_both_directions_and_explicit_region_switch) ... ok
 test_conflicts_follow_only_current_evidence (test_claim_scope.ClaimScopeTests.test_conflicts_follow_only_current_evidence) ... ok
+test_pasted_annotations_keep_their_warehouse_until_reset (test_claim_scope.ClaimScopeTests.test_pasted_annotations_keep_their_warehouse_until_reset) ... ok
 test_region_heading_is_not_lost_across_pasted_rows (test_claim_scope.ClaimScopeTests.test_region_heading_is_not_lost_across_pasted_rows) ... ok
 test_single_subject_checks_each_metric_without_changing_the_limit (test_claim_scope.ClaimScopeTests.test_single_subject_checks_each_metric_without_changing_the_limit) ... ok
 test_two_unknown_values_need_two_distinguishable_replies (test_claim_scope.ClaimScopeTests.test_two_unknown_values_need_two_distinguishable_replies) ... ok
@@ -105,6 +109,7 @@ test_cli_accept_and_cancel (test_recovery.RecoveryTests.test_cli_accept_and_canc
 test_corrupt_archives_do_not_hide_healthy_chats (test_recovery.RecoveryTests.test_corrupt_archives_do_not_hide_healthy_chats) ... ok
 test_failed_write_does_not_advance_or_finish_the_session (test_recovery.RecoveryTests.test_failed_write_does_not_advance_or_finish_the_session) ... ok
 test_replay_rebuilds_check_status_and_rejects_stale_outputs (test_recovery.RecoveryTests.test_replay_rebuilds_check_status_and_rejects_stale_outputs) ... ok
+test_replay_rejects_lookalike_numbers_and_invalid_failure_usage (test_recovery.RecoveryTests.test_replay_rejects_lookalike_numbers_and_invalid_failure_usage) ... ok
 test_seeded_schedules (test_recovery.RecoveryTests.test_seeded_schedules) ... ok
 test_spot_replay_checks_evidence_even_when_cache_matches (test_recovery.RecoveryTests.test_spot_replay_checks_evidence_even_when_cache_matches) ... ok
 test_spot_replay_rejects_cross_product_reference (test_recovery.RecoveryTests.test_spot_replay_rejects_cross_product_reference) ... ok
@@ -142,11 +147,14 @@ test_same_answer_cannot_substitute_for_prescribed_input (test_trial_integrity.Tr
 test_same_identifiers_do_not_guarantee_correct_evidence (test_trial_integrity.TrialIntegrityTests.test_same_identifiers_do_not_guarantee_correct_evidence) ... ok
 test_comparison_opens_submission_trace (test_web.WebWorkspaceTests.test_comparison_opens_submission_trace) ... ok
 test_live_flow_persists_auditable_history (test_web.WebWorkspaceTests.test_live_flow_persists_auditable_history) ... ok
+test_report_rejects_missing_duplicate_and_relabelled_trials (test_web.WebWorkspaceTests.test_report_rejects_missing_duplicate_and_relabelled_trials) ... ok
+test_report_rejects_wrong_business_claims_even_when_usage_matches (test_web.WebWorkspaceTests.test_report_rejects_wrong_business_claims_even_when_usage_matches) ... ok
 test_report_review_recalculates_messages_without_changing_source (test_web.WebWorkspaceTests.test_report_review_recalculates_messages_without_changing_source) ... ok
 test_retest_traces_match_their_own_report (test_web.WebWorkspaceTests.test_retest_traces_match_their_own_report) ... ok
 test_spot_checks_call_only_selected_role (test_web.WebWorkspaceTests.test_spot_checks_call_only_selected_role) ... ok
+test_unreadable_report_does_not_stop_sessions_or_other_archive (test_web.WebWorkspaceTests.test_unreadable_report_does_not_stop_sessions_or_other_archive) ... ok
 
 ----------------------------------------------------------------------
-Ran 147 tests in 24.246s
+Ran 155 tests in 21.805s
 
 OK

@@ -163,6 +163,42 @@ class BindingTests(unittest.TestCase):
         with self.assertRaisesRegex(AuditError, "未覆盖"):
             audit(rows)
 
+    def test_single_claim_must_retain_sku_metric_number_and_verdict(self):
+        for text, valid, wrong in (
+            ("A库存500件", "A主张可售量500件，实际可售300件，主张不成立",
+             ["核验结论", "A主张可售量300件，实际可售500件，主张不成立"]),
+            ("D限量120件", "D建议限量120件，实际可售250件，库存足够",
+             ["建议限量120件，实际可售250件，库存足够", "D建议限量120件，实际可售250件，主张不成立"]),
+            ("E限量50件", None, ["E建议限量50件，实际可售10件，主张不成立"]),
+        ):
+            for mutation in [None, "wrong_id", "add", *wrong]:
+                def change_reply(facts):
+                    if "summary" in facts:
+                        return facts
+                    (ref, value), = facts.items()
+                    if mutation == "wrong_id":
+                        return {"invalid": value}
+                    if mutation == "add":
+                        return {ref: value + "，库存为10件"}
+                    return {ref: mutation or value}
+
+                with self.subTest(text=text, reply=mutation):
+                    rows = controlled(change_reply, text)
+                    audit(rows)
+                    call, = [r for r in rows if r["data"].get("per_resolution")]
+                    note = rows[call["seq"] + 1]["data"]
+                    if mutation is None:
+                        self.assertEqual(note["origin"], "llm")
+                        self.assertEqual(note["evidence_ids"], call["refs"])
+                        if valid:
+                            self.assertEqual(note["text"], valid)
+                        else:
+                            self.assertIn("E建议限量50件，缺少库存记录", note["text"])
+                    else:
+                        self.assertEqual(note["origin"], "fallback")
+                        self.assertFalse(note["evidence_ids"])
+                    self.assertEqual(rows[-1]["data"]["quantity"], 200)
+
     def test_multi_claim_key_order_not_value_order(self):
         for text in (SAMPLE, "B利润21元，B利润36元", "A有500件，A限量200件", "E有100件，E有200件"):
             rows = controlled(lambda d: dict(reversed(d.items())), text)
@@ -189,6 +225,74 @@ class BindingTests(unittest.TestCase):
         artifact["data"]["output"]["resolutions"].pop()
         with self.assertRaisesRegex(AuditError, "未逐项收录"):
             audit(rows)
+
+    def test_local_limits_follow_the_number_of_checks_not_input_length(self):
+        class LocalReply(Model):
+            mode = "local-llm"
+
+        for count in (1, 2, 3, 5, 9):
+            def respond(payload):
+                facts = json.loads(payload["messages"][1]["content"])
+                if "verified_summary" in facts:
+                    self.assertNotIn("max_tokens", payload)
+                    data = dict(summary=facts["verified_summary"], evidence_ids=facts["evidence_ids"])
+                else:
+                    expected = None if count < 3 else min(384, 48 * count)
+                    self.assertEqual(payload.get("max_tokens"), expected)
+                    data = facts
+                return dict(choices=[dict(message=dict(content=json.dumps(data)))],
+                            usage=dict(prompt_tokens=20, completion_tokens=30))
+
+            with self.subTest(count=count), patch.object(Model, "request", side_effect=respond):
+                session = start(model=LocalReply(name="controlled"))
+                session.apply_event(message("，".join(f"A库存{i}件" for i in range(1, count + 1))))
+                session.finish()
+                rows = session.trace.records
+                audit(rows)
+                self.assertEqual(session.metrics()["model_calls"], 5)
+                call, = [r["data"] for r in rows if r["data"].get("per_resolution")]
+                self.assertEqual(call["status"], "ok")
+                if count >= 3:
+                    call["output_tokens"] = call["reply_limit"] + 1
+                    with self.assertRaisesRegex(AuditError, "上限"):
+                        audit(rows)
+
+    def test_claim_archive_replays_raw_replies(self):
+        class LocalReply(Model):
+            mode = "local-llm"
+
+        folder = ROOT.parent / "claim-review"
+        old, new = (read(folder / name) for name in ("before.jsonl", "after.jsonl"))
+        self.assertEqual((len(old), len(new)), (8, 8))
+        self.assertEqual(sum(row["note"]["origin"] == "llm" for row in old), 2)
+        old.extend(read(folder / "batch-before.jsonl"))
+        new.extend(read(folder / "batch-after.jsonl"))
+        self.assertEqual((len(old), len(new)), (11, 11))
+        for before, after in zip(old, new):
+            self.assertEqual(before["text"], after["text"])
+            self.assertEqual(before["checks"], after["checks"])
+            session = start(strategy="dynamic")
+            session.apply_event(message(after["text"]))
+            artifact, = [r for r in session.trace.records if r["kind"] == "artifact"
+                         and "resolutions" in r["data"]["output"]]
+            output = artifact["data"]["output"]
+            self.assertEqual(output["resolutions"], after["checks"])
+            refs = artifact["refs"][1:]
+            call = after["call"]
+            reply = dict(choices=[dict(message=dict(content=after["raw"]))],
+                         usage=dict(prompt_tokens=call["input_tokens"], completion_tokens=call["output_tokens"]))
+            model = LocalReply(name=call["model"])
+            with patch.object(Model, "request", return_value=reply) as request:
+                note = model.describe(session.trace, call["role"], {}, "", refs, output=output)
+            self.assertEqual(request.call_args.args[0]["messages"], after["messages"])
+            self.assertEqual(note, after["note"])
+            self.assertEqual(note["origin"], "llm")
+            self.assertEqual(session.trace.records[-1]["data"], call)
+            self.assertEqual(call["missing_results"], [])
+        rows = read(folder / "trace.jsonl")
+        audit(rows)
+        self.assertEqual(rows[-1]["data"]["sku"], "B")
+        self.assertEqual(sum(r["kind"] == "model_call" for r in rows), 11)
 
     def test_recorded_pair(self):
         for version, count, failures, billed in (

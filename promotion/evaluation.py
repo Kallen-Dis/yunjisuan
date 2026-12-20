@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from .audit import audit, require
+from .audit import replay_chat, require
 from .data import Constraints, FIXTURES, read_json, require_integer, same_value
-from .engine import Session, STRATEGIES
+from .engine import Session, STRATEGIES, trace_metrics
 from .grounding import assess_explanations
 
 
@@ -22,6 +22,10 @@ def replay(case, catalog, model, strategy, max_turns):
 
 
 def proof_closure(trace, root):
+    return _closure(trace.index, root)
+
+
+def _closure(index, root):
     if not root:
         return {}
     stack = [root]
@@ -30,7 +34,7 @@ def proof_closure(trace, root):
         current = stack.pop()
         if current in proof:
             continue
-        record = trace.index[current]
+        record = index[current]
         if record["kind"] == "dispatch":
             continue
         proof[current] = record
@@ -51,7 +55,6 @@ def propagated_claim(final, resolutions):
 def verify_trial(case, session):
     """Bind the scored run to the prescribed input before crediting its evidence."""
     trace = session.trace
-    audit(trace.records, session.catalog)
     require(len(trace.index) == len(trace.records)
             and all(trace.index.get(r["id"]) is r for r in trace.records)
             and trace.records[-1]["id"] == session.final_id, case["id"], "日志与索引不一致")
@@ -61,25 +64,14 @@ def verify_trial(case, session):
             and meta["model_name"] == (session.model.name or None)
             and meta.get("model_device") == getattr(session.model, "device", None),
             case["id"], "运行标识、模型、策略或回合预算不符")
-    events = [r["data"] for r in trace.records if r["kind"] == "event"]
-    require(len(events) == 2 and same_value(events[0]["constraints"], case["initial"]),
-            case["id"], "初始条件或干预次数不符")
-    given, logged = case["intervention"], events[1]
-    require(given["type"] == logged["type"] and given.get("message", "") == logged["text"],
-            case["id"], "干预类型或原文不符")
-    if given["type"] == "update":
-        delta = {k: v for k, v in given["changes"].items() if case["initial"][k] != v}
-        require(same_value(delta, logged["changes"]), case["id"], "变更参数不符")
-    if given["type"] == "claim":
-        require(same_value(given["claims"], logged["claims"]), case["id"], "主张不符")
+    return score_records(case, trace.records, session.catalog)
 
 
 def evaluate(case, session):
     if session.final_id is None:
         session.finish()
     try:
-        verify_trial(case, session)
-        final = session.trace.records[-1]["data"]
+        report = verify_trial(case, session)
     except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
         # An invalid trial cannot support a coverage or propagation claim.
         reason = f"试验核验失败: {exc}"
@@ -93,7 +85,26 @@ def evaluate(case, session):
             "error_propagated": None, "model_mode": session.model.mode, "model_name": session.model.name or None,
             "model_device": getattr(session.model, "device", None), "model_verified": None,
         }
-    field_refs = session.fields
+    return dict(report, elapsed_ms=session.metrics()["elapsed_ms"])
+
+
+def score_records(case, records, catalog):
+    """Rebuild a trial from its log without trusting cached session state or report totals."""
+    replayed = replay_chat(records, catalog, finished=True)
+    meta, final = replayed["session"], replayed["output"]
+    index = {r["id"]: r for r in records}
+    field_refs = {r["data"]["field"]: r["id"] for r in records if r["kind"] == "constraint"}
+    events = [r["data"] for r in records if r["kind"] == "event"]
+    require(len(events) == 2 and same_value(events[0]["constraints"], case["initial"]),
+            case["id"], "初始条件或干预次数不符")
+    given, logged = case["intervention"], events[1]
+    require(given["type"] == logged["type"] and given.get("message", "") == logged["text"],
+            case["id"], "干预类型或原文不符")
+    if given["type"] == "update":
+        delta = {k: v for k, v in given["changes"].items() if case["initial"][k] != v}
+        require(same_value(delta, logged["changes"]), case["id"], "变更参数不符")
+    if given["type"] == "claim":
+        require(same_value(given["claims"], logged["claims"]), case["id"], "主张不符")
     failures = [f"{key}: expected {value!r}, got {final.get(key)!r}"
                 for key, value in case["expected"].items() if not same_value(final.get(key), value)]
     for relation in ("reuse_roles", "refresh_roles"):
@@ -105,19 +116,19 @@ def evaluate(case, session):
     coverage = {}
     for key, required in case["required_evidence"].items():
         selected = final["judgments"].get(key)
-        closure = proof_closure(session.trace, selected)
+        closure = _closure(index, selected)
         required = list(required)
         if key == "margin":
             required.extend([field_refs["coupon"], field_refs["min_margin"]])
         if key == "stock":
             required.append(field_refs["region"])
         missing = [ref for ref in required if ref not in closure]
-        valid = bool(selected) and session.trace.index[selected]["data"]["status"] == "verified"
+        valid = bool(selected) and index[selected]["data"]["status"] == "verified"
         coverage[key] = {"judgment_id": selected, "valid": valid and not missing, "missing_refs": missing}
         if not coverage[key]["valid"]:
             failures.append(f"evidence: {key}")
     planned_corrections = case.get("corrections", [])
-    actual_corrections = [row["data"] for row in session.trace.records if row["kind"] == "resolution"]
+    actual_corrections = [row["data"] for row in records if row["kind"] == "resolution"]
     remaining = actual_corrections.copy()
     for expected in planned_corrections:
         for actual in remaining:
@@ -131,23 +142,23 @@ def evaluate(case, session):
         failures.append("corrections: unexpected additional resolutions")
     propagated = None
     if planned_corrections:
-        relevant = (session.trace.index[ref]["data"] for ref in session.corrections)
+        relevant = (index[ref]["data"] for ref in replayed["active_checks"])
         propagated = propagated_claim(final, relevant)
         if propagated:
             failures.append("corrections: rejected value entered the final plan")
     valid_count = sum(item["valid"] for item in coverage.values())
-    metrics = session.metrics()
-    assessment = assess_explanations(session.trace.records, session.model.mode)
+    metrics = trace_metrics(records)
+    assessment = assess_explanations(records, meta["model_mode"])
     return {
-        "case": case["id"], "name": case["name"], "strategy": session.strategy, "run_id": session.trace.run_id,
+        "case": case["id"], "name": case["name"], "strategy": meta["strategy"], "run_id": meta["run_id"],
         "passed": not failures, "failures": failures,
         "status": final["status"], "sku": final["sku"], "evidence_valid": valid_count,
         "evidence_total": len(coverage), "evidence_ratio": valid_count / len(coverage),
         "evidence_details": coverage,
         "corrections_handled": handled if planned_corrections else None,
         "corrections_expected": len(planned_corrections) if planned_corrections else None,
-        "error_propagated": propagated, "model_mode": session.model.mode, "model_name": session.model.name or None,
-        "model_device": getattr(session.model, "device", None), **assessment,
+        "error_propagated": propagated, "model_mode": meta["model_mode"], "model_name": meta["model_name"],
+        "model_device": meta.get("model_device"), **assessment,
         **metrics,
     }
 

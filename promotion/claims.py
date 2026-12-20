@@ -12,9 +12,17 @@ BUSINESS = re.compile(r"库存|限量|可售|销售|利润|卖|[0-9]\s*[元件]"
 
 
 AREA_SUFFIX = r"(?:地区|区域|区)?\s*(?:仓库|仓)?"
+# Only strip explicit labels and harmless report annotations. Unknown warehouse
+# names, multiple areas and unrecognised qualifications require clarification.
 HEADING = re.compile(
-    r"(?:【|\[)?\s*(?:地区|区域)?\s*(?:[:：]\s*)?"
-    r"(?P<label>[\u4e00-\u9fff、，,/ \t]+?)\s*(?:】|\])?\s*(?P<sep>[:：]|$)"
+    r"^(?P<prefix>(?:当前|活动)?(?:地区|区域)\s*[:：]?\s*)?"
+    r"(?P<label>(?:[^:：;；。\n（(]|[（(][^）)\n]*[）)])+?)(?:[:：]\s*|(?<=[】\]])\s*|"
+    r"(?<=仓)\s*(?=(?:商品)?[a-zA-Z])|(?<=仓库)(?=(?:商品)?[a-zA-Z])|"
+    r"[,，\s]+(?=(?:商品)?[a-zA-Z])|$)"
+)
+ANNOTATION = re.compile(
+    r"(?:[（(](?:今日|今天|已核实|件|单位[:：]?件|第[一二三四五六七八九十0-9]+批)[）)]"
+    r"|(?:[0-9]{4}[年./-])?[0-9]{1,2}[月./-][0-9]{1,2}日?)$"
 )
 
 
@@ -28,18 +36,24 @@ def section_lines(text, areas, region):
             continue
         heading = HEADING.match(line)
         if heading:
-            label = re.sub(r"\s+", "", heading["label"])
+            raw = heading["label"]
+            label = re.sub(r"\s+", "", raw).strip("【】[]")
+            label = ANNOTATION.sub("", label).rstrip("-—")
             names = [a for a in areas if a in label]
-            if not names and re.fullmatch(r"[\u4e00-\u9fff]{1,10}仓(?:库)?(?:库存)?", label):
-                section = None
+            inline = heading.end() < len(line) and not heading[0].rstrip().endswith((":", "：", "】", "]"))
+            if inline and label in areas and not heading["prefix"]:
+                # A bare inline area applies to this sentence, not the next row.
+                yield line, section
+                continue
+            if len(names) == 1 and re.fullmatch(
+                    rf"{re.escape(names[0])}(?:{AREA_SUFFIX}|库)(?:的)?[-—]?(?:可售)?"
+                    r"(?:库存(?:清单|情况|明细|表|如下)?)?", label):
+                section = names[0]
                 line = line[heading.end():].strip()
-            elif names:
-                pattern = rf"{re.escape(names[0])}{AREA_SUFFIX}(?:的)?\s*(?:可售)?(?:库存(?:清单|情况|明细|表)?)?"
-                if len(names) == 1 and re.fullmatch(pattern, label):
-                    section = names[0]
-                    line = line[heading.end():].strip()
-                elif len(names) > 1 or (heading["sep"] and any(k in label for k in ("仓", "库存"))):
-                    # Ambiguous headings must never select the current warehouse by default.
+            elif (heading["prefix"] or "仓" in label or len(names) > 1 or
+                  (names and ("库存" in label or "区域" in label or "地区" in label))):
+                # A product assertion (e.g. A在华南仓库存120件) is not a heading.
+                if not re.search(r"[0-9]\s*[件元]", raw) and not re.match(r"(?:商品)?[a-zA-Z]在", raw):
                     section = None
                     line = line[heading.end():].strip()
         if line:
