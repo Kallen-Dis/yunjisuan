@@ -8,7 +8,7 @@
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
 - [十分钟答辩演示脚本](docs/defense-demo.md)
 - [首轮真实模型实验与复现记录](evidence/real-model/README.md)
-- [提交版设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [本次实测与原始日志](evidence/final-submission/README.md)
+- [提交版设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [原版实测](evidence/final-submission/README.md) · [优化版实测](evidence/scheduling/input-review/README.md)
 - [评分项答辩证据](docs/defense-evidence-map.md) · [连续变更与预算边界补充验证](evidence/boundary-validation/README.md)
 
 ## 从仓库克隆到启动
@@ -41,7 +41,8 @@ python -m promotion.web --offline
 2. 点击**库存纠偏**，系统会对当前方案的商品发出两条演示主张。确认库存助手复核，500 件库存与 400 件限量均被拒绝。
 3. 点击**提交方案**。在右栏点开库存依据、纠偏依据或最终结论，再点关联的原始记录。
 4. 点击右上**智能体抽测**，任选角色并修改输入。策划沿用归档的华东库存与 35 元券定价，可用 210 和 211 件测试边界。
-5. 在右栏切换到**策略对照**，默认显示原报告实测，点击**查看优化版复测**可切换到[本轮真实模型结果](evidence/scheduling/input-review/README.md)，两组均可逐例查看证据。右上**设置**可为下一条新会话选择固定轮询。
+5. 在右栏切换到**策略对照**，默认显示原报告实测，点击**查看优化版复测**可切换到[优化版真实模型结果](evidence/scheduling/input-review/README.md)。两版均可逐例查看证据。
+6. 在右上**设置**保存**动态调度＋历史复用**，新建会话后先把券额改为 35 元，再恢复为 20 元。打开右栏的定价复用依据，查看本次方案如何引用原定价产物。
 
 网页会话记录默认写入 `runs/web/`。同一次服务运行期间可继续未完成的群聊，重启后旧记录可回看。要用已有权重运行网页，把 `--offline` 换成 `--local-model $promoModelDir`，权重准备方式见下文。
 
