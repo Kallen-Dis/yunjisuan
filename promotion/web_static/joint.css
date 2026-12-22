@@ -1,0 +1,27 @@
+#joint-controls {padding:10px clamp(12px,3vw,32px);margin:0 auto;max-width:880px;width:100%;border-top:1px solid #d9e2ee}
+#j-modal{width:min(660px,95vw);padding:18px 22px;max-height:90vh;overflow:auto}
+#j-modal header,.j-msg{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#j-modal h2{font-size:18px;margin:0}
+#j-modal p,#j-hint,.j-origin p,.j-turn small,#joint-proof p{font-size:13px;line-height:1.6;color:#53647d;margin:7px 0}
+.j-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.j-grid label{font-size:14px;color:#40516e}
+.j-grid input,.j-grid select{display:block;width:100%;margin-top:4px;font-size:15px;padding:8px;border:1px solid #b8c4d5;border-radius:6px;background:white;color:#142948}
+#j-form .primary-button{padding:9px 15px}
+.j-origin,.j-turn,.j-msg,.j-option,.j-options{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.j-turn{padding:12px 15px;margin:18px 0 6px;background:#e7efff;color:#143970;border-radius:8px}
+.j-msg{align-items:start;padding:13px 0;border-bottom:1px solid #dce4ed;display:grid;grid-template-columns:6em minmax(0,1fr) auto}
+.j-msg p,.j-option p,.j-turn p{margin:0}
+.j-msg strong{font-size:14px;color:#214170}
+.j-options{padding:14px 0;display:flex;gap:8px;flex-wrap:wrap}
+.j-options>p{width:100%}
+.j-option{flex:1 0 min(190px,100%);padding:12px;border:1px solid #d6dfeb;border-radius:8px;font-size:14px;background:white}
+.j-option.selected{border-color:#3868b6;box-shadow:inset 3px 0 #3868b6}
+.j-option button{margin-top:6px}
+.joint-on .insight-tabs,.joint-on #insight-content{display:none}
+#joint-proof{padding:15px;overflow:auto;min-height:0;font-size:14px;overflow-wrap:anywhere}
+#joint-proof details,.j-turn details {border-top:1px solid #ced9e9;padding:7px 0}
+#joint-proof summary,.j-turn summary{cursor:pointer}
+#joint-proof pre,.j-turn pre{font:13px/1.65 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:680px){.j-msg{display:block}.j-msg button{margin-top:6px}.j-grid{grid-template-columns:1fr}#joint-controls{padding:6px 10px}}
+
+.j-turn small{display:block}.j-option p{font-variant-numeric:tabular-nums}.j-option strong{display:block;margin-bottom:5px}.j-option{display:flex;flex-direction:column;gap:4px}.j-option button{align-self:flex-start;margin-top:auto}.j-option p:last-of-type{padding-bottom:7px}

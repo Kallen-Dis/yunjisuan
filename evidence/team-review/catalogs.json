@@ -1,0 +1,10274 @@
+[
+ {
+  "seed": 1729,
+  "case": 0,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 754,
+   "extra": 500,
+   "budget": 6711,
+   "floor": 5,
+   "slots": 3
+  },
+  "initial": [
+   19754,
+   5278,
+   3
+  ],
+  "feasible": 20,
+  "drop": "C",
+  "revised": [
+   4171,
+   5778,
+   5
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 0,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 754,
+   "extra": 500,
+   "budget": 6711,
+   "floor": 5,
+   "slots": 3
+  },
+  "initial": [
+   19754,
+   5278,
+   3
+  ],
+  "feasible": 20,
+  "drop": "C",
+  "revised": [
+   4171,
+   5778,
+   5
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 1,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 578,
+   "extra": 215,
+   "budget": 7680,
+   "floor": 462,
+   "slots": 2
+  },
+  "initial": [
+   32970,
+   5780,
+   5
+  ],
+  "feasible": 10,
+  "drop": "C",
+  "revised": [
+   24672,
+   7070,
+   6
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 1,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 578,
+   "extra": 215,
+   "budget": 7680,
+   "floor": 462,
+   "slots": 2
+  },
+  "initial": [
+   32970,
+   5780,
+   5
+  ],
+  "feasible": 10,
+  "drop": "C",
+  "revised": [
+   24672,
+   7070,
+   6
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 2,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 708,
+   "extra": 198,
+   "budget": 8488,
+   "floor": 121,
+   "slots": 3
+  },
+  "initial": [
+   20098,
+   7080,
+   4
+  ],
+  "feasible": 80,
+  "drop": "D",
+  "revised": [
+   11519,
+   7674,
+   4
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 2,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 708,
+   "extra": 198,
+   "budget": 8488,
+   "floor": 121,
+   "slots": 3
+  },
+  "initial": [
+   20098,
+   7080,
+   4
+  ],
+  "feasible": 80,
+  "drop": "D",
+  "revised": [
+   11519,
+   7674,
+   4
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 3,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 360,
+   "extra": 329,
+   "budget": 5657,
+   "floor": 45,
+   "slots": 4
+  },
+  "initial": [
+   21308,
+   5040,
+   5
+  ],
+  "feasible": 209,
+  "drop": "D",
+  "revised": [
+   15382,
+   5040,
+   7
+  ],
+  "remaining": 22,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 3,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 360,
+   "extra": 329,
+   "budget": 5657,
+   "floor": 45,
+   "slots": 4
+  },
+  "initial": [
+   21308,
+   5040,
+   5
+  ],
+  "feasible": 209,
+  "drop": "D",
+  "revised": [
+   15382,
+   5040,
+   7
+  ],
+  "remaining": 22,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 4,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 783,
+   "extra": 201,
+   "budget": 8633,
+   "floor": 270,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 4,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 783,
+   "extra": 201,
+   "budget": 8633,
+   "floor": 270,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 5,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 293,
+   "extra": 70,
+   "budget": 2871,
+   "floor": 144,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 5,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 293,
+   "extra": 70,
+   "budget": 2871,
+   "floor": 144,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 6,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 788,
+   "extra": 11,
+   "budget": 9538,
+   "floor": 66,
+   "slots": 4
+  },
+  "initial": [
+   32316,
+   9456,
+   4
+  ],
+  "feasible": 46,
+  "drop": "B",
+  "revised": [
+   7488,
+   9456,
+   6
+  ],
+  "remaining": 5,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 6,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 788,
+   "extra": 11,
+   "budget": 9538,
+   "floor": 66,
+   "slots": 4
+  },
+  "initial": [
+   32316,
+   9456,
+   4
+  ],
+  "feasible": 46,
+  "drop": "B",
+  "revised": [
+   7488,
+   9456,
+   6
+  ],
+  "remaining": 5,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 7,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 397,
+   "extra": 255,
+   "budget": 4110,
+   "floor": 367,
+   "slots": 4
+  },
+  "initial": [
+   29808,
+   3573,
+   3
+  ],
+  "feasible": 72,
+  "drop": "A",
+  "revised": [
+   23238,
+   3573,
+   5
+  ],
+  "remaining": 9,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 7,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 397,
+   "extra": 255,
+   "budget": 4110,
+   "floor": 367,
+   "slots": 4
+  },
+  "initial": [
+   29808,
+   3573,
+   3
+  ],
+  "feasible": 72,
+  "drop": "A",
+  "revised": [
+   23238,
+   3573,
+   5
+  ],
+  "remaining": 9,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 8,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 689,
+   "extra": 5,
+   "budget": 6232,
+   "floor": 480,
+   "slots": 3
+  },
+  "initial": [
+   18756,
+   6201,
+   3
+  ],
+  "feasible": 131,
+  "drop": "B",
+  "revised": [
+   16676,
+   6201,
+   3
+  ],
+  "remaining": 42,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 8,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 689,
+   "extra": 5,
+   "budget": 6232,
+   "floor": 480,
+   "slots": 3
+  },
+  "initial": [
+   18756,
+   6201,
+   3
+  ],
+  "feasible": 131,
+  "drop": "B",
+  "revised": [
+   16676,
+   6201,
+   3
+  ],
+  "remaining": 42,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 9,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 555,
+   "extra": 23,
+   "budget": 4496,
+   "floor": 372,
+   "slots": 1
+  },
+  "initial": [
+   24568,
+   4440,
+   8
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": [
+   23576,
+   4440,
+   8
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 9,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 555,
+   "extra": 23,
+   "budget": 4496,
+   "floor": 372,
+   "slots": 1
+  },
+  "initial": [
+   24568,
+   4440,
+   8
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": [
+   23576,
+   4440,
+   8
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 10,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 764,
+   "extra": 184,
+   "budget": 6239,
+   "floor": 602,
+   "slots": 3
+  },
+  "initial": [
+   24275,
+   6112,
+   4
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 10,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 764,
+   "extra": 184,
+   "budget": 6239,
+   "floor": 602,
+   "slots": 3
+  },
+  "initial": [
+   24275,
+   6112,
+   4
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 11,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 328,
+   "extra": 146,
+   "budget": 3902,
+   "floor": 157,
+   "slots": 2
+  },
+  "initial": [
+   39710,
+   3608,
+   6
+  ],
+  "feasible": 23,
+  "drop": "A",
+  "revised": [
+   22505,
+   3608,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 11,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 328,
+   "extra": 146,
+   "budget": 3902,
+   "floor": 157,
+   "slots": 2
+  },
+  "initial": [
+   39710,
+   3608,
+   6
+  ],
+  "feasible": 23,
+  "drop": "A",
+  "revised": [
+   22505,
+   3608,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 12,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 665,
+   "extra": 74,
+   "budget": 9449,
+   "floor": 343,
+   "slots": 4
+  },
+  "initial": [
+   48906,
+   8645,
+   4
+  ],
+  "feasible": 505,
+  "drop": "C",
+  "revised": [
+   41000,
+   8645,
+   5
+  ],
+  "remaining": 78,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 12,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 665,
+   "extra": 74,
+   "budget": 9449,
+   "floor": 343,
+   "slots": 4
+  },
+  "initial": [
+   48906,
+   8645,
+   4
+  ],
+  "feasible": 505,
+  "drop": "C",
+  "revised": [
+   41000,
+   8645,
+   5
+  ],
+  "remaining": 78,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 13,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 348,
+   "extra": 362,
+   "budget": 3880,
+   "floor": 50,
+   "slots": 3
+  },
+  "initial": [
+   29984,
+   3828,
+   4
+  ],
+  "feasible": 74,
+  "drop": "D",
+  "revised": [
+   22814,
+   3828,
+   6
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 13,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 348,
+   "extra": 362,
+   "budget": 3880,
+   "floor": 50,
+   "slots": 3
+  },
+  "initial": [
+   29984,
+   3828,
+   4
+  ],
+  "feasible": 74,
+  "drop": "D",
+  "revised": [
+   22814,
+   3828,
+   6
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 14,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 381,
+   "extra": 326,
+   "budget": 3216,
+   "floor": 22,
+   "slots": 4
+  },
+  "initial": [
+   22795,
+   2667,
+   2
+  ],
+  "feasible": 44,
+  "drop": "A",
+  "revised": [
+   12145,
+   2667,
+   3
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 14,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 381,
+   "extra": 326,
+   "budget": 3216,
+   "floor": 22,
+   "slots": 4
+  },
+  "initial": [
+   22795,
+   2667,
+   2
+  ],
+  "feasible": 44,
+  "drop": "A",
+  "revised": [
+   12145,
+   2667,
+   3
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 15,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 645,
+   "extra": 473,
+   "budget": 8495,
+   "floor": 332,
+   "slots": 2
+  },
+  "initial": [
+   33270,
+   6450,
+   6
+  ],
+  "feasible": 8,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 15,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 645,
+   "extra": 473,
+   "budget": 8495,
+   "floor": 332,
+   "slots": 2
+  },
+  "initial": [
+   33270,
+   6450,
+   6
+  ],
+  "feasible": 8,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 16,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 315,
+   "extra": 250,
+   "budget": 3386,
+   "floor": 39,
+   "slots": 2
+  },
+  "initial": [
+   24108,
+   1890,
+   3
+  ],
+  "feasible": 30,
+  "drop": "B",
+  "revised": [
+   20148,
+   1890,
+   3
+  ],
+  "remaining": 18,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 16,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 315,
+   "extra": 250,
+   "budget": 3386,
+   "floor": 39,
+   "slots": 2
+  },
+  "initial": [
+   24108,
+   1890,
+   3
+  ],
+  "feasible": 30,
+  "drop": "B",
+  "revised": [
+   20148,
+   1890,
+   3
+  ],
+  "remaining": 18,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 17,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 418,
+   "extra": 383,
+   "budget": 6025,
+   "floor": 178,
+   "slots": 1
+  },
+  "initial": [
+   46134,
+   4598,
+   11
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": [
+   23485,
+   4598,
+   11
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 17,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 418,
+   "extra": 383,
+   "budget": 6025,
+   "floor": 178,
+   "slots": 1
+  },
+  "initial": [
+   46134,
+   4598,
+   11
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": [
+   23485,
+   4598,
+   11
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 18,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 526,
+   "extra": 210,
+   "budget": 7224,
+   "floor": 457,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 18,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 526,
+   "extra": 210,
+   "budget": 7224,
+   "floor": 457,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 19,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 537,
+   "extra": 209,
+   "budget": 9928,
+   "floor": 264,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 19,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 537,
+   "extra": 209,
+   "budget": 9928,
+   "floor": 264,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 20,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 506,
+   "extra": 491,
+   "budget": 8403,
+   "floor": 296,
+   "slots": 2
+  },
+  "initial": [
+   36207,
+   4554,
+   5
+  ],
+  "feasible": 16,
+  "drop": "A",
+  "revised": [
+   33813,
+   4554,
+   6
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 20,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 506,
+   "extra": 491,
+   "budget": 8403,
+   "floor": 296,
+   "slots": 2
+  },
+  "initial": [
+   36207,
+   4554,
+   5
+  ],
+  "feasible": 16,
+  "drop": "A",
+  "revised": [
+   33813,
+   4554,
+   6
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 21,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 465,
+   "extra": 80,
+   "budget": 7479,
+   "floor": 638,
+   "slots": 3
+  },
+  "initial": [
+   57014,
+   6510,
+   5
+  ],
+  "feasible": 86,
+  "drop": "B",
+  "revised": [
+   45717,
+   6510,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 21,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 465,
+   "extra": 80,
+   "budget": 7479,
+   "floor": 638,
+   "slots": 3
+  },
+  "initial": [
+   57014,
+   6510,
+   5
+  ],
+  "feasible": 86,
+  "drop": "B",
+  "revised": [
+   45717,
+   6510,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 22,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 672,
+   "extra": 2,
+   "budget": 9420,
+   "floor": 50,
+   "slots": 2
+  },
+  "initial": [
+   39892,
+   9408,
+   8
+  ],
+  "feasible": 10,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 22,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 672,
+   "extra": 2,
+   "budget": 9420,
+   "floor": 50,
+   "slots": 2
+  },
+  "initial": [
+   39892,
+   9408,
+   8
+  ],
+  "feasible": 10,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 23,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 817,
+   "extra": 231,
+   "budget": 10574,
+   "floor": 270,
+   "slots": 2
+  },
+  "initial": [
+   45859,
+   8987,
+   6
+  ],
+  "feasible": 24,
+  "drop": "A",
+  "revised": [
+   35816,
+   8987,
+   6
+  ],
+  "remaining": 7,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 23,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 817,
+   "extra": 231,
+   "budget": 10574,
+   "floor": 270,
+   "slots": 2
+  },
+  "initial": [
+   45859,
+   8987,
+   6
+  ],
+  "feasible": 24,
+  "drop": "A",
+  "revised": [
+   35816,
+   8987,
+   6
+  ],
+  "remaining": 7,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 24,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 770,
+   "extra": 212,
+   "budget": 7789,
+   "floor": 405,
+   "slots": 4
+  },
+  "initial": [
+   32546,
+   6930,
+   3
+  ],
+  "feasible": 180,
+  "drop": "D",
+  "revised": [
+   23040,
+   6930,
+   3
+  ],
+  "remaining": 39,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 24,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 770,
+   "extra": 212,
+   "budget": 7789,
+   "floor": 405,
+   "slots": 4
+  },
+  "initial": [
+   32546,
+   6930,
+   3
+  ],
+  "feasible": 180,
+  "drop": "D",
+  "revised": [
+   23040,
+   6930,
+   3
+  ],
+  "remaining": 39,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 25,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 674,
+   "extra": 499,
+   "budget": 5859,
+   "floor": 398,
+   "slots": 1
+  },
+  "initial": [
+   4368,
+   4718,
+   7
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 25,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 674,
+   "extra": 499,
+   "budget": 5859,
+   "floor": 398,
+   "slots": 1
+  },
+  "initial": [
+   4368,
+   4718,
+   7
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 26,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 236,
+   "extra": 254,
+   "budget": 2779,
+   "floor": 272,
+   "slots": 1
+  },
+  "initial": [
+   23807,
+   1652,
+   7
+  ],
+  "feasible": 2,
+  "drop": "A",
+  "revised": [
+   5243,
+   1652,
+   7
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 26,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 236,
+   "extra": 254,
+   "budget": 2779,
+   "floor": 272,
+   "slots": 1
+  },
+  "initial": [
+   23807,
+   1652,
+   7
+  ],
+  "feasible": 2,
+  "drop": "A",
+  "revised": [
+   5243,
+   1652,
+   7
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 27,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 953,
+   "extra": 422,
+   "budget": 16758,
+   "floor": 77,
+   "slots": 4
+  },
+  "initial": [
+   32983,
+   12389,
+   5
+  ],
+  "feasible": 67,
+  "drop": "C",
+  "revised": [
+   26928,
+   12389,
+   7
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 27,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 953,
+   "extra": 422,
+   "budget": 16758,
+   "floor": 77,
+   "slots": 4
+  },
+  "initial": [
+   32983,
+   12389,
+   5
+  ],
+  "feasible": 67,
+  "drop": "C",
+  "revised": [
+   26928,
+   12389,
+   7
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 28,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 716,
+   "extra": 333,
+   "budget": 12325,
+   "floor": 107,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 28,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 716,
+   "extra": 333,
+   "budget": 12325,
+   "floor": 107,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 29,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 714,
+   "extra": 160,
+   "budget": 6220,
+   "floor": 258,
+   "slots": 2
+  },
+  "initial": [
+   30567,
+   5712,
+   4
+  ],
+  "feasible": 11,
+  "drop": "C",
+  "revised": [
+   24562,
+   5712,
+   5
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 29,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 714,
+   "extra": 160,
+   "budget": 6220,
+   "floor": 258,
+   "slots": 2
+  },
+  "initial": [
+   30567,
+   5712,
+   4
+  ],
+  "feasible": 11,
+  "drop": "C",
+  "revised": [
+   24562,
+   5712,
+   5
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 30,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 630,
+   "extra": 288,
+   "budget": 9276,
+   "floor": 258,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 30,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 630,
+   "extra": 288,
+   "budget": 9276,
+   "floor": 258,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 31,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 349,
+   "extra": 211,
+   "budget": 3832,
+   "floor": 48,
+   "slots": 4
+  },
+  "initial": [
+   31815,
+   3141,
+   3
+  ],
+  "feasible": 102,
+  "drop": "A",
+  "revised": [
+   19650,
+   3141,
+   3
+  ],
+  "remaining": 10,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 31,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 349,
+   "extra": 211,
+   "budget": 3832,
+   "floor": 48,
+   "slots": 4
+  },
+  "initial": [
+   31815,
+   3141,
+   3
+  ],
+  "feasible": 102,
+  "drop": "A",
+  "revised": [
+   19650,
+   3141,
+   3
+  ],
+  "remaining": 10,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 32,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 891,
+   "extra": 364,
+   "budget": 14729,
+   "floor": 308,
+   "slots": 1
+  },
+  "initial": [
+   13637,
+   11583,
+   13
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   10985,
+   11583,
+   13
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 32,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 891,
+   "extra": 364,
+   "budget": 14729,
+   "floor": 308,
+   "slots": 1
+  },
+  "initial": [
+   13637,
+   11583,
+   13
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   10985,
+   11583,
+   13
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 33,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 584,
+   "extra": 439,
+   "budget": 9755,
+   "floor": 648,
+   "slots": 4
+  },
+  "initial": [
+   39840,
+   5840,
+   4
+  ],
+  "feasible": 27,
+  "drop": "C",
+  "revised": [
+   26360,
+   5840,
+   8
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 33,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 584,
+   "extra": 439,
+   "budget": 9755,
+   "floor": 648,
+   "slots": 4
+  },
+  "initial": [
+   39840,
+   5840,
+   4
+  ],
+  "feasible": 27,
+  "drop": "C",
+  "revised": [
+   26360,
+   5840,
+   8
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 34,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 244,
+   "extra": 85,
+   "budget": 2038,
+   "floor": 632,
+   "slots": 4
+  },
+  "initial": [
+   26019,
+   1708,
+   3
+  ],
+  "feasible": 36,
+  "drop": "D",
+  "revised": [
+   24934,
+   1708,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 34,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 244,
+   "extra": 85,
+   "budget": 2038,
+   "floor": 632,
+   "slots": 4
+  },
+  "initial": [
+   26019,
+   1708,
+   3
+  ],
+  "feasible": 36,
+  "drop": "D",
+  "revised": [
+   24934,
+   1708,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 35,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 311,
+   "extra": 462,
+   "budget": 4590,
+   "floor": 266,
+   "slots": 2
+  },
+  "initial": [
+   14908,
+   3732,
+   7
+  ],
+  "feasible": 2,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 35,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 311,
+   "extra": 462,
+   "budget": 4590,
+   "floor": 266,
+   "slots": 2
+  },
+  "initial": [
+   14908,
+   3732,
+   7
+  ],
+  "feasible": 2,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 36,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 856,
+   "extra": 222,
+   "budget": 10328,
+   "floor": 52,
+   "slots": 3
+  },
+  "initial": [
+   42580,
+   10272,
+   4
+  ],
+  "feasible": 60,
+  "drop": "C",
+  "revised": [
+   38100,
+   10272,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 36,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 856,
+   "extra": 222,
+   "budget": 10328,
+   "floor": 52,
+   "slots": 3
+  },
+  "initial": [
+   42580,
+   10272,
+   4
+  ],
+  "feasible": 60,
+  "drop": "C",
+  "revised": [
+   38100,
+   10272,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 37,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 224,
+   "extra": 347,
+   "budget": 2861,
+   "floor": 225,
+   "slots": 4
+  },
+  "initial": [
+   13538,
+   1568,
+   3
+  ],
+  "feasible": 21,
+  "drop": "C",
+  "revised": [
+   3602,
+   1568,
+   5
+  ],
+  "remaining": 3,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 37,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 224,
+   "extra": 347,
+   "budget": 2861,
+   "floor": 225,
+   "slots": 4
+  },
+  "initial": [
+   13538,
+   1568,
+   3
+  ],
+  "feasible": 21,
+  "drop": "C",
+  "revised": [
+   3602,
+   1568,
+   5
+  ],
+  "remaining": 3,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 38,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 796,
+   "extra": 227,
+   "budget": 6086,
+   "floor": 260,
+   "slots": 4
+  },
+  "initial": [
+   18403,
+   5572,
+   2
+  ],
+  "feasible": 84,
+  "drop": "A",
+  "revised": [
+   15923,
+   5572,
+   3
+  ],
+  "remaining": 21,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 38,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 796,
+   "extra": 227,
+   "budget": 6086,
+   "floor": 260,
+   "slots": 4
+  },
+  "initial": [
+   18403,
+   5572,
+   2
+  ],
+  "feasible": 84,
+  "drop": "A",
+  "revised": [
+   15923,
+   5572,
+   3
+  ],
+  "remaining": 21,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 39,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 543,
+   "extra": 121,
+   "budget": 6672,
+   "floor": 122,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 39,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 543,
+   "extra": 121,
+   "budget": 6672,
+   "floor": 122,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 40,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 715,
+   "extra": 31,
+   "budget": 9625,
+   "floor": 436,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 40,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 715,
+   "extra": 31,
+   "budget": 9625,
+   "floor": 436,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 41,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 573,
+   "extra": 97,
+   "budget": 3769,
+   "floor": 226,
+   "slots": 1
+  },
+  "initial": [
+   12960,
+   3438,
+   6
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": [
+   5376,
+   3438,
+   6
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 41,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 573,
+   "extra": 97,
+   "budget": 3769,
+   "floor": 226,
+   "slots": 1
+  },
+  "initial": [
+   12960,
+   3438,
+   6
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": [
+   5376,
+   3438,
+   6
+  ],
+  "remaining": 2,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 42,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 792,
+   "extra": 363,
+   "budget": 14294,
+   "floor": 571,
+   "slots": 4
+  },
+  "initial": [
+   45982,
+   11088,
+   5
+  ],
+  "feasible": 79,
+  "drop": "C",
+  "revised": [
+   40660,
+   11814,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 42,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 792,
+   "extra": 363,
+   "budget": 14294,
+   "floor": 571,
+   "slots": 4
+  },
+  "initial": [
+   45982,
+   11088,
+   5
+  ],
+  "feasible": 79,
+  "drop": "C",
+  "revised": [
+   40660,
+   11814,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 43,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 947,
+   "extra": 417,
+   "budget": 12684,
+   "floor": 638,
+   "slots": 3
+  },
+  "initial": [
+   26470,
+   9470,
+   4
+  ],
+  "feasible": 29,
+  "drop": "C",
+  "revised": [
+   12916,
+   11972,
+   6
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 43,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 947,
+   "extra": 417,
+   "budget": 12684,
+   "floor": 638,
+   "slots": 3
+  },
+  "initial": [
+   26470,
+   9470,
+   4
+  ],
+  "feasible": 29,
+  "drop": "C",
+  "revised": [
+   12916,
+   11972,
+   6
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 44,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 848,
+   "extra": 287,
+   "budget": 8913,
+   "floor": 583,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 44,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 848,
+   "extra": 287,
+   "budget": 8913,
+   "floor": 583,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 45,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 443,
+   "extra": 178,
+   "budget": 4938,
+   "floor": 443,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 45,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 443,
+   "extra": 178,
+   "budget": 4938,
+   "floor": 443,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 46,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 807,
+   "extra": 485,
+   "budget": 17528,
+   "floor": 437,
+   "slots": 1
+  },
+  "initial": [
+   29624,
+   11298,
+   14
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 46,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 807,
+   "extra": 485,
+   "budget": 17528,
+   "floor": 437,
+   "slots": 1
+  },
+  "initial": [
+   29624,
+   11298,
+   14
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 47,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 690,
+   "extra": 481,
+   "budget": 13322,
+   "floor": 448,
+   "slots": 3
+  },
+  "initial": [
+   31526,
+   9660,
+   5
+  ],
+  "feasible": 132,
+  "drop": "D",
+  "revised": [
+   20546,
+   9660,
+   5
+  ],
+  "remaining": 20,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 47,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 690,
+   "extra": 481,
+   "budget": 13322,
+   "floor": 448,
+   "slots": 3
+  },
+  "initial": [
+   31526,
+   9660,
+   5
+  ],
+  "feasible": 132,
+  "drop": "D",
+  "revised": [
+   20546,
+   9660,
+   5
+  ],
+  "remaining": 20,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 48,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 732,
+   "extra": 460,
+   "budget": 7906,
+   "floor": 302,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 48,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 732,
+   "extra": 460,
+   "budget": 7906,
+   "floor": 302,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 49,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 918,
+   "extra": 187,
+   "budget": 8295,
+   "floor": 150,
+   "slots": 3
+  },
+  "initial": [
+   43146,
+   8262,
+   3
+  ],
+  "feasible": 55,
+  "drop": "A",
+  "revised": [
+   39240,
+   8262,
+   5
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 49,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 918,
+   "extra": 187,
+   "budget": 8295,
+   "floor": 150,
+   "slots": 3
+  },
+  "initial": [
+   43146,
+   8262,
+   3
+  ],
+  "feasible": 55,
+  "drop": "A",
+  "revised": [
+   39240,
+   8262,
+   5
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 50,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 283,
+   "extra": 175,
+   "budget": 4526,
+   "floor": 98,
+   "slots": 2
+  },
+  "initial": [
+   39751,
+   3962,
+   7
+  ],
+  "feasible": 21,
+  "drop": "C",
+  "revised": [
+   32209,
+   3962,
+   9
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 50,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 283,
+   "extra": 175,
+   "budget": 4526,
+   "floor": 98,
+   "slots": 2
+  },
+  "initial": [
+   39751,
+   3962,
+   7
+  ],
+  "feasible": 21,
+  "drop": "C",
+  "revised": [
+   32209,
+   3962,
+   9
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 51,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 787,
+   "extra": 409,
+   "budget": 10649,
+   "floor": 423,
+   "slots": 1
+  },
+  "initial": [
+   35140,
+   7870,
+   10
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 51,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 787,
+   "extra": 409,
+   "budget": 10649,
+   "floor": 423,
+   "slots": 1
+  },
+  "initial": [
+   35140,
+   7870,
+   10
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 52,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 818,
+   "extra": 69,
+   "budget": 7372,
+   "floor": 228,
+   "slots": 1
+  },
+  "initial": [
+   3681,
+   7362,
+   9
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 52,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 818,
+   "extra": 69,
+   "budget": 7372,
+   "floor": 228,
+   "slots": 1
+  },
+  "initial": [
+   3681,
+   7362,
+   9
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 53,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 964,
+   "extra": 138,
+   "budget": 13556,
+   "floor": 159,
+   "slots": 4
+  },
+  "initial": [
+   28750,
+   13496,
+   5
+  ],
+  "feasible": 101,
+  "drop": "D",
+  "revised": [
+   16645,
+   13496,
+   7
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 53,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 964,
+   "extra": 138,
+   "budget": 13556,
+   "floor": 159,
+   "slots": 4
+  },
+  "initial": [
+   28750,
+   13496,
+   5
+  ],
+  "feasible": 101,
+  "drop": "D",
+  "revised": [
+   16645,
+   13496,
+   7
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 54,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 545,
+   "extra": 28,
+   "budget": 4512,
+   "floor": 410,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 54,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 545,
+   "extra": 28,
+   "budget": 4512,
+   "floor": 410,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 55,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 613,
+   "extra": 33,
+   "budget": 7496,
+   "floor": 308,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 55,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 613,
+   "extra": 33,
+   "budget": 7496,
+   "floor": 308,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 56,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 638,
+   "extra": 0,
+   "budget": 7015,
+   "floor": 21,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 56,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 638,
+   "extra": 0,
+   "budget": 7015,
+   "floor": 21,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 57,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 529,
+   "extra": 32,
+   "budget": 7484,
+   "floor": 192,
+   "slots": 4
+  },
+  "initial": [
+   17960,
+   7470,
+   9
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 57,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 529,
+   "extra": 32,
+   "budget": 7484,
+   "floor": 192,
+   "slots": 4
+  },
+  "initial": [
+   17960,
+   7470,
+   9
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 58,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 727,
+   "extra": 61,
+   "budget": 7024,
+   "floor": 107,
+   "slots": 4
+  },
+  "initial": [
+   29606,
+   6543,
+   4
+  ],
+  "feasible": 13,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 58,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 727,
+   "extra": 61,
+   "budget": 7024,
+   "floor": 107,
+   "slots": 4
+  },
+  "initial": [
+   29606,
+   6543,
+   4
+  ],
+  "feasible": 13,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 59,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 555,
+   "extra": 313,
+   "budget": 4931,
+   "floor": 140,
+   "slots": 2
+  },
+  "initial": [
+   32221,
+   3885,
+   4
+  ],
+  "feasible": 30,
+  "drop": "A",
+  "revised": [
+   30611,
+   3885,
+   4
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 59,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 555,
+   "extra": 313,
+   "budget": 4931,
+   "floor": 140,
+   "slots": 2
+  },
+  "initial": [
+   32221,
+   3885,
+   4
+  ],
+  "feasible": 30,
+  "drop": "A",
+  "revised": [
+   30611,
+   3885,
+   4
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 60,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 729,
+   "extra": 98,
+   "budget": 6258,
+   "floor": 413,
+   "slots": 3
+  },
+  "initial": [
+   26036,
+   5832,
+   3
+  ],
+  "feasible": 80,
+  "drop": "B",
+  "revised": [
+   23768,
+   5832,
+   3
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 60,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 729,
+   "extra": 98,
+   "budget": 6258,
+   "floor": 413,
+   "slots": 3
+  },
+  "initial": [
+   26036,
+   5832,
+   3
+  ],
+  "feasible": 80,
+  "drop": "B",
+  "revised": [
+   23768,
+   5832,
+   3
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 61,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 948,
+   "extra": 352,
+   "budget": 8975,
+   "floor": 640,
+   "slots": 1
+  },
+  "initial": [
+   29628,
+   8532,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   22221,
+   8532,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 61,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 948,
+   "extra": 352,
+   "budget": 8975,
+   "floor": 640,
+   "slots": 1
+  },
+  "initial": [
+   29628,
+   8532,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   22221,
+   8532,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 62,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 571,
+   "extra": 226,
+   "budget": 6522,
+   "floor": 378,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 62,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 571,
+   "extra": 226,
+   "budget": 6522,
+   "floor": 378,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 63,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 388,
+   "extra": 494,
+   "budget": 2917,
+   "floor": 280,
+   "slots": 1
+  },
+  "initial": [
+   17574,
+   2328,
+   6
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   15228,
+   2328,
+   6
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 63,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 388,
+   "extra": 494,
+   "budget": 2917,
+   "floor": 280,
+   "slots": 1
+  },
+  "initial": [
+   17574,
+   2328,
+   6
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   15228,
+   2328,
+   6
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 64,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 933,
+   "extra": 329,
+   "budget": 15907,
+   "floor": 219,
+   "slots": 4
+  },
+  "initial": [
+   30558,
+   12129,
+   4
+  ],
+  "feasible": 235,
+  "drop": "D",
+  "revised": [
+   25562,
+   12129,
+   5
+  ],
+  "remaining": 23,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 64,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 933,
+   "extra": 329,
+   "budget": 15907,
+   "floor": 219,
+   "slots": 4
+  },
+  "initial": [
+   30558,
+   12129,
+   4
+  ],
+  "feasible": 235,
+  "drop": "D",
+  "revised": [
+   25562,
+   12129,
+   5
+  ],
+  "remaining": 23,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 65,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 668,
+   "extra": 438,
+   "budget": 9637,
+   "floor": 506,
+   "slots": 2
+  },
+  "initial": [
+   29434,
+   9100,
+   6
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 65,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 668,
+   "extra": 438,
+   "budget": 9637,
+   "floor": 506,
+   "slots": 2
+  },
+  "initial": [
+   29434,
+   9100,
+   6
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 66,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 335,
+   "extra": 477,
+   "budget": 9439,
+   "floor": 156,
+   "slots": 3
+  },
+  "initial": [
+   22440,
+   4020,
+   4
+  ],
+  "feasible": 30,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 66,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 335,
+   "extra": 477,
+   "budget": 9439,
+   "floor": 156,
+   "slots": 3
+  },
+  "initial": [
+   22440,
+   4020,
+   4
+  ],
+  "feasible": 30,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 67,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 829,
+   "extra": 425,
+   "budget": 9398,
+   "floor": 299,
+   "slots": 3
+  },
+  "initial": [
+   15458,
+   7907,
+   4
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 67,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 829,
+   "extra": 425,
+   "budget": 9398,
+   "floor": 299,
+   "slots": 3
+  },
+  "initial": [
+   15458,
+   7907,
+   4
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 68,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 423,
+   "extra": 359,
+   "budget": 4236,
+   "floor": 105,
+   "slots": 3
+  },
+  "initial": [
+   25716,
+   3384,
+   3
+  ],
+  "feasible": 66,
+  "drop": "C",
+  "revised": [
+   21366,
+   3384,
+   3
+  ],
+  "remaining": 15,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 68,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 423,
+   "extra": 359,
+   "budget": 4236,
+   "floor": 105,
+   "slots": 3
+  },
+  "initial": [
+   25716,
+   3384,
+   3
+  ],
+  "feasible": 66,
+  "drop": "C",
+  "revised": [
+   21366,
+   3384,
+   3
+  ],
+  "remaining": 15,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 69,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 270,
+   "extra": 456,
+   "budget": 7947,
+   "floor": 610,
+   "slots": 4
+  },
+  "initial": [
+   14547,
+   3510,
+   6
+  ],
+  "feasible": 18,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 69,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 270,
+   "extra": 456,
+   "budget": 7947,
+   "floor": 610,
+   "slots": 4
+  },
+  "initial": [
+   14547,
+   3510,
+   6
+  ],
+  "feasible": 18,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 70,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 467,
+   "extra": 98,
+   "budget": 4489,
+   "floor": 206,
+   "slots": 3
+  },
+  "initial": [
+   38320,
+   3736,
+   3
+  ],
+  "feasible": 44,
+  "drop": "A",
+  "revised": [
+   20072,
+   3736,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 70,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 467,
+   "extra": 98,
+   "budget": 4489,
+   "floor": 206,
+   "slots": 3
+  },
+  "initial": [
+   38320,
+   3736,
+   3
+  ],
+  "feasible": 44,
+  "drop": "A",
+  "revised": [
+   20072,
+   3736,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 71,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 261,
+   "extra": 346,
+   "budget": 3912,
+   "floor": 593,
+   "slots": 2
+  },
+  "initial": [
+   18142,
+   2088,
+   4
+  ],
+  "feasible": 12,
+  "drop": "D",
+  "revised": [
+   11132,
+   2088,
+   6
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 71,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 261,
+   "extra": 346,
+   "budget": 3912,
+   "floor": 593,
+   "slots": 2
+  },
+  "initial": [
+   18142,
+   2088,
+   4
+  ],
+  "feasible": 12,
+  "drop": "D",
+  "revised": [
+   11132,
+   2088,
+   6
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 72,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 391,
+   "extra": 285,
+   "budget": 6188,
+   "floor": 635,
+   "slots": 2
+  },
+  "initial": [
+   46968,
+   5938,
+   10
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 72,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 391,
+   "extra": 285,
+   "budget": 6188,
+   "floor": 635,
+   "slots": 2
+  },
+  "initial": [
+   46968,
+   5938,
+   10
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 73,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 830,
+   "extra": 174,
+   "budget": 12926,
+   "floor": 36,
+   "slots": 4
+  },
+  "initial": [
+   9809,
+   10790,
+   7
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 73,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 830,
+   "extra": 174,
+   "budget": 12926,
+   "floor": 36,
+   "slots": 4
+  },
+  "initial": [
+   9809,
+   10790,
+   7
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 74,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 511,
+   "extra": 212,
+   "budget": 7570,
+   "floor": 289,
+   "slots": 1
+  },
+  "initial": [
+   35079,
+   5621,
+   11
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 74,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 511,
+   "extra": 212,
+   "budget": 7570,
+   "floor": 289,
+   "slots": 1
+  },
+  "initial": [
+   35079,
+   5621,
+   11
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 75,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 537,
+   "extra": 325,
+   "budget": 5499,
+   "floor": 349,
+   "slots": 2
+  },
+  "initial": [
+   31048,
+   4296,
+   4
+  ],
+  "feasible": 33,
+  "drop": "A",
+  "revised": [
+   22320,
+   4296,
+   4
+  ],
+  "remaining": 15,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 75,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 537,
+   "extra": 325,
+   "budget": 5499,
+   "floor": 349,
+   "slots": 2
+  },
+  "initial": [
+   31048,
+   4296,
+   4
+  ],
+  "feasible": 33,
+  "drop": "A",
+  "revised": [
+   22320,
+   4296,
+   4
+  ],
+  "remaining": 15,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 76,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 232,
+   "extra": 225,
+   "budget": 2812,
+   "floor": 54,
+   "slots": 4
+  },
+  "initial": [
+   50772,
+   2784,
+   4
+  ],
+  "feasible": 61,
+  "drop": "C",
+  "revised": [
+   36270,
+   2784,
+   6
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 76,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 232,
+   "extra": 225,
+   "budget": 2812,
+   "floor": 54,
+   "slots": 4
+  },
+  "initial": [
+   50772,
+   2784,
+   4
+  ],
+  "feasible": 61,
+  "drop": "C",
+  "revised": [
+   36270,
+   2784,
+   6
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 77,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 644,
+   "extra": 366,
+   "budget": 8555,
+   "floor": 531,
+   "slots": 4
+  },
+  "initial": [
+   19609,
+   6440,
+   7
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 77,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 644,
+   "extra": 366,
+   "budget": 8555,
+   "floor": 531,
+   "slots": 4
+  },
+  "initial": [
+   19609,
+   6440,
+   7
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 78,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 765,
+   "extra": 182,
+   "budget": 6235,
+   "floor": 392,
+   "slots": 2
+  },
+  "initial": [
+   4232,
+   6120,
+   8
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 78,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 765,
+   "extra": 182,
+   "budget": 6235,
+   "floor": 392,
+   "slots": 2
+  },
+  "initial": [
+   4232,
+   6120,
+   8
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 79,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 379,
+   "extra": 144,
+   "budget": 4154,
+   "floor": 142,
+   "slots": 2
+  },
+  "initial": [
+   25312,
+   3032,
+   4
+  ],
+  "feasible": 10,
+  "drop": "D",
+  "revised": [
+   21972,
+   3032,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 79,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 379,
+   "extra": 144,
+   "budget": 4154,
+   "floor": 142,
+   "slots": 2
+  },
+  "initial": [
+   25312,
+   3032,
+   4
+  ],
+  "feasible": 10,
+  "drop": "D",
+  "revised": [
+   21972,
+   3032,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 80,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 934,
+   "extra": 138,
+   "budget": 13649,
+   "floor": 393,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 80,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 934,
+   "extra": 138,
+   "budget": 13649,
+   "floor": 393,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 81,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 628,
+   "extra": 498,
+   "budget": 9337,
+   "floor": 1,
+   "slots": 3
+  },
+  "initial": [
+   19403,
+   8792,
+   7
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 81,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 628,
+   "extra": 498,
+   "budget": 9337,
+   "floor": 1,
+   "slots": 3
+  },
+  "initial": [
+   19403,
+   8792,
+   7
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 82,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 649,
+   "extra": 149,
+   "budget": 7896,
+   "floor": 584,
+   "slots": 4
+  },
+  "initial": [
+   29250,
+   6490,
+   3
+  ],
+  "feasible": 265,
+  "drop": "C",
+  "revised": [
+   28153,
+   6490,
+   4
+  ],
+  "remaining": 55,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 82,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 649,
+   "extra": 149,
+   "budget": 7896,
+   "floor": 584,
+   "slots": 4
+  },
+  "initial": [
+   29250,
+   6490,
+   3
+  ],
+  "feasible": 265,
+  "drop": "C",
+  "revised": [
+   28153,
+   6490,
+   4
+  ],
+  "remaining": 55,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 83,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 214,
+   "extra": 438,
+   "budget": 6118,
+   "floor": 62,
+   "slots": 2
+  },
+  "initial": [
+   35938,
+   2996,
+   7
+  ],
+  "feasible": 31,
+  "drop": "C",
+  "revised": [
+   23620,
+   2996,
+   7
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 83,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 214,
+   "extra": 438,
+   "budget": 6118,
+   "floor": 62,
+   "slots": 2
+  },
+  "initial": [
+   35938,
+   2996,
+   7
+  ],
+  "feasible": 31,
+  "drop": "C",
+  "revised": [
+   23620,
+   2996,
+   7
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 84,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 465,
+   "extra": 486,
+   "budget": 6185,
+   "floor": 336,
+   "slots": 1
+  },
+  "initial": [
+   42399,
+   4185,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   6822,
+   4185,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 84,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 465,
+   "extra": 486,
+   "budget": 6185,
+   "floor": 336,
+   "slots": 1
+  },
+  "initial": [
+   42399,
+   4185,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   6822,
+   4185,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 85,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 971,
+   "extra": 349,
+   "budget": 6667,
+   "floor": 115,
+   "slots": 4
+  },
+  "initial": [
+   19740,
+   5826,
+   6
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 85,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 971,
+   "extra": 349,
+   "budget": 6667,
+   "floor": 115,
+   "slots": 4
+  },
+  "initial": [
+   19740,
+   5826,
+   6
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 86,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 238,
+   "extra": 61,
+   "budget": 3784,
+   "floor": 493,
+   "slots": 4
+  },
+  "initial": [
+   60326,
+   3332,
+   4
+  ],
+  "feasible": 360,
+  "drop": "A",
+  "revised": [
+   25586,
+   3332,
+   6
+  ],
+  "remaining": 40,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 86,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 238,
+   "extra": 61,
+   "budget": 3784,
+   "floor": 493,
+   "slots": 4
+  },
+  "initial": [
+   60326,
+   3332,
+   4
+  ],
+  "feasible": 360,
+  "drop": "A",
+  "revised": [
+   25586,
+   3332,
+   6
+  ],
+  "remaining": 40,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 87,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 544,
+   "extra": 355,
+   "budget": 10206,
+   "floor": 24,
+   "slots": 4
+  },
+  "initial": [
+   22104,
+   6528,
+   3
+  ],
+  "feasible": 180,
+  "drop": "A",
+  "revised": [
+   18704,
+   6528,
+   5
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 87,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 544,
+   "extra": 355,
+   "budget": 10206,
+   "floor": 24,
+   "slots": 4
+  },
+  "initial": [
+   22104,
+   6528,
+   3
+  ],
+  "feasible": 180,
+  "drop": "A",
+  "revised": [
+   18704,
+   6528,
+   5
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 88,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 568,
+   "extra": 45,
+   "budget": 7564,
+   "floor": 48,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 88,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 568,
+   "extra": 45,
+   "budget": 7564,
+   "floor": 48,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 89,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 418,
+   "extra": 151,
+   "budget": 3765,
+   "floor": 534,
+   "slots": 4
+  },
+  "initial": [
+   21212,
+   2926,
+   2
+  ],
+  "feasible": 56,
+  "drop": "D",
+  "revised": [
+   18518,
+   2926,
+   3
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 89,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 418,
+   "extra": 151,
+   "budget": 3765,
+   "floor": 534,
+   "slots": 4
+  },
+  "initial": [
+   21212,
+   2926,
+   2
+  ],
+  "feasible": 56,
+  "drop": "D",
+  "revised": [
+   18518,
+   2926,
+   3
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 90,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 474,
+   "extra": 348,
+   "budget": 9386,
+   "floor": 599,
+   "slots": 3
+  },
+  "initial": [
+   35890,
+   8724,
+   6
+  ],
+  "feasible": 3,
+  "drop": "B",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 90,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 474,
+   "extra": 348,
+   "budget": 9386,
+   "floor": 599,
+   "slots": 3
+  },
+  "initial": [
+   35890,
+   8724,
+   6
+  ],
+  "feasible": 3,
+  "drop": "B",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 91,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 716,
+   "extra": 369,
+   "budget": 12850,
+   "floor": 577,
+   "slots": 3
+  },
+  "initial": [
+   46806,
+   9308,
+   5
+  ],
+  "feasible": 56,
+  "drop": "A",
+  "revised": [
+   28686,
+   11891,
+   7
+  ],
+  "remaining": 6,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 91,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 716,
+   "extra": 369,
+   "budget": 12850,
+   "floor": 577,
+   "slots": 3
+  },
+  "initial": [
+   46806,
+   9308,
+   5
+  ],
+  "feasible": 56,
+  "drop": "A",
+  "revised": [
+   28686,
+   11891,
+   7
+  ],
+  "remaining": 6,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 92,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 617,
+   "extra": 308,
+   "budget": 3712,
+   "floor": 515,
+   "slots": 4
+  },
+  "initial": [
+   21516,
+   3702,
+   3
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": [
+   18246,
+   3702,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 92,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 617,
+   "extra": 308,
+   "budget": 3712,
+   "floor": 515,
+   "slots": 4
+  },
+  "initial": [
+   21516,
+   3702,
+   3
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": [
+   18246,
+   3702,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 93,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 308,
+   "extra": 222,
+   "budget": 3929,
+   "floor": 232,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 93,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 308,
+   "extra": 222,
+   "budget": 3929,
+   "floor": 232,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 1729,
+  "case": 94,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 452,
+   "extra": 443,
+   "budget": 2879,
+   "floor": 346,
+   "slots": 4
+  },
+  "initial": [
+   19140,
+   2712,
+   3
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": [
+   8388,
+   2712,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 94,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 452,
+   "extra": 443,
+   "budget": 2879,
+   "floor": 346,
+   "slots": 4
+  },
+  "initial": [
+   19140,
+   2712,
+   3
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": [
+   8388,
+   2712,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 95,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 637,
+   "extra": 421,
+   "budget": 8228,
+   "floor": 83,
+   "slots": 3
+  },
+  "initial": [
+   12332,
+   6370,
+   4
+  ],
+  "feasible": 125,
+  "drop": "D",
+  "revised": [
+   10610,
+   6370,
+   4
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 95,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 637,
+   "extra": 421,
+   "budget": 8228,
+   "floor": 83,
+   "slots": 3
+  },
+  "initial": [
+   12332,
+   6370,
+   4
+  ],
+  "feasible": 125,
+  "drop": "D",
+  "revised": [
+   10610,
+   6370,
+   4
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 1729,
+  "case": 96,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 952,
+   "extra": 375,
+   "budget": 7365,
+   "floor": 245,
+   "slots": 4
+  },
+  "initial": [
+   15563,
+   6664,
+   3
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": [
+   6905,
+   6664,
+   6
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 96,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 952,
+   "extra": 375,
+   "budget": 7365,
+   "floor": 245,
+   "slots": 4
+  },
+  "initial": [
+   15563,
+   6664,
+   3
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": [
+   6905,
+   6664,
+   6
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 97,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 717,
+   "extra": 206,
+   "budget": 9658,
+   "floor": 216,
+   "slots": 2
+  },
+  "initial": [
+   35776,
+   8604,
+   6
+  ],
+  "feasible": 11,
+  "drop": "A",
+  "revised": [
+   15651,
+   8604,
+   7
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 97,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 717,
+   "extra": 206,
+   "budget": 9658,
+   "floor": 216,
+   "slots": 2
+  },
+  "initial": [
+   35776,
+   8604,
+   6
+  ],
+  "feasible": 11,
+  "drop": "A",
+  "revised": [
+   15651,
+   8604,
+   7
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 98,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 985,
+   "extra": 257,
+   "budget": 12254,
+   "floor": 333,
+   "slots": 4
+  },
+  "initial": [
+   27828,
+   10835,
+   6
+  ],
+  "feasible": 6,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 98,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 985,
+   "extra": 257,
+   "budget": 12254,
+   "floor": 333,
+   "slots": 4
+  },
+  "initial": [
+   27828,
+   10835,
+   6
+  ],
+  "feasible": 6,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 99,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 327,
+   "extra": 56,
+   "budget": 4599,
+   "floor": 429,
+   "slots": 4
+  },
+  "initial": [
+   46822,
+   4578,
+   6
+  ],
+  "feasible": 20,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 1729,
+  "case": 99,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 327,
+   "extra": 56,
+   "budget": 4599,
+   "floor": 429,
+   "slots": 4
+  },
+  "initial": [
+   46822,
+   4578,
+   6
+  ],
+  "feasible": 20,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 0,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 705,
+   "extra": 69,
+   "budget": 8711,
+   "floor": 482,
+   "slots": 4
+  },
+  "initial": [
+   43428,
+   8460,
+   9
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 0,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 705,
+   "extra": 69,
+   "budget": 8711,
+   "floor": 482,
+   "slots": 4
+  },
+  "initial": [
+   43428,
+   8460,
+   9
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 1,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 314,
+   "extra": 200,
+   "budget": 6999,
+   "floor": 57,
+   "slots": 3
+  },
+  "initial": [
+   46672,
+   4396,
+   5
+  ],
+  "feasible": 88,
+  "drop": "C",
+  "revised": [
+   39608,
+   4396,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 1,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 314,
+   "extra": 200,
+   "budget": 6999,
+   "floor": 57,
+   "slots": 3
+  },
+  "initial": [
+   46672,
+   4396,
+   5
+  ],
+  "feasible": 88,
+  "drop": "C",
+  "revised": [
+   39608,
+   4396,
+   7
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 2,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 870,
+   "extra": 123,
+   "budget": 7996,
+   "floor": 618,
+   "slots": 2
+  },
+  "initial": [
+   9018,
+   7830,
+   9
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 2,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 870,
+   "extra": 123,
+   "budget": 7996,
+   "floor": 618,
+   "slots": 2
+  },
+  "initial": [
+   9018,
+   7830,
+   9
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 3,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 788,
+   "extra": 450,
+   "budget": 5331,
+   "floor": 410,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 3,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 788,
+   "extra": 450,
+   "budget": 5331,
+   "floor": 410,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 4,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 1000,
+   "extra": 114,
+   "budget": 13915,
+   "floor": 121,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 4,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 1000,
+   "extra": 114,
+   "budget": 13915,
+   "floor": 121,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 5,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 843,
+   "extra": 269,
+   "budget": 7397,
+   "floor": 249,
+   "slots": 4
+  },
+  "initial": [
+   34076,
+   5901,
+   3
+  ],
+  "feasible": 36,
+  "drop": "A",
+  "revised": [
+   21735,
+   5901,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 5,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 843,
+   "extra": 269,
+   "budget": 7397,
+   "floor": 249,
+   "slots": 4
+  },
+  "initial": [
+   34076,
+   5901,
+   3
+  ],
+  "feasible": 36,
+  "drop": "A",
+  "revised": [
+   21735,
+   5901,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 6,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 412,
+   "extra": 230,
+   "budget": 4366,
+   "floor": 123,
+   "slots": 2
+  },
+  "initial": [
+   18207,
+   2884,
+   4
+  ],
+  "feasible": 14,
+  "drop": "B",
+  "revised": [
+   14702,
+   2884,
+   5
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 6,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 412,
+   "extra": 230,
+   "budget": 4366,
+   "floor": 123,
+   "slots": 2
+  },
+  "initial": [
+   18207,
+   2884,
+   4
+  ],
+  "feasible": 14,
+  "drop": "B",
+  "revised": [
+   14702,
+   2884,
+   5
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 7,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 824,
+   "extra": 23,
+   "budget": 9228,
+   "floor": 472,
+   "slots": 4
+  },
+  "initial": [
+   39889,
+   9064,
+   5
+  ],
+  "feasible": 24,
+  "drop": "B",
+  "revised": [
+   22557,
+   9064,
+   9
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 7,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 824,
+   "extra": 23,
+   "budget": 9228,
+   "floor": 472,
+   "slots": 4
+  },
+  "initial": [
+   39889,
+   9064,
+   5
+  ],
+  "feasible": 24,
+  "drop": "B",
+  "revised": [
+   22557,
+   9064,
+   9
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 8,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 334,
+   "extra": 5,
+   "budget": 3348,
+   "floor": 59,
+   "slots": 3
+  },
+  "initial": [
+   29518,
+   3340,
+   5
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   23713,
+   3340,
+   9
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 8,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 334,
+   "extra": 5,
+   "budget": 3348,
+   "floor": 59,
+   "slots": 3
+  },
+  "initial": [
+   29518,
+   3340,
+   5
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   23713,
+   3340,
+   9
+  ],
+  "remaining": 2,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 9,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 220,
+   "extra": 429,
+   "budget": 7502,
+   "floor": 34,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 9,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 220,
+   "extra": 429,
+   "budget": 7502,
+   "floor": 34,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 10,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 560,
+   "extra": 22,
+   "budget": 4528,
+   "floor": 460,
+   "slots": 4
+  },
+  "initial": [
+   24066,
+   4480,
+   6
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 10,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 560,
+   "extra": 22,
+   "budget": 4528,
+   "floor": 460,
+   "slots": 4
+  },
+  "initial": [
+   24066,
+   4480,
+   6
+  ],
+  "feasible": 3,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 11,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 670,
+   "extra": 487,
+   "budget": 6031,
+   "floor": 191,
+   "slots": 2
+  },
+  "initial": [
+   31222,
+   4690,
+   4
+  ],
+  "feasible": 26,
+  "drop": "A",
+  "revised": [
+   24220,
+   4690,
+   4
+  ],
+  "remaining": 12,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 11,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 670,
+   "extra": 487,
+   "budget": 6031,
+   "floor": 191,
+   "slots": 2
+  },
+  "initial": [
+   31222,
+   4690,
+   4
+  ],
+  "feasible": 26,
+  "drop": "A",
+  "revised": [
+   24220,
+   4690,
+   4
+  ],
+  "remaining": 12,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 12,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 856,
+   "extra": 82,
+   "budget": 11873,
+   "floor": 535,
+   "slots": 3
+  },
+  "initial": [
+   21437,
+   11128,
+   7
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 12,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 856,
+   "extra": 82,
+   "budget": 11873,
+   "floor": 535,
+   "slots": 3
+  },
+  "initial": [
+   21437,
+   11128,
+   7
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 13,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 355,
+   "extra": 381,
+   "budget": 3038,
+   "floor": 182,
+   "slots": 4
+  },
+  "initial": [
+   32709,
+   2840,
+   3
+  ],
+  "feasible": 20,
+  "drop": "D",
+  "revised": [
+   24377,
+   2840,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 13,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 355,
+   "extra": 381,
+   "budget": 3038,
+   "floor": 182,
+   "slots": 4
+  },
+  "initial": [
+   32709,
+   2840,
+   3
+  ],
+  "feasible": 20,
+  "drop": "D",
+  "revised": [
+   24377,
+   2840,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 14,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 497,
+   "extra": 473,
+   "budget": 3092,
+   "floor": 442,
+   "slots": 2
+  },
+  "initial": [
+   19224,
+   2982,
+   3
+  ],
+  "feasible": 15,
+  "drop": "C",
+  "revised": [
+   9774,
+   2982,
+   3
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 14,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 497,
+   "extra": 473,
+   "budget": 3092,
+   "floor": 442,
+   "slots": 2
+  },
+  "initial": [
+   19224,
+   2982,
+   3
+  ],
+  "feasible": 15,
+  "drop": "C",
+  "revised": [
+   9774,
+   2982,
+   3
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 15,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 571,
+   "extra": 46,
+   "budget": 5805,
+   "floor": 562,
+   "slots": 4
+  },
+  "initial": [
+   34749,
+   5710,
+   3
+  ],
+  "feasible": 58,
+  "drop": "C",
+  "revised": [
+   18156,
+   5756,
+   4
+  ],
+  "remaining": 3,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 15,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 571,
+   "extra": 46,
+   "budget": 5805,
+   "floor": 562,
+   "slots": 4
+  },
+  "initial": [
+   34749,
+   5710,
+   3
+  ],
+  "feasible": 58,
+  "drop": "C",
+  "revised": [
+   18156,
+   5756,
+   4
+  ],
+  "remaining": 3,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 16,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 963,
+   "extra": 185,
+   "budget": 10596,
+   "floor": 347,
+   "slots": 1
+  },
+  "initial": [
+   21840,
+   9630,
+   10
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 16,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 963,
+   "extra": 185,
+   "budget": 10596,
+   "floor": 347,
+   "slots": 1
+  },
+  "initial": [
+   21840,
+   9630,
+   10
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 17,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 466,
+   "extra": 281,
+   "budget": 7488,
+   "floor": 181,
+   "slots": 3
+  },
+  "initial": [
+   19487,
+   6524,
+   6
+  ],
+  "feasible": 53,
+  "drop": "D",
+  "revised": [
+   18882,
+   6524,
+   11
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 17,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 466,
+   "extra": 281,
+   "budget": 7488,
+   "floor": 181,
+   "slots": 3
+  },
+  "initial": [
+   19487,
+   6524,
+   6
+  ],
+  "feasible": 53,
+  "drop": "D",
+  "revised": [
+   18882,
+   6524,
+   11
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 18,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 391,
+   "extra": 330,
+   "budget": 4147,
+   "floor": 128,
+   "slots": 2
+  },
+  "initial": [
+   29958,
+   2346,
+   3
+  ],
+  "feasible": 11,
+  "drop": "C",
+  "revised": [
+   28062,
+   2346,
+   4
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 18,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 391,
+   "extra": 330,
+   "budget": 4147,
+   "floor": 128,
+   "slots": 2
+  },
+  "initial": [
+   29958,
+   2346,
+   3
+  ],
+  "feasible": 11,
+  "drop": "C",
+  "revised": [
+   28062,
+   2346,
+   4
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 19,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 387,
+   "extra": 396,
+   "budget": 6231,
+   "floor": 65,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 19,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 387,
+   "extra": 396,
+   "budget": 6231,
+   "floor": 65,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 20,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 557,
+   "extra": 181,
+   "budget": 4675,
+   "floor": 641,
+   "slots": 4
+  },
+  "initial": [
+   16478,
+   3899,
+   2
+  ],
+  "feasible": 110,
+  "drop": "C",
+  "revised": [
+   14700,
+   3899,
+   3
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 20,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 557,
+   "extra": 181,
+   "budget": 4675,
+   "floor": 641,
+   "slots": 4
+  },
+  "initial": [
+   16478,
+   3899,
+   2
+  ],
+  "feasible": 110,
+  "drop": "C",
+  "revised": [
+   14700,
+   3899,
+   3
+  ],
+  "remaining": 30,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 21,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 945,
+   "extra": 238,
+   "budget": 6963,
+   "floor": 303,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 21,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 945,
+   "extra": 238,
+   "budget": 6963,
+   "floor": 303,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 22,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 219,
+   "extra": 484,
+   "budget": 5269,
+   "floor": 40,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 22,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 219,
+   "extra": 484,
+   "budget": 5269,
+   "floor": 40,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 23,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 722,
+   "extra": 41,
+   "budget": 5166,
+   "floor": 444,
+   "slots": 4
+  },
+  "initial": [
+   20517,
+   5054,
+   3
+  ],
+  "feasible": 12,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 23,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 722,
+   "extra": 41,
+   "budget": 5166,
+   "floor": 444,
+   "slots": 4
+  },
+  "initial": [
+   20517,
+   5054,
+   3
+  ],
+  "feasible": 12,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 24,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 323,
+   "extra": 220,
+   "budget": 2272,
+   "floor": 170,
+   "slots": 2
+  },
+  "initial": [
+   21420,
+   2261,
+   4
+  ],
+  "feasible": 8,
+  "drop": "D",
+  "revised": [
+   9625,
+   2261,
+   7
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 24,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 323,
+   "extra": 220,
+   "budget": 2272,
+   "floor": 170,
+   "slots": 2
+  },
+  "initial": [
+   21420,
+   2261,
+   4
+  ],
+  "feasible": 8,
+  "drop": "D",
+  "revised": [
+   9625,
+   2261,
+   7
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 25,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 725,
+   "extra": 416,
+   "budget": 7240,
+   "floor": 346,
+   "slots": 2
+  },
+  "initial": [
+   10571,
+   5075,
+   4
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 25,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 725,
+   "extra": 416,
+   "budget": 7240,
+   "floor": 346,
+   "slots": 2
+  },
+  "initial": [
+   10571,
+   5075,
+   4
+  ],
+  "feasible": 4,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 26,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 700,
+   "extra": 129,
+   "budget": 9128,
+   "floor": 385,
+   "slots": 3
+  },
+  "initial": [
+   39216,
+   8400,
+   5
+  ],
+  "feasible": 36,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 26,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 700,
+   "extra": 129,
+   "budget": 9128,
+   "floor": 385,
+   "slots": 3
+  },
+  "initial": [
+   39216,
+   8400,
+   5
+  ],
+  "feasible": 36,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 27,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 893,
+   "extra": 406,
+   "budget": 8945,
+   "floor": 429,
+   "slots": 2
+  },
+  "initial": [
+   21176,
+   7144,
+   4
+  ],
+  "feasible": 14,
+  "drop": "C",
+  "revised": [
+   10816,
+   7144,
+   5
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 27,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 893,
+   "extra": 406,
+   "budget": 8945,
+   "floor": 429,
+   "slots": 2
+  },
+  "initial": [
+   21176,
+   7144,
+   4
+  ],
+  "feasible": 14,
+  "drop": "C",
+  "revised": [
+   10816,
+   7144,
+   5
+  ],
+  "remaining": 4,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 28,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 739,
+   "extra": 428,
+   "budget": 11149,
+   "floor": 457,
+   "slots": 4
+  },
+  "initial": [
+   39648,
+   10346,
+   5
+  ],
+  "feasible": 88,
+  "drop": "C",
+  "revised": [
+   15609,
+   10774,
+   10
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 28,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 739,
+   "extra": 428,
+   "budget": 11149,
+   "floor": 457,
+   "slots": 4
+  },
+  "initial": [
+   39648,
+   10346,
+   5
+  ],
+  "feasible": 88,
+  "drop": "C",
+  "revised": [
+   15609,
+   10774,
+   10
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 29,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 593,
+   "extra": 416,
+   "budget": 8273,
+   "floor": 390,
+   "slots": 3
+  },
+  "initial": [
+   34593,
+   6523,
+   4
+  ],
+  "feasible": 41,
+  "drop": "A",
+  "revised": [
+   12641,
+   6523,
+   8
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 29,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 593,
+   "extra": 416,
+   "budget": 8273,
+   "floor": 390,
+   "slots": 3
+  },
+  "initial": [
+   34593,
+   6523,
+   4
+  ],
+  "feasible": 41,
+  "drop": "A",
+  "revised": [
+   12641,
+   6523,
+   8
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 30,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 265,
+   "extra": 180,
+   "budget": 2796,
+   "floor": 412,
+   "slots": 4
+  },
+  "initial": [
+   28858,
+   2120,
+   3
+  ],
+  "feasible": 30,
+  "drop": "D",
+  "revised": [
+   23508,
+   2120,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 30,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 265,
+   "extra": 180,
+   "budget": 2796,
+   "floor": 412,
+   "slots": 4
+  },
+  "initial": [
+   28858,
+   2120,
+   3
+  ],
+  "feasible": 30,
+  "drop": "D",
+  "revised": [
+   23508,
+   2120,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 31,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 542,
+   "extra": 104,
+   "budget": 7958,
+   "floor": 338,
+   "slots": 1
+  },
+  "initial": [
+   11144,
+   7588,
+   14
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 31,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 542,
+   "extra": 104,
+   "budget": 7958,
+   "floor": 338,
+   "slots": 1
+  },
+  "initial": [
+   11144,
+   7588,
+   14
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 32,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 262,
+   "extra": 64,
+   "budget": 2386,
+   "floor": 259,
+   "slots": 2
+  },
+  "initial": [
+   11020,
+   2358,
+   5
+  ],
+  "feasible": 24,
+  "drop": "A",
+  "revised": [
+   4293,
+   2358,
+   5
+  ],
+  "remaining": 10,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 32,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 262,
+   "extra": 64,
+   "budget": 2386,
+   "floor": 259,
+   "slots": 2
+  },
+  "initial": [
+   11020,
+   2358,
+   5
+  ],
+  "feasible": 24,
+  "drop": "A",
+  "revised": [
+   4293,
+   2358,
+   5
+  ],
+  "remaining": 10,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 33,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 925,
+   "extra": 185,
+   "budget": 7719,
+   "floor": 335,
+   "slots": 2
+  },
+  "initial": [
+   23140,
+   6475,
+   4
+  ],
+  "feasible": 5,
+  "drop": "A",
+  "revised": [
+   17776,
+   6475,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 33,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 925,
+   "extra": 185,
+   "budget": 7719,
+   "floor": 335,
+   "slots": 2
+  },
+  "initial": [
+   23140,
+   6475,
+   4
+  ],
+  "feasible": 5,
+  "drop": "A",
+  "revised": [
+   17776,
+   6475,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 34,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 402,
+   "extra": 484,
+   "budget": 11422,
+   "floor": 317,
+   "slots": 4
+  },
+  "initial": [
+   38893,
+   8048,
+   5
+  ],
+  "feasible": 50,
+  "drop": "B",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 34,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 402,
+   "extra": 484,
+   "budget": 11422,
+   "floor": 317,
+   "slots": 4
+  },
+  "initial": [
+   38893,
+   8048,
+   5
+  ],
+  "feasible": 50,
+  "drop": "B",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 35,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 492,
+   "extra": 393,
+   "budget": 10035,
+   "floor": 156,
+   "slots": 3
+  },
+  "initial": [
+   32623,
+   6396,
+   5
+  ],
+  "feasible": 145,
+  "drop": "B",
+  "revised": [
+   29482,
+   6396,
+   6
+  ],
+  "remaining": 32,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 35,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 492,
+   "extra": 393,
+   "budget": 10035,
+   "floor": 156,
+   "slots": 3
+  },
+  "initial": [
+   32623,
+   6396,
+   5
+  ],
+  "feasible": 145,
+  "drop": "B",
+  "revised": [
+   29482,
+   6396,
+   6
+  ],
+  "remaining": 32,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 36,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 365,
+   "extra": 241,
+   "budget": 2775,
+   "floor": 445,
+   "slots": 3
+  },
+  "initial": [
+   19446,
+   2555,
+   4
+  ],
+  "feasible": 7,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 36,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 365,
+   "extra": 241,
+   "budget": 2775,
+   "floor": 445,
+   "slots": 3
+  },
+  "initial": [
+   19446,
+   2555,
+   4
+  ],
+  "feasible": 7,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 37,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 791,
+   "extra": 126,
+   "budget": 6500,
+   "floor": 443,
+   "slots": 3
+  },
+  "initial": [
+   31264,
+   6328,
+   4
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 37,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 791,
+   "extra": 126,
+   "budget": 6500,
+   "floor": 443,
+   "slots": 3
+  },
+  "initial": [
+   31264,
+   6328,
+   4
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 38,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 558,
+   "extra": 40,
+   "budget": 5744,
+   "floor": 582,
+   "slots": 1
+  },
+  "initial": [
+   6910,
+   5580,
+   10
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 38,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 558,
+   "extra": 40,
+   "budget": 5744,
+   "floor": 582,
+   "slots": 1
+  },
+  "initial": [
+   6910,
+   5580,
+   10
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 39,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 542,
+   "extra": 276,
+   "budget": 3446,
+   "floor": 599,
+   "slots": 4
+  },
+  "initial": [
+   9730,
+   3252,
+   4
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 39,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 542,
+   "extra": 276,
+   "budget": 3446,
+   "floor": 599,
+   "slots": 4
+  },
+  "initial": [
+   9730,
+   3252,
+   4
+  ],
+  "feasible": 3,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 40,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 409,
+   "extra": 87,
+   "budget": 3769,
+   "floor": 246,
+   "slots": 3
+  },
+  "initial": [
+   32578,
+   3681,
+   3
+  ],
+  "feasible": 49,
+  "drop": "D",
+  "revised": [
+   30043,
+   3681,
+   4
+  ],
+  "remaining": 13,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 40,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 409,
+   "extra": 87,
+   "budget": 3769,
+   "floor": 246,
+   "slots": 3
+  },
+  "initial": [
+   32578,
+   3681,
+   3
+  ],
+  "feasible": 49,
+  "drop": "D",
+  "revised": [
+   30043,
+   3681,
+   4
+  ],
+  "remaining": 13,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 41,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 340,
+   "extra": 45,
+   "budget": 4526,
+   "floor": 96,
+   "slots": 4
+  },
+  "initial": [
+   35826,
+   4080,
+   5
+  ],
+  "feasible": 34,
+  "drop": "B",
+  "revised": [
+   23670,
+   4080,
+   9
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 41,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 340,
+   "extra": 45,
+   "budget": 4526,
+   "floor": 96,
+   "slots": 4
+  },
+  "initial": [
+   35826,
+   4080,
+   5
+  ],
+  "feasible": 34,
+  "drop": "B",
+  "revised": [
+   23670,
+   4080,
+   9
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 42,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 453,
+   "extra": 144,
+   "budget": 6474,
+   "floor": 123,
+   "slots": 4
+  },
+  "initial": [
+   24718,
+   4983,
+   4
+  ],
+  "feasible": 100,
+  "drop": "D",
+  "revised": [
+   22620,
+   5127,
+   5
+  ],
+  "remaining": 17,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 42,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 453,
+   "extra": 144,
+   "budget": 6474,
+   "floor": 123,
+   "slots": 4
+  },
+  "initial": [
+   24718,
+   4983,
+   4
+  ],
+  "feasible": 100,
+  "drop": "D",
+  "revised": [
+   22620,
+   5127,
+   5
+  ],
+  "remaining": 17,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 43,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 389,
+   "extra": 30,
+   "budget": 4720,
+   "floor": 118,
+   "slots": 2
+  },
+  "initial": [
+   10428,
+   4668,
+   6
+  ],
+  "feasible": 10,
+  "drop": "A",
+  "revised": [
+   7772,
+   4698,
+   11
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 43,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 389,
+   "extra": 30,
+   "budget": 4720,
+   "floor": 118,
+   "slots": 2
+  },
+  "initial": [
+   10428,
+   4668,
+   6
+  ],
+  "feasible": 10,
+  "drop": "A",
+  "revised": [
+   7772,
+   4698,
+   11
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 44,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 873,
+   "extra": 312,
+   "budget": 9623,
+   "floor": 569,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 44,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 873,
+   "extra": 312,
+   "budget": 9623,
+   "floor": 569,
+   "slots": 3
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 45,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 552,
+   "extra": 440,
+   "budget": 8101,
+   "floor": 440,
+   "slots": 1
+  },
+  "initial": [
+   6480,
+   4968,
+   9
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 45,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 552,
+   "extra": 440,
+   "budget": 8101,
+   "floor": 440,
+   "slots": 1
+  },
+  "initial": [
+   6480,
+   4968,
+   9
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 46,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 551,
+   "extra": 436,
+   "budget": 7684,
+   "floor": 261,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 46,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 551,
+   "extra": 436,
+   "budget": 7684,
+   "floor": 261,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 47,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 499,
+   "extra": 168,
+   "budget": 6388,
+   "floor": 309,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 47,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 499,
+   "extra": 168,
+   "budget": 6388,
+   "floor": 309,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 48,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 879,
+   "extra": 12,
+   "budget": 12313,
+   "floor": 262,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 48,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 879,
+   "extra": 12,
+   "budget": 12313,
+   "floor": 262,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 49,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 530,
+   "extra": 319,
+   "budget": 10377,
+   "floor": 39,
+   "slots": 4
+  },
+  "initial": [
+   53530,
+   7420,
+   4
+  ],
+  "feasible": 134,
+  "drop": "B",
+  "revised": [
+   41377,
+   7420,
+   6
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 49,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 530,
+   "extra": 319,
+   "budget": 10377,
+   "floor": 39,
+   "slots": 4
+  },
+  "initial": [
+   53530,
+   7420,
+   4
+  ],
+  "feasible": 134,
+  "drop": "B",
+  "revised": [
+   41377,
+   7420,
+   6
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 50,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 940,
+   "extra": 177,
+   "budget": 9872,
+   "floor": 422,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 50,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 940,
+   "extra": 177,
+   "budget": 9872,
+   "floor": 422,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 51,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 880,
+   "extra": 319,
+   "budget": 12875,
+   "floor": 51,
+   "slots": 4
+  },
+  "initial": [
+   37998,
+   11517,
+   6
+  ],
+  "feasible": 5,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 51,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "A",
+   "hold": 3,
+   "coupon": 880,
+   "extra": 319,
+   "budget": 12875,
+   "floor": 51,
+   "slots": 4
+  },
+  "initial": [
+   37998,
+   11517,
+   6
+  ],
+  "feasible": 5,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 52,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 521,
+   "extra": 273,
+   "budget": 9890,
+   "floor": 497,
+   "slots": 1
+  },
+  "initial": [
+   36988,
+   7294,
+   14
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 52,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 521,
+   "extra": 273,
+   "budget": 9890,
+   "floor": 497,
+   "slots": 1
+  },
+  "initial": [
+   36988,
+   7294,
+   14
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 53,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 742,
+   "extra": 139,
+   "budget": 5547,
+   "floor": 98,
+   "slots": 3
+  },
+  "initial": [
+   20356,
+   5194,
+   3
+  ],
+  "feasible": 51,
+  "drop": "C",
+  "revised": [
+   10860,
+   5194,
+   3
+  ],
+  "remaining": 12,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 53,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 742,
+   "extra": 139,
+   "budget": 5547,
+   "floor": 98,
+   "slots": 3
+  },
+  "initial": [
+   20356,
+   5194,
+   3
+  ],
+  "feasible": 51,
+  "drop": "C",
+  "revised": [
+   10860,
+   5194,
+   3
+  ],
+  "remaining": 12,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 54,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 298,
+   "extra": 458,
+   "budget": 2866,
+   "floor": 295,
+   "slots": 1
+  },
+  "initial": [
+   16544,
+   2384,
+   8
+  ],
+  "feasible": 2,
+  "drop": "C",
+  "revised": [
+   5016,
+   2384,
+   8
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 54,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 1,
+   "coupon": 298,
+   "extra": 458,
+   "budget": 2866,
+   "floor": 295,
+   "slots": 1
+  },
+  "initial": [
+   16544,
+   2384,
+   8
+  ],
+  "feasible": 2,
+  "drop": "C",
+  "revised": [
+   5016,
+   2384,
+   8
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 55,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 445,
+   "extra": 205,
+   "budget": 3433,
+   "floor": 347,
+   "slots": 2
+  },
+  "initial": [
+   18977,
+   3115,
+   4
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   18284,
+   3115,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 55,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 445,
+   "extra": 205,
+   "budget": 3433,
+   "floor": 347,
+   "slots": 2
+  },
+  "initial": [
+   18977,
+   3115,
+   4
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   18284,
+   3115,
+   4
+  ],
+  "remaining": 8,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 56,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 733,
+   "extra": 316,
+   "budget": 13076,
+   "floor": 284,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 56,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 733,
+   "extra": 316,
+   "budget": 13076,
+   "floor": 284,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 57,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 213,
+   "extra": 42,
+   "budget": 2785,
+   "floor": 545,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 57,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 213,
+   "extra": 42,
+   "budget": 2785,
+   "floor": 545,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 58,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 646,
+   "extra": 418,
+   "budget": 8955,
+   "floor": 212,
+   "slots": 2
+  },
+  "initial": [
+   38469,
+   8398,
+   7
+  ],
+  "feasible": 13,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 58,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 646,
+   "extra": 418,
+   "budget": 8955,
+   "floor": 212,
+   "slots": 2
+  },
+  "initial": [
+   38469,
+   8398,
+   7
+  ],
+  "feasible": 13,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 59,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 990,
+   "extra": 435,
+   "budget": 16149,
+   "floor": 267,
+   "slots": 2
+  },
+  "initial": [
+   29788,
+   11880,
+   8
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 59,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 990,
+   "extra": 435,
+   "budget": 16149,
+   "floor": 267,
+   "slots": 2
+  },
+  "initial": [
+   29788,
+   11880,
+   8
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 60,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 564,
+   "extra": 298,
+   "budget": 4861,
+   "floor": 637,
+   "slots": 4
+  },
+  "initial": [
+   35816,
+   4512,
+   8
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 60,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 564,
+   "extra": 298,
+   "budget": 4861,
+   "floor": 637,
+   "slots": 4
+  },
+  "initial": [
+   35816,
+   4512,
+   8
+  ],
+  "feasible": 1,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 61,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 459,
+   "extra": 484,
+   "budget": 7524,
+   "floor": 261,
+   "slots": 2
+  },
+  "initial": [
+   32571,
+   5049,
+   6
+  ],
+  "feasible": 21,
+  "drop": "A",
+  "revised": [
+   25914,
+   5533,
+   6
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 61,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 459,
+   "extra": 484,
+   "budget": 7524,
+   "floor": 261,
+   "slots": 2
+  },
+  "initial": [
+   32571,
+   5049,
+   6
+  ],
+  "feasible": 21,
+  "drop": "A",
+  "revised": [
+   25914,
+   5533,
+   6
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 62,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 920,
+   "extra": 391,
+   "budget": 12025,
+   "floor": 575,
+   "slots": 2
+  },
+  "initial": [
+   22858,
+   10120,
+   7
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 62,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 920,
+   "extra": 391,
+   "budget": 12025,
+   "floor": 575,
+   "slots": 2
+  },
+  "initial": [
+   22858,
+   10120,
+   7
+  ],
+  "feasible": 5,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 63,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 482,
+   "extra": 443,
+   "budget": 6193,
+   "floor": 601,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 63,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 482,
+   "extra": 443,
+   "budget": 6193,
+   "floor": 601,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 64,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 990,
+   "extra": 246,
+   "budget": 13528,
+   "floor": 563,
+   "slots": 4
+  },
+  "initial": [
+   40183,
+   12870,
+   9
+  ],
+  "feasible": 9,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 64,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 990,
+   "extra": 246,
+   "budget": 13528,
+   "floor": 563,
+   "slots": 4
+  },
+  "initial": [
+   40183,
+   12870,
+   9
+  ],
+  "feasible": 9,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 65,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 399,
+   "extra": 138,
+   "budget": 5409,
+   "floor": 66,
+   "slots": 3
+  },
+  "initial": [
+   27804,
+   4389,
+   4
+  ],
+  "feasible": 120,
+  "drop": "C",
+  "revised": [
+   14708,
+   4389,
+   4
+  ],
+  "remaining": 31,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 65,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 399,
+   "extra": 138,
+   "budget": 5409,
+   "floor": 66,
+   "slots": 3
+  },
+  "initial": [
+   27804,
+   4389,
+   4
+  ],
+  "feasible": 120,
+  "drop": "C",
+  "revised": [
+   14708,
+   4389,
+   4
+  ],
+  "remaining": 31,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 66,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 943,
+   "extra": 82,
+   "budget": 10897,
+   "floor": 509,
+   "slots": 3
+  },
+  "initial": [
+   25096,
+   10373,
+   4
+  ],
+  "feasible": 34,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 66,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 943,
+   "extra": 82,
+   "budget": 10897,
+   "floor": 509,
+   "slots": 3
+  },
+  "initial": [
+   25096,
+   10373,
+   4
+  ],
+  "feasible": 34,
+  "drop": "C",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 67,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 298,
+   "extra": 58,
+   "budget": 3014,
+   "floor": 86,
+   "slots": 4
+  },
+  "initial": [
+   32823,
+   2980,
+   4
+  ],
+  "feasible": 59,
+  "drop": "A",
+  "revised": [
+   28019,
+   2980,
+   5
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 67,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "C",
+   "hold": 2,
+   "coupon": 298,
+   "extra": 58,
+   "budget": 3014,
+   "floor": 86,
+   "slots": 4
+  },
+  "initial": [
+   32823,
+   2980,
+   4
+  ],
+  "feasible": 59,
+  "drop": "A",
+  "revised": [
+   28019,
+   2980,
+   5
+  ],
+  "remaining": 10,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 68,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 819,
+   "extra": 10,
+   "budget": 4964,
+   "floor": 205,
+   "slots": 3
+  },
+  "initial": [
+   12888,
+   4914,
+   3
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": [
+   4668,
+   4914,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 68,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 819,
+   "extra": 10,
+   "budget": 4964,
+   "floor": 205,
+   "slots": 3
+  },
+  "initial": [
+   12888,
+   4914,
+   3
+  ],
+  "feasible": 7,
+  "drop": "D",
+  "revised": [
+   4668,
+   4914,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 69,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 602,
+   "extra": 363,
+   "budget": 9420,
+   "floor": 12,
+   "slots": 3
+  },
+  "initial": [
+   46937,
+   6622,
+   4
+  ],
+  "feasible": 206,
+  "drop": "D",
+  "revised": [
+   37769,
+   6622,
+   4
+  ],
+  "remaining": 58,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 69,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 602,
+   "extra": 363,
+   "budget": 9420,
+   "floor": 12,
+   "slots": 3
+  },
+  "initial": [
+   46937,
+   6622,
+   4
+  ],
+  "feasible": 206,
+  "drop": "D",
+  "revised": [
+   37769,
+   6622,
+   4
+  ],
+  "remaining": 58,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 70,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 285,
+   "extra": 185,
+   "budget": 5208,
+   "floor": 210,
+   "slots": 2
+  },
+  "initial": [
+   50640,
+   3420,
+   6
+  ],
+  "feasible": 38,
+  "drop": "C",
+  "revised": [
+   23265,
+   3420,
+   6
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 70,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 285,
+   "extra": 185,
+   "budget": 5208,
+   "floor": 210,
+   "slots": 2
+  },
+  "initial": [
+   50640,
+   3420,
+   6
+  ],
+  "feasible": 38,
+  "drop": "C",
+  "revised": [
+   23265,
+   3420,
+   6
+  ],
+  "remaining": 14,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 71,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 607,
+   "extra": 193,
+   "budget": 7847,
+   "floor": 570,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 71,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 607,
+   "extra": 193,
+   "budget": 7847,
+   "floor": 570,
+   "slots": 2
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 72,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 788,
+   "extra": 276,
+   "budget": 9359,
+   "floor": 383,
+   "slots": 2
+  },
+  "initial": [
+   24017,
+   8668,
+   6
+  ],
+  "feasible": 29,
+  "drop": "A",
+  "revised": [
+   17325,
+   8668,
+   6
+  ],
+  "remaining": 15,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 72,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 788,
+   "extra": 276,
+   "budget": 9359,
+   "floor": 383,
+   "slots": 2
+  },
+  "initial": [
+   24017,
+   8668,
+   6
+  ],
+  "feasible": 29,
+  "drop": "A",
+  "revised": [
+   17325,
+   8668,
+   6
+  ],
+  "remaining": 15,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 73,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 663,
+   "extra": 395,
+   "budget": 7004,
+   "floor": 527,
+   "slots": 3
+  },
+  "initial": [
+   22709,
+   5304,
+   3
+  ],
+  "feasible": 41,
+  "drop": "C",
+  "revised": [
+   10844,
+   5304,
+   4
+  ],
+  "remaining": 9,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 73,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 663,
+   "extra": 395,
+   "budget": 7004,
+   "floor": 527,
+   "slots": 3
+  },
+  "initial": [
+   22709,
+   5304,
+   3
+  ],
+  "feasible": 41,
+  "drop": "C",
+  "revised": [
+   10844,
+   5304,
+   4
+  ],
+  "remaining": 9,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 74,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 864,
+   "extra": 380,
+   "budget": 10760,
+   "floor": 463,
+   "slots": 1
+  },
+  "initial": [
+   28575,
+   7776,
+   9
+  ],
+  "feasible": 2,
+  "drop": "C",
+  "revised": [
+   18594,
+   7776,
+   9
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 74,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 864,
+   "extra": 380,
+   "budget": 10760,
+   "floor": 463,
+   "slots": 1
+  },
+  "initial": [
+   28575,
+   7776,
+   9
+  ],
+  "feasible": 2,
+  "drop": "C",
+  "revised": [
+   18594,
+   7776,
+   9
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 75,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 243,
+   "extra": 399,
+   "budget": 7551,
+   "floor": 357,
+   "slots": 4
+  },
+  "initial": [
+   43968,
+   3402,
+   4
+  ],
+  "feasible": 107,
+  "drop": "B",
+  "revised": [
+   35821,
+   3402,
+   5
+  ],
+  "remaining": 6,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 75,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 243,
+   "extra": 399,
+   "budget": 7551,
+   "floor": 357,
+   "slots": 4
+  },
+  "initial": [
+   43968,
+   3402,
+   4
+  ],
+  "feasible": 107,
+  "drop": "B",
+  "revised": [
+   35821,
+   3402,
+   5
+  ],
+  "remaining": 6,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 76,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 413,
+   "extra": 144,
+   "budget": 2884,
+   "floor": 114,
+   "slots": 2
+  },
+  "initial": [
+   27456,
+   2478,
+   3
+  ],
+  "feasible": 24,
+  "drop": "C",
+  "revised": [
+   14214,
+   2478,
+   3
+  ],
+  "remaining": 11,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 76,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 413,
+   "extra": 144,
+   "budget": 2884,
+   "floor": 114,
+   "slots": 2
+  },
+  "initial": [
+   27456,
+   2478,
+   3
+  ],
+  "feasible": 24,
+  "drop": "C",
+  "revised": [
+   14214,
+   2478,
+   3
+  ],
+  "remaining": 11,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 77,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 659,
+   "extra": 417,
+   "budget": 12671,
+   "floor": 238,
+   "slots": 4
+  },
+  "initial": [
+   42080,
+   9226,
+   5
+  ],
+  "feasible": 45,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 77,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 659,
+   "extra": 417,
+   "budget": 12671,
+   "floor": 238,
+   "slots": 4
+  },
+  "initial": [
+   42080,
+   9226,
+   5
+  ],
+  "feasible": 45,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 78,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 652,
+   "extra": 422,
+   "budget": 6370,
+   "floor": 612,
+   "slots": 3
+  },
+  "initial": [
+   27432,
+   3912,
+   2
+  ],
+  "feasible": 72,
+  "drop": "A",
+  "revised": [
+   17137,
+   3912,
+   2
+  ],
+  "remaining": 26,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 78,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 652,
+   "extra": 422,
+   "budget": 6370,
+   "floor": 612,
+   "slots": 3
+  },
+  "initial": [
+   27432,
+   3912,
+   2
+  ],
+  "feasible": 72,
+  "drop": "A",
+  "revised": [
+   17137,
+   3912,
+   2
+  ],
+  "remaining": 26,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 79,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 225,
+   "extra": 69,
+   "budget": 3914,
+   "floor": 209,
+   "slots": 1
+  },
+  "initial": [
+   14490,
+   3150,
+   14
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 79,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 14,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 225,
+   "extra": 69,
+   "budget": 3914,
+   "floor": 209,
+   "slots": 1
+  },
+  "initial": [
+   14490,
+   3150,
+   14
+  ],
+  "feasible": 1,
+  "drop": "A",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 80,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 324,
+   "extra": 9,
+   "budget": 1944,
+   "floor": 151,
+   "slots": 3
+  },
+  "initial": [
+   7254,
+   1944,
+   3
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": [
+   4668,
+   1944,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 80,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 324,
+   "extra": 9,
+   "budget": 1944,
+   "floor": 151,
+   "slots": 3
+  },
+  "initial": [
+   7254,
+   1944,
+   3
+  ],
+  "feasible": 7,
+  "drop": "A",
+  "revised": [
+   4668,
+   1944,
+   6
+  ],
+  "remaining": 1,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 81,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 433,
+   "extra": 266,
+   "budget": 6106,
+   "floor": 480,
+   "slots": 3
+  },
+  "initial": [
+   48147,
+   4763,
+   4
+  ],
+  "feasible": 198,
+  "drop": "D",
+  "revised": [
+   31548,
+   4763,
+   4
+  ],
+  "remaining": 57,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 81,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "B",
+   "hold": 2,
+   "coupon": 433,
+   "extra": 266,
+   "budget": 6106,
+   "floor": 480,
+   "slots": 3
+  },
+  "initial": [
+   48147,
+   4763,
+   4
+  ],
+  "feasible": 198,
+  "drop": "D",
+  "revised": [
+   31548,
+   4763,
+   4
+  ],
+  "remaining": 57,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 82,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 619,
+   "extra": 255,
+   "budget": 8469,
+   "floor": 588,
+   "slots": 3
+  },
+  "initial": [
+   16492,
+   6955,
+   5
+  ],
+  "feasible": 11,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 82,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 10,
+   "held_sku": "D",
+   "hold": 3,
+   "coupon": 619,
+   "extra": 255,
+   "budget": 8469,
+   "floor": 588,
+   "slots": 3
+  },
+  "initial": [
+   16492,
+   6955,
+   5
+  ],
+  "feasible": 11,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 83,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 906,
+   "extra": 177,
+   "budget": 5576,
+   "floor": 57,
+   "slots": 2
+  },
+  "initial": [
+   20556,
+   5436,
+   3
+  ],
+  "feasible": 17,
+  "drop": "D",
+  "revised": [
+   5544,
+   5436,
+   3
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 83,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 2,
+   "coupon": 906,
+   "extra": 177,
+   "budget": 5576,
+   "floor": 57,
+   "slots": 2
+  },
+  "initial": [
+   20556,
+   5436,
+   3
+  ],
+  "feasible": 17,
+  "drop": "D",
+  "revised": [
+   5544,
+   5436,
+   3
+  ],
+  "remaining": 6,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 84,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 970,
+   "extra": 123,
+   "budget": 6332,
+   "floor": 164,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 84,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 3,
+   "coupon": 970,
+   "extra": 123,
+   "budget": 6332,
+   "floor": 164,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 85,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 846,
+   "extra": 333,
+   "budget": 9407,
+   "floor": 221,
+   "slots": 4
+  },
+  "initial": [
+   20044,
+   9306,
+   9
+  ],
+  "feasible": 3,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 85,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 846,
+   "extra": 333,
+   "budget": 9407,
+   "floor": 221,
+   "slots": 4
+  },
+  "initial": [
+   20044,
+   9306,
+   9
+  ],
+  "feasible": 3,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 86,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 819,
+   "extra": 483,
+   "budget": 5274,
+   "floor": 503,
+   "slots": 4
+  },
+  "initial": [
+   16578,
+   4914,
+   2
+  ],
+  "feasible": 18,
+  "drop": "D",
+  "revised": [
+   8358,
+   4914,
+   4
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 86,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 819,
+   "extra": 483,
+   "budget": 5274,
+   "floor": 503,
+   "slots": 4
+  },
+  "initial": [
+   16578,
+   4914,
+   2
+  ],
+  "feasible": 18,
+  "drop": "D",
+  "revised": [
+   8358,
+   4914,
+   4
+  ],
+  "remaining": 3,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 87,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 368,
+   "extra": 121,
+   "budget": 5847,
+   "floor": 198,
+   "slots": 2
+  },
+  "initial": [
+   42312,
+   4416,
+   6
+  ],
+  "feasible": 24,
+  "drop": "D",
+  "revised": [
+   18882,
+   4416,
+   6
+  ],
+  "remaining": 5,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 87,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 368,
+   "extra": 121,
+   "budget": 5847,
+   "floor": 198,
+   "slots": 2
+  },
+  "initial": [
+   42312,
+   4416,
+   6
+  ],
+  "feasible": 24,
+  "drop": "D",
+  "revised": [
+   18882,
+   4416,
+   6
+  ],
+  "remaining": 5,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 88,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 879,
+   "extra": 335,
+   "budget": 15465,
+   "floor": 4,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 88,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 879,
+   "extra": 335,
+   "budget": 15465,
+   "floor": 4,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 89,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 302,
+   "extra": 275,
+   "budget": 2803,
+   "floor": 24,
+   "slots": 3
+  },
+  "initial": [
+   19134,
+   1812,
+   2
+  ],
+  "feasible": 45,
+  "drop": "A",
+  "revised": [
+   18660,
+   1812,
+   2
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 89,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "D",
+   "hold": 1,
+   "coupon": 302,
+   "extra": 275,
+   "budget": 2803,
+   "floor": 24,
+   "slots": 3
+  },
+  "initial": [
+   19134,
+   1812,
+   2
+  ],
+  "feasible": 45,
+  "drop": "A",
+  "revised": [
+   18660,
+   1812,
+   2
+  ],
+  "remaining": 12,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 90,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 683,
+   "extra": 262,
+   "budget": 7941,
+   "floor": 648,
+   "slots": 2
+  },
+  "initial": [
+   36228,
+   7513,
+   6
+  ],
+  "feasible": 21,
+  "drop": "A",
+  "revised": [
+   25193,
+   7513,
+   6
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 90,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 11,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 683,
+   "extra": 262,
+   "budget": 7941,
+   "floor": 648,
+   "slots": 2
+  },
+  "initial": [
+   36228,
+   7513,
+   6
+  ],
+  "feasible": 21,
+  "drop": "A",
+  "revised": [
+   25193,
+   7513,
+   6
+  ],
+  "remaining": 5,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 91,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 724,
+   "extra": 286,
+   "budget": 10306,
+   "floor": 525,
+   "slots": 1
+  },
+  "initial": [
+   35772,
+   8688,
+   12
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 91,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 12,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 724,
+   "extra": 286,
+   "budget": 10306,
+   "floor": 525,
+   "slots": 1
+  },
+  "initial": [
+   35772,
+   8688,
+   12
+  ],
+  "feasible": 1,
+  "drop": "D",
+  "revised": null,
+  "remaining": 0,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 92,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 643,
+   "extra": 198,
+   "budget": 4151,
+   "floor": 529,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 92,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "A",
+   "hold": 1,
+   "coupon": 643,
+   "extra": 198,
+   "budget": 4151,
+   "floor": 529,
+   "slots": 4
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 93,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 520,
+   "extra": 156,
+   "budget": 4744,
+   "floor": 108,
+   "slots": 2
+  },
+  "initial": [
+   23944,
+   4160,
+   4
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": [
+   22840,
+   4160,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 93,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 0,
+   "coupon": 520,
+   "extra": 156,
+   "budget": 4744,
+   "floor": 108,
+   "slots": 2
+  },
+  "initial": [
+   23944,
+   4160,
+   4
+  ],
+  "feasible": 15,
+  "drop": "D",
+  "revised": [
+   22840,
+   4160,
+   5
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 94,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 845,
+   "extra": 248,
+   "budget": 8515,
+   "floor": 464,
+   "slots": 1
+  },
+  "initial": [
+   27918,
+   7605,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   12438,
+   7605,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 94,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 9,
+   "held_sku": "C",
+   "hold": 0,
+   "coupon": 845,
+   "extra": 248,
+   "budget": 8515,
+   "floor": 464,
+   "slots": 1
+  },
+  "initial": [
+   27918,
+   7605,
+   9
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   12438,
+   7605,
+   9
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 95,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 659,
+   "extra": 250,
+   "budget": 11493,
+   "floor": 208,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 95,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 13,
+   "held_sku": "C",
+   "hold": 3,
+   "coupon": 659,
+   "extra": 250,
+   "budget": 11493,
+   "floor": 208,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 96,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 618,
+   "extra": 247,
+   "budget": 5927,
+   "floor": 126,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 96,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "A",
+   "hold": 2,
+   "coupon": 618,
+   "extra": 247,
+   "budget": 5927,
+   "floor": 126,
+   "slots": 1
+  },
+  "initial": null,
+  "feasible": 0
+ },
+ {
+  "seed": 9517,
+  "case": 97,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 240,
+   "extra": 439,
+   "budget": 4501,
+   "floor": 281,
+   "slots": 3
+  },
+  "initial": [
+   20265,
+   1680,
+   3
+  ],
+  "feasible": 29,
+  "drop": "C",
+  "revised": [
+   17850,
+   1680,
+   4
+  ],
+  "remaining": 7,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 97,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 7,
+   "held_sku": "B",
+   "hold": 1,
+   "coupon": 240,
+   "extra": 439,
+   "budget": 4501,
+   "floor": 281,
+   "slots": 3
+  },
+  "initial": [
+   20265,
+   1680,
+   3
+  ],
+  "feasible": 29,
+  "drop": "C",
+  "revised": [
+   17850,
+   1680,
+   4
+  ],
+  "remaining": 7,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 98,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 802,
+   "extra": 72,
+   "budget": 6739,
+   "floor": 198,
+   "slots": 1
+  },
+  "initial": [
+   29928,
+   6416,
+   8
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   3648,
+   6416,
+   8
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 98,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 8,
+   "held_sku": "D",
+   "hold": 0,
+   "coupon": 802,
+   "extra": 72,
+   "budget": 6739,
+   "floor": 198,
+   "slots": 1
+  },
+  "initial": [
+   29928,
+   6416,
+   8
+  ],
+  "feasible": 2,
+  "drop": "D",
+  "revised": [
+   3648,
+   6416,
+   8
+  ],
+  "remaining": 1,
+  "accepted": true
+ },
+ {
+  "seed": 9517,
+  "case": 99,
+  "strategy": "dynamic",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 479,
+   "extra": 78,
+   "budget": 2895,
+   "floor": 635,
+   "slots": 3
+  },
+  "initial": [
+   14944,
+   2874,
+   2
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   11784,
+   2874,
+   3
+  ],
+  "remaining": 4,
+  "accepted": false
+ },
+ {
+  "seed": 9517,
+  "case": 99,
+  "strategy": "round-robin",
+  "terms": {
+   "quantity": 6,
+   "held_sku": "B",
+   "hold": 0,
+   "coupon": 479,
+   "extra": 78,
+   "budget": 2895,
+   "floor": 635,
+   "slots": 3
+  },
+  "initial": [
+   14944,
+   2874,
+   2
+  ],
+  "feasible": 21,
+  "drop": "D",
+  "revised": [
+   11784,
+   2874,
+   3
+  ],
+  "remaining": 4,
+  "accepted": false
+ }
+]

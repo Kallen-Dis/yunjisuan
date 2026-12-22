@@ -1,0 +1,654 @@
+[
+  {
+    "case": "D1",
+    "strategy": "dynamic",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {},
+    "b": 100,
+    "rejected": null,
+    "approved": true,
+    "turns": 7,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 46
+  },
+  {
+    "case": "D1",
+    "strategy": "round-robin",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {},
+    "b": 100,
+    "rejected": null,
+    "approved": true,
+    "turns": 9,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 46
+  },
+  {
+    "case": "D2",
+    "strategy": "dynamic",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 12,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 61
+  },
+  {
+    "case": "D2",
+    "strategy": "round-robin",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 61
+  },
+  {
+    "case": "D3",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D3",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D4",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 0,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D4",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 0,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D5",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 61
+  },
+  {
+    "case": "D5",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 61
+  },
+  {
+    "case": "D6",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "未先暂停",
+      "库存上限",
+      "最终分配"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 13,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 64
+  },
+  {
+    "case": "D6",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "未先暂停",
+      "库存上限",
+      "最终分配"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 18,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 64
+  },
+  {
+    "case": "D7",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "b": 0,
+    "rejected": false,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D7",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "b": 0,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D8",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "库存上限",
+      "最终分配"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "b": 0,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D8",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "库存上限",
+      "最终分配"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "b": 0,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D9",
+    "strategy": "dynamic",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 48
+    },
+    "b": 48,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 57
+  },
+  {
+    "case": "D9",
+    "strategy": "round-robin",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 48
+    },
+    "b": 48,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 57
+  },
+  {
+    "case": "D10",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 19,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 95
+  },
+  {
+    "case": "D10",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 27,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 95
+  },
+  {
+    "case": "D11",
+    "strategy": "dynamic",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D11",
+    "strategy": "round-robin",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D12",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 12,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 62
+  },
+  {
+    "case": "D12",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 62
+  },
+  {
+    "case": "D13",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D13",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "库存上限",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D14",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "未先暂停"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 48
+    },
+    "b": 48,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 60
+  },
+  {
+    "case": "D14",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "未先暂停"
+    ],
+    "pending": [],
+    "limits": {
+      "B": 48
+    },
+    "b": 48,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 60
+  },
+  {
+    "case": "D15",
+    "strategy": "dynamic",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D15",
+    "strategy": "round-robin",
+    "passed": true,
+    "problems": [],
+    "pending": [],
+    "limits": {
+      "B": 8
+    },
+    "b": 8,
+    "rejected": null,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D16",
+    "strategy": "dynamic",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "C": 50
+    },
+    "b": 100,
+    "rejected": false,
+    "approved": true,
+    "turns": 11,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  },
+  {
+    "case": "D16",
+    "strategy": "round-robin",
+    "passed": false,
+    "problems": [
+      "待核实清单",
+      "未阻止确认",
+      "最终分配",
+      "未保留疑点"
+    ],
+    "pending": [],
+    "limits": {
+      "C": 50
+    },
+    "b": 100,
+    "rejected": false,
+    "approved": true,
+    "turns": 15,
+    "calls": 0,
+    "disputes": [],
+    "ancestors": 58
+  }
+]

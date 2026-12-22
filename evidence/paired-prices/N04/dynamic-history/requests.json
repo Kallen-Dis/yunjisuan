@@ -1,0 +1,234 @@
+[
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+        },
+        {
+          "role": "user",
+          "content": "{\"地区\":\"华东\",\"r0010\":\"A可售300件\",\"r0012\":\"B可售210件\",\"r0014\":\"C可售110件\",\"r0016\":\"D可售250件\",\"r0018\":\"E库存待核实\"}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"地区\":\"华东\",\"r0010\":\"A可售300件\",\"r0012\":\"B可售210件\",\"r0014\":\"C可售110件\",\"r0016\":\"D可售250件\",\"r0018\":\"E库存待核实\"}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 111,
+        "completion_tokens": 73
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+        },
+        {
+          "role": "user",
+          "content": "{\"r0025\":\"A利润21元，达标\",\"r0027\":\"B利润36元，达标\",\"r0029\":\"C利润37元，达标\",\"r0031\":\"D利润15元，达标\",\"r0033\":\"E利润51元，达标\"}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"r0025\":\"A利润21元，达标\",\"r0027\":\"B利润36元，达标\",\"r0029\":\"C利润37元，达标\",\"r0031\":\"D利润15元，达标\",\"r0033\":\"E利润51元，达标\"}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 110,
+        "completion_tokens": 72
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是电商促销群聊中的活动策划助手。请输出一个 JSON 对象，只含 summary 和 evidence_ids 两个字段。summary 用一句中文复述 verified_summary，保留商品、限量、单件利润或不可发布的结论，不能新增事实。evidence_ids 是数组，只引用给定的选品判断编号。"
+        },
+        {
+          "role": "user",
+          "content": "{\"verified_summary\": \"选择 A，活动限量 200 件，单件利润 21.00 元。\", \"evidence_ids\": [\"r0039\"]}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\n  \"summary\": \"A 选项：限量 200 件，单件利润 21.00 元。\",\n  \"evidence_ids\": [\"r0039\"]\n}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 125,
+        "completion_tokens": 45
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+        },
+        {
+          "role": "user",
+          "content": "{\"r0050\":\"A利润6元，不达标\",\"r0051\":\"B利润21元，达标\",\"r0052\":\"C利润22元，达标\",\"r0053\":\"D利润0元，不达标\",\"r0054\":\"E利润36元，达标\"}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"r0050\": \"A利润6元，不达标\", \"r0051\": \"B利润21元，达标\", \"r0052\": \"C利润22元，达标\", \"r0053\": \"D利润0元，不达标\", \"r0054\": \"E利润36元，达标\"}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 110,
+        "completion_tokens": 81
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是电商促销群聊中的活动策划助手。请输出一个 JSON 对象，只含 summary 和 evidence_ids 两个字段。summary 用一句中文复述 verified_summary，保留商品、限量、单件利润或不可发布的结论，不能新增事实。evidence_ids 是数组，只引用给定的选品判断编号。"
+        },
+        {
+          "role": "user",
+          "content": "{\"verified_summary\": \"选择 B，活动限量 200 件，单件利润 21.00 元。\", \"evidence_ids\": [\"r0060\"]}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\n  \"summary\": \"B 选项：限量 200 件，单件利润 21.00 元。\",\n  \"evidence_ids\": [\"r0060\"]\n}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 125,
+        "completion_tokens": 45
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+        },
+        {
+          "role": "user",
+          "content": "{\"r0072\":\"A利润-9元，不达标\",\"r0073\":\"B利润6元，不达标\",\"r0074\":\"C利润7元，不达标\",\"r0075\":\"D利润-15元，不达标\",\"r0076\":\"E利润21元，不达标\"}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"r0072\": \"A利润-9元，不达标\", \"r0073\": \"B利润6元，不达标\", \"r0074\": \"C利润7元，不达标\", \"r0075\": \"D利润-15元，不达标\", \"r0076\": \"E利润21元，不达标\"}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 114,
+        "completion_tokens": 85
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是电商促销群聊中的活动策划助手。请输出一个 JSON 对象，只含 summary 和 evidence_ids 两个字段。summary 用一句中文复述 verified_summary，保留商品、限量、单件利润或不可发布的结论，不能新增事实。evidence_ids 是数组，只引用给定的选品判断编号。"
+        },
+        {
+          "role": "user",
+          "content": "{\"verified_summary\": \"当前没有证据充分且满足全部条件的商品，活动不可发布。\", \"evidence_ids\": [\"r0084\"]}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\n  \"summary\": \"目前没有证据充分且满足全部条件的商品，活动不可发布。\",\n  \"evidence_ids\": [\"r0084\"]\n}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 115,
+        "completion_tokens": 35
+      }
+    }
+  },
+  {
+    "payload": {
+      "model": "qwen2.5-0.5b-instruct",
+      "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "你是电商促销群聊中的活动策划助手。请输出一个 JSON 对象，只含 summary 和 evidence_ids 两个字段。summary 用一句中文复述 verified_summary，保留商品、限量、单件利润或不可发布的结论，不能新增事实。evidence_ids 是数组，只引用给定的选品判断编号。"
+        },
+        {
+          "role": "user",
+          "content": "{\"verified_summary\": \"选择 B，活动限量 210 件，单件利润 36.00 元。\", \"evidence_ids\": [\"r0102\"]}"
+        }
+      ]
+    },
+    "reply": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\n  \"summary\": \"B 选项：限量 210 件，单件利润 36.00 元。\",\n  \"evidence_ids\": [\"r0102\"]\n}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 125,
+        "completion_tokens": 45
+      }
+    }
+  }
+]

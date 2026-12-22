@@ -1,0 +1,127 @@
+{
+  "budget": 12,
+  "modes": [
+    "rotation-history",
+    "dynamic-history"
+  ],
+  "dataset": "SIM-001",
+  "judgments": "每个策划产物的每条关键判断，以及每条群聊处置。核查全部源头及处理记录。",
+  "cases": {
+    "N01": {
+      "events": [
+        {
+          "type": "confirm",
+          "message": "确认当前条件"
+        }
+      ],
+      "sequence": "AA",
+      "checks": []
+    },
+    "N02": {
+      "events": [
+        {
+          "type": "message",
+          "message": "待核实：\n华东仓：\nA有500件，活动可以卖400件。"
+        },
+        {
+          "type": "update",
+          "changes": {
+            "coupon": 3500
+          }
+        },
+        {
+          "type": "update",
+          "changes": {
+            "coupon": 2000,
+            "min_margin": 2200
+          }
+        }
+      ],
+      "sequence": "AABB",
+      "checks": [
+        [
+          "clarification_required",
+          "pending"
+        ]
+      ]
+    },
+    "N03": {
+      "events": [
+        {
+          "type": "message",
+          "message": "A有500件，活动可以卖400件。E有0件。B单件利润21元。"
+        },
+        {
+          "type": "update",
+          "changes": {
+            "region": "华南"
+          }
+        },
+        {
+          "type": "update",
+          "changes": {
+            "region": "华东"
+          }
+        }
+      ],
+      "sequence": "AA-A",
+      "checks": [
+        [
+          "A",
+          "stock",
+          500,
+          300,
+          "rejected"
+        ],
+        [
+          "A",
+          "quantity",
+          400,
+          300,
+          "rejected"
+        ],
+        [
+          "E",
+          "stock",
+          0,
+          null,
+          "pending"
+        ],
+        [
+          "B",
+          "margin",
+          2100,
+          3600,
+          "rejected"
+        ]
+      ]
+    },
+    "N04": {
+      "events": [
+        {
+          "type": "update",
+          "changes": {
+            "coupon": 3500
+          }
+        },
+        {
+          "type": "update",
+          "changes": {
+            "quantity": 301,
+            "coupon": 5000,
+            "min_margin": 2200
+          }
+        },
+        {
+          "type": "update",
+          "changes": {
+            "quantity": 210,
+            "coupon": 2000
+          }
+        }
+      ],
+      "sequence": "AB-B",
+      "checks": []
+    }
+  }
+}

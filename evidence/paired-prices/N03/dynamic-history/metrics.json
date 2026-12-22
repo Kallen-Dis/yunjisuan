@@ -1,0 +1,72 @@
+{
+  "case": "N03",
+  "strategy": "dynamic-history",
+  "sequence": "AA-A",
+  "checks": [
+    [
+      "A",
+      "stock",
+      500,
+      300,
+      "rejected"
+    ],
+    [
+      "A",
+      "quantity",
+      400,
+      300,
+      "rejected"
+    ],
+    [
+      "E",
+      "stock",
+      0,
+      null,
+      "pending"
+    ],
+    [
+      "B",
+      "margin",
+      2100,
+      3600,
+      "rejected"
+    ]
+  ],
+  "judgments": [
+    "r0010",
+    "r0025",
+    "r0039",
+    "r0049",
+    "r0051",
+    "r0053",
+    "r0060",
+    "r0010",
+    "r0025",
+    "r0066",
+    "r0067",
+    "r0092",
+    "r0093",
+    "r0094",
+    "r0095",
+    "r0105",
+    "r0025",
+    "r0112",
+    "r0113"
+  ],
+  "final": "r0118",
+  "turns": 9,
+  "turns_after_intervention": 6,
+  "role_actions": 9,
+  "noop_turns": 0,
+  "first_action_after_intervention": "inventory",
+  "turns_to_first_action": 1,
+  "model_calls": 9,
+  "failed_model_calls": 0,
+  "successful_model_calls": 9,
+  "input_tokens": 1047,
+  "output_tokens": 511,
+  "total_tokens": 1558,
+  "complete_model_calls": 9,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

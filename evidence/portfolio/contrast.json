@@ -1,0 +1,1238 @@
+[
+  {
+    "expected": "balance",
+    "text": "不要集中到一款",
+    "decision": {
+      "route": "explicit",
+      "goal": "balance",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "不要集中到一款"
+          }
+        ]
+      },
+      "reply": "多赚钱",
+      "input_tokens": 137,
+      "output_tokens": 3
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 145,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "balance",
+    "text": "降低对单款的依赖",
+    "decision": {
+      "route": "explicit",
+      "goal": "balance",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "降低对单款的依赖"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 139,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 145,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "balance",
+    "text": "平均分货",
+    "decision": {
+      "route": "explicit",
+      "goal": "balance",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "平均分货"
+          }
+        ]
+      },
+      "reply": "均摊",
+      "input_tokens": 136,
+      "output_tokens": 3
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 145,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "balance",
+    "text": "分散断货风险",
+    "decision": {
+      "route": "explicit",
+      "goal": "balance",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "分散断货风险"
+          }
+        ]
+      },
+      "reply": "减少多个目标冲突",
+      "input_tokens": 137,
+      "output_tokens": 5
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 145,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": null,
+    "text": "别分散",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "别分散"
+          }
+        ]
+      },
+      "reply": "未知",
+      "input_tokens": 135,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "我不需要考虑收益",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "我不需要考虑收益"
+          }
+        ]
+      },
+      "reply": "节省",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "把货集中在一款",
+    "decision": {
+      "route": "unclear",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "把货集中在一款"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "利润越低越好",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "利润越低越好"
+          }
+        ]
+      },
+      "reply": "亏损",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "换仓后多赚钱",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "换仓后多赚钱"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 138,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "降低发券预算",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "降低发券预算"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "不想省钱",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "不想省钱"
+          }
+        ]
+      },
+      "reply": "不关心",
+      "input_tokens": 135,
+      "output_tokens": 3
+    },
+    "stress": null
+  },
+  {
+    "expected": null,
+    "text": "不希望分散供货",
+    "decision": {
+      "route": "ambiguous",
+      "goal": null,
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "不希望分散供货"
+          }
+        ]
+      },
+      "reply": "减少",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": null
+  },
+  {
+    "expected": "profit",
+    "text": "让这单尽量多赚钱",
+    "decision": {
+      "route": "agreement",
+      "goal": "profit",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "让这单尽量多赚钱"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 139,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 190,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "profit",
+    "text": "希望利润尽量高",
+    "decision": {
+      "route": "agreement",
+      "goal": "profit",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "希望利润尽量高"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 190,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "profit",
+    "text": "总收益放在第一位",
+    "decision": {
+      "route": "agreement",
+      "goal": "profit",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "总收益放在第一位"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 137,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 190,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "profit",
+    "text": "这批货多赚一些",
+    "decision": {
+      "route": "agreement",
+      "goal": "profit",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "这批货多赚一些"
+          }
+        ]
+      },
+      "reply": "利润",
+      "input_tokens": 138,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "inventory",
+      "sku": "A",
+      "loss": 190,
+      "capacity_without": 400
+    }
+  },
+  {
+    "expected": "saving",
+    "text": "希望少花点发券的钱",
+    "decision": {
+      "route": "agreement",
+      "goal": "saving",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "希望少花点发券的钱"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 140,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "pricing",
+      "budget_left": 100000,
+      "saving": 100000
+    }
+  },
+  {
+    "expected": "saving",
+    "text": "节省补贴支出",
+    "decision": {
+      "route": "agreement",
+      "goal": "saving",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "节省补贴支出"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 136,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "pricing",
+      "budget_left": 100000,
+      "saving": 100000
+    }
+  },
+  {
+    "expected": "saving",
+    "text": "发券开支能压低就压低",
+    "decision": {
+      "route": "agreement",
+      "goal": "saving",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "发券开支能压低就压低"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 142,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "pricing",
+      "budget_left": 100000,
+      "saving": 100000
+    }
+  },
+  {
+    "expected": "saving",
+    "text": "想把券费降到最低",
+    "decision": {
+      "route": "agreement",
+      "goal": "saving",
+      "request": {
+        "model": "qwen2.5-0.5b-instruct",
+        "temperature": 0,
+        "max_tokens": 6,
+        "messages": [
+          {
+            "role": "system",
+            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+          },
+          {
+            "role": "user",
+            "content": "希望尽可能多赚一些"
+          },
+          {
+            "role": "assistant",
+            "content": "利润"
+          },
+          {
+            "role": "user",
+            "content": "折扣投入能少则少"
+          },
+          {
+            "role": "assistant",
+            "content": "省钱"
+          },
+          {
+            "role": "user",
+            "content": "几款尽量平均铺货"
+          },
+          {
+            "role": "assistant",
+            "content": "分散"
+          },
+          {
+            "role": "user",
+            "content": "明天的天气"
+          },
+          {
+            "role": "assistant",
+            "content": "未知"
+          },
+          {
+            "role": "user",
+            "content": "想把券费降到最低"
+          }
+        ]
+      },
+      "reply": "省钱",
+      "input_tokens": 139,
+      "output_tokens": 2
+    },
+    "stress": {
+      "role": "pricing",
+      "budget_left": 100000,
+      "saving": 100000
+    }
+  }
+]

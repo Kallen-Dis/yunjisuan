@@ -8,6 +8,8 @@
     <title>促销决策工作台</title>
     <link rel="stylesheet" href="/styles.css">
     <script src="/app.js" defer></script>
+    <link rel="stylesheet" href="/joint.css">
+    <script src="/joint.js" defer></script>
 </head>
 <body>
     <div class="workspace">
@@ -16,7 +18,11 @@
                 <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
                 <div><strong>促销决策</strong><span>多智能体答辩工作台</span></div>
             </div>
+            <label class="scenario-picker">新会话商品
+                <select id="scenario" aria-label="新会话商品场景" disabled></select>
+            </label>
             <button class="new-session" id="new-chat" type="button"><span aria-hidden="true">＋</span>新建会话</button>
+            <a href="/portfolio" target="_blank" rel="noopener" style="color:#ebf1ff;text-align:center;display:block;margin:12px 0 0;padding:6px 0;border:1px solid #62779b;border-radius:8px;text-decoration:none">组合试算 · 新窗口</a>
             <div class="history-header"><h2>会话记录</h2><span id="history-count"></span></div>
             <nav id="history" class="history"></nav>
             <div class="sidebar-footer">
@@ -44,14 +50,21 @@
             </div>
             <div class="composer-area">
                 <div id="chat-actions" class="chat-actions">
-                    <button class="chip-button" id="open-coupon" type="button"><span aria-hidden="true">¥</span> 改券重调度</button>
+                    <button class="chip-button" id="open-coupon" type="button"><span aria-hidden="true">¥</span> 调整优惠券</button>
                     <button class="chip-button" id="conditions" type="button" hidden>调整活动条件</button>
-                    <button class="chip-button" id="stock-demo" type="button"><span aria-hidden="true">✓</span> 库存纠偏</button>
+                    <button class="chip-button" id="joint-start" type="button">组合协作</button>
+                    <button class="chip-button" id="stock-demo" type="button"><span aria-hidden="true">✓</span> 库存纠偏演示</button>
                     <button class="chip-button submit-plan" id="finish-chat" type="button">提交方案</button>
+                </div>
+                <div class="chat-actions" id="question-actions" hidden>
+                    <button class="chip-button" type="button" id="review-sku" aria-haspopup="dialog">选择商品</button>
+                    <button class="chip-button" type="button" data-question="现有库存有多少？">可售库存</button>
+                    <button class="chip-button" type="button" data-question="单件利润是多少？">单件利润</button>
+                    <button class="chip-button" type="button" data-question="选品理由是什么？">选品理由</button>
                 </div>
                 <form id="composer" class="composer">
                     <label for="message" class="sr-only">对话消息</label>
-                    <textarea id="message" rows="2" maxlength="500" placeholder="输入消息，或使用上方按钮演示条件变更"></textarea>
+                    <textarea id="message" rows="2" maxlength="500" placeholder="输入消息，或用上方按钮调整活动条件"></textarea>
                     <button id="send" class="primary-button" type="submit">发送</button>
                 </form>
                 <div class="composer-note"><span id="composer-status" role="status">正在启动工作台</span><span id="composer-caption">Enter 发送 · Shift+Enter 换行</span></div>
@@ -68,9 +81,18 @@
     </div>
     <div id="notice" class="notice" role="alert" hidden></div>
 
+    <dialog id="sku-dialog" aria-labelledby="sku-title">
+        <section class="settings-form">
+            <header class="modal-header">
+                <div><h2 id="sku-title">选择追问商品</h2><p>按本次活动优先级排列</p></div>
+                <button class="icon-button" type="button" data-close="sku-dialog" aria-label="关闭商品选择">×</button>
+            </header>
+            <div id="sku-list"></div>
+        </section>
+    </dialog>
     <dialog id="spot-dialog">
         <form id="spot-form" class="settings-form">
-            <header class="modal-header"><div><h2>智能体现场抽测</h2><p>选择角色并更换输入，核对独立产物和证据。</p></div><button class="icon-button" type="button" data-close="spot-dialog" aria-label="关闭抽测">×</button></header>
+            <header class="modal-header"><div><h2>智能体现场抽测</h2><p>使用基础 5 款商品单独运行一个角色，不改变群聊。</p></div><button class="icon-button" type="button" data-close="spot-dialog" aria-label="关闭抽测">×</button></header>
             <label>抽测角色<select id="spot-role" name="role"></select></label>
             <div id="spot-fields" class="form-grid"></div>
             <p id="spot-hint" class="form-hint" role="status"></p>
@@ -108,7 +130,7 @@
 
     <dialog id="coupon-dialog">
         <form id="coupon-form" class="settings-form">
-            <header class="modal-header"><div><h2>修改优惠券</h2><p>更新正式券额，观察受影响的智能体重新执行。</p></div><button class="icon-button" type="button" data-close="coupon-dialog" aria-label="关闭改券">×</button></header>
+            <header class="modal-header"><div><h2>修改优惠券</h2><p>新券额生效后，系统会重新核算利润并检查选品。</p></div><button class="icon-button" type="button" data-close="coupon-dialog" aria-label="关闭改券">×</button></header>
             <label>优惠券金额（元）<input id="coupon-amount" name="coupon" type="number" min="0" step="0.01" required></label>
             <p class="section-note" role="status"></p>
             <footer class="modal-footer"><button class="outline-button" type="button" data-close="coupon-dialog">取消</button><button class="primary-button" type="submit">确认改券</button></footer>
@@ -117,9 +139,11 @@
 
     <dialog id="settings-dialog">
         <form id="settings-form" class="settings-form">
-            <header class="modal-header"><div><h2>会话设置</h2><p>所选策略将在下一条新会话中生效。</p></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置">×</button></header>
-            <label>新会话的调度策略<select name="strategy" id="strategy"><option value="dynamic">动态调度</option><option value="round-robin">固定轮询</option><option value="reuse">动态调度＋历史复用</option></select></label>
-            <p class="section-note">历史复用仅限同一会话。新建会话后将券额改为35元，再恢复20元，可查看复用依据。</p>
+            <header class="modal-header"><div><h2>会话设置</h2><p>保存后，新建会话生效。</p></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置">×</button></header>
+            <label>新会话的调度策略<select name="strategy" id="strategy"><option value="dynamic">动态调度</option><option value="round-robin">固定轮询</option><option value="reuse">动态调度＋历史复用</option><option value="dynamic-history">动态调度＋跨底线重筛</option><option value="rotation-history">固定轮询＋跨底线重筛</option></select></label>
+            <label>调度回合上限<input id="turn-budget" type="number" min="3" max="9007199254740991" step="1" required value="24"></label>
+            <p class="section-note">初稿占 3 回合。比较两种调度时，请使用相同上限和相同的复用方式。</p>
+            <p class="section-note">历史复用只查本次会话。跨底线重筛可沿用相同券额下的利润金额，按新底线重新判断达标情况。</p>
             <p id="settings-model" class="form-hint"></p>
             <footer class="modal-footer"><button class="primary-button" type="submit">保存设置</button></footer>
         </form>

@@ -1,0 +1,28 @@
+{
+  "prior": {
+    "total": 64,
+    "correct": 39,
+    "wrong_role": 5,
+    "missed": 20,
+    "useful": 27,
+    "gains": 12,
+    "regressions": 0
+  },
+  "rules": {
+    "total": 64,
+    "correct": 54,
+    "wrong_role": 6,
+    "missed": 4,
+    "useful": 42,
+    "gains": 2,
+    "regressions": 5
+  },
+  "role": {
+    "total": 64,
+    "correct": 51,
+    "wrong_role": 4,
+    "missed": 9,
+    "useful": 38
+  },
+  "model_calls": 41
+}

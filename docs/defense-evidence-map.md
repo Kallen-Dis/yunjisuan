@@ -1,5 +1,7 @@
 # 评分项对应的答辩证据
 
+附录 B 对应证据链与实验复现。先展示[50 款商品纠偏记录](../evidence/expanded/web-after/example/archives/62156da93f00.json)中的 r0289、r0291，再对照[原版与新版的模型回复](../evidence/expanded/README.md)。长编号混合消息见[完整群聊](../evidence/expanded/mixed/final/7430c9f2cd5e/trace.jsonl)，从 r0087 回查四条核验记录。原四案例的[整合后复测](../evidence/expanded/comparison/report.csv)单独计量。
+
 现场优先展示一条能从需求变更追溯到终稿的完整会话。以下分值为任务书评分项，验收依据以项目实际产物、运行日志和演示为准。
 
 | 评分项 | 现场展示或提交证据 |
@@ -16,3 +18,19 @@
 1. **改券为什么先做定价。** 券额是定价与策划的依赖。券额变化使这两份产物过期，库存依赖地区与商品，库存产物 ID 仍有效。
 2. **为什么没把“E 有 999 件”判成假。** 系统只查到当前地区没有 E 的库存记录。这个结果支持暂缓采纳，无法推出它实际有多少件。切换地区后，旧待核实记录仍在原日志中，当前选品用新地区的库存证据。
 3. **18 对 21 回合与 23.3% 分别怎么测。** 前者是优化版内两种调度策略的配对差异，固定轮询空转也跳过模型请求，两组各用 4,212 Token。后者是原版与优化版在四个案例上的单组用量差异。用连续改券实验单独展示历史复用少一次模型调用。
+
+### 组合促销复算
+
+[默认分配](../evidence/portfolio/P1.json) · [少一分钱](../evidence/portfolio/P2.json) · [预算不足](../evidence/portfolio/P3.json) · [临时预留](../evidence/portfolio/P4.json) · [华南换仓](../evidence/portfolio/P5.json) · [仅限一款](../evidence/portfolio/P6.json) · [经营偏好](../evidence/portfolio/preferences.json) · [边界表达](../evidence/portfolio/contrast.json)
+
+在项目根目录运行 `python -B -m promotion.portfolio_check`。先将六次计算与归档结果对照，再使用相同请求和已保存的模型回答重放偏好判断。查看 draft、stock_issues、price_issues、options 和 records 可还原初稿、两次检查、备选组合和引用链。adjustments 和 outages 分别记录保留原件数的调整办法和单款断供时的替代方案。maximum 是当前已知可承诺的最大数量，最多计算到申请量。
+
+连续干预实验另见[配对记录](../evidence/paired/README.md)。N04 的两种策略分别用 12 和 8 回合，模型调用均为 8 次。
+
+### 同一会话的组合协作
+
+[动态](../evidence/joint/dynamic.json)与[固定轮询](../evidence/joint/round-robin.json)的终稿分别为 r0112 与 r0130。来源见[动态初稿](../evidence/joint/dynamic-parent.json)和[轮询初稿](../evidence/joint/round-robin-parent.json)。运行 `python -B -m promotion.joint_check` 逐次检查调度、复核意见、模型用量和分配。
+
+### 多条主张与复测
+
+[原始日志和核查步骤](../evidence/recheck/README.md)。配对试验逐步核对库存、利润、选品与纠偏。两个角色都需要核查时，优先查看上次入选商品受影响的指标。

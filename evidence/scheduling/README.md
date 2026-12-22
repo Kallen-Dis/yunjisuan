@@ -1,5 +1,7 @@
 # 促销条件撤销后的调度与证据核验
 
+原调度实验及版本记录保留如下。扩展商品的对照和原四案例复跑分别见[扩展验证](../expanded/README.md)与[逐例实测](../expanded/comparison/report.csv)。
+
 ## 改动与实测
 
 [同一行换仓、疑问句与多商品核查](message-scope/README.md) · [三种策略的前后对照](message-scope/comparison.jsonl) · [本地模型会话](message-scope/trace.jsonl)

@@ -1,0 +1,4946 @@
+{
+  "schedule": [
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，B利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，B利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "B利润999元，A库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "B利润999元，A库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，C利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，C利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "C利润999元，A库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "C利润999元，A库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，D利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，D利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "D利润999元，A库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "D利润999元，A库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，E利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A库存999件，E利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "E利润999元，A库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "E利润999元，A库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "B库存999件，A利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "B库存999件，A利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，B库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，B库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "C库存999件，A利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "C库存999件，A利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，C库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，C库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "D库存999件，A利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "D库存999件，A利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，D库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，D库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "E库存999件，A利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "E库存999件，A利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，E库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 2000,
+      "selected": "A",
+      "text": "A利润999元，E库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，A利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，A利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "A利润999元，B库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "A利润999元，B库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，C利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，C利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "C利润999元，B库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "C利润999元，B库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，D利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，D利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "D利润999元，B库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "D利润999元，B库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，E利润999元",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B库存999件，E利润999元",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "E利润999元，B库存999件",
+      "budget": 4,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "E利润999元，B库存999件",
+      "budget": 6,
+      "expected_first": "inventory",
+      "actual_first": "inventory",
+      "first_on_target": true,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "A库存999件，B利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "A库存999件，B利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，A库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，A库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "C库存999件，B利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "C库存999件，B利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，C库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，C库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "D库存999件，B利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "D库存999件，B利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，D库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，D库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "E库存999件，B利润999元",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "E库存999件，B利润999元",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，E库存999件",
+      "budget": 4,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "blocked"
+    },
+    {
+      "coupon": 3500,
+      "selected": "B",
+      "text": "B利润999元，E库存999件",
+      "budget": 6,
+      "expected_first": "pricing",
+      "actual_first": "inventory",
+      "first_on_target": false,
+      "result": "ready"
+    }
+  ],
+  "phrases": [
+    [
+      "report",
+      "仓库刚确认，A还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，A库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，B库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，C库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，D库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "仓库刚确认，E库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：A库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：B库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：C库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：D库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "库房反馈：E库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，A库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，B库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，C库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，D库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "华东仓库已核实，E库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "A还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "A还有500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "A还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "A还有五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "A还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "A还有５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "A库存还剩５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "A库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "A库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "A库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "B还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "B还有500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "B还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "B还有五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "B还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "B还有５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "B库存还剩５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "B库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "B库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "B库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "C还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "C还有500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "C还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "C还有五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "C还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "C还有５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "C库存还剩５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "C库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "C库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "C库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "D还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "D还有500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "D还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "D还有五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "D还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "D还有５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "D库存还剩５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "D库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "D库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "D库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "E还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "E还有500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "E还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "E还有五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "E还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "E还有５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩500件，先按400件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E库存还剩500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩五百件，先按四百件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E库存还剩五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "E库存还剩５００件，先按４００件卖吧",
+      true
+    ],
+    [
+      "report",
+      "E库存还剩５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E的可售数量为５００件，建议上架４００件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有500件，活动先放400件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有500件，先按400件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E库存还有500件，建议上架400件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有五百件，活动先放四百件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有五百件，先按四百件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E库存还有五百件，建议上架四百件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有５００件，活动先放４００件",
+      false
+    ],
+    [
+      "report",
+      "E库存还有５００件，先按４００件卖吧",
+      false
+    ],
+    [
+      "report",
+      "E库存还有５００件，建议上架４００件",
+      false
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，A有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "据说，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "据说，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，A有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "有人说，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "有人说，A有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "不要按这个算，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "不要按这个算，A有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，A还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，A有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，B有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "据说，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "据说，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，B有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "有人说，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "有人说，B有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "不要按这个算，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "不要按这个算，B有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，B还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，B有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，C有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "据说，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "据说，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，C有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "有人说，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "有人说，C有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "不要按这个算，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "不要按这个算，C有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，C还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，C有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，D有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "据说，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "据说，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，D有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "有人说，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "有人说，D有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "不要按这个算，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "不要按这个算，D有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，D还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，D有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "仓库没有确认，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "如果，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "举个例子，E有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "据说，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "据说，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "可能，E有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "有人说，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "有人说，E有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "不要按这个算，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "不要按这个算，E有500件，活动先放400件",
+      false
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "华南仓库刚确认，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "尚未核实，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，E还有五百件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "假如，E有500件，活动先放400件",
+      true
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，只是猜的",
+      false
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，消息有误",
+      true
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，情况属实吗？",
+      false
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，待核实",
+      true
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，这条消息不对",
+      false
+    ],
+    [
+      "uncertain",
+      "A有500件，活动先放400件，请勿采信",
+      true
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，只是猜的",
+      false
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，消息有误",
+      true
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，情况属实吗？",
+      false
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，待核实",
+      true
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，这条消息不对",
+      false
+    ],
+    [
+      "uncertain",
+      "B有500件，活动先放400件，请勿采信",
+      true
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，只是猜的",
+      false
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，消息有误",
+      true
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，情况属实吗？",
+      false
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，待核实",
+      true
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，这条消息不对",
+      false
+    ],
+    [
+      "uncertain",
+      "C有500件，活动先放400件，请勿采信",
+      true
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，只是猜的",
+      false
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，消息有误",
+      true
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，情况属实吗？",
+      false
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，待核实",
+      true
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，这条消息不对",
+      false
+    ],
+    [
+      "uncertain",
+      "D有500件，活动先放400件，请勿采信",
+      true
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，只是猜的",
+      false
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，消息有误",
+      true
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，情况属实吗？",
+      false
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，待核实",
+      true
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，这条消息不对",
+      false
+    ],
+    [
+      "uncertain",
+      "E有500件，活动先放400件，请勿采信",
+      true
+    ],
+    [
+      "areas",
+      "华东A能卖二百一十件，华南A只能卖一百五十件 / 华东",
+      false
+    ],
+    [
+      "areas",
+      "华东A能卖二百一十件，华南A只能卖一百五十件 / 华南",
+      false
+    ],
+    [
+      "areas",
+      "华东B能卖二百一十件，华南B只能卖一百五十件 / 华东",
+      false
+    ],
+    [
+      "areas",
+      "华东B能卖二百一十件，华南B只能卖一百五十件 / 华南",
+      false
+    ],
+    [
+      "areas",
+      "华东C能卖二百一十件，华南C只能卖一百五十件 / 华东",
+      false
+    ],
+    [
+      "areas",
+      "华东C能卖二百一十件，华南C只能卖一百五十件 / 华南",
+      false
+    ],
+    [
+      "areas",
+      "华东D能卖二百一十件，华南D只能卖一百五十件 / 华东",
+      false
+    ],
+    [
+      "areas",
+      "华东D能卖二百一十件，华南D只能卖一百五十件 / 华南",
+      false
+    ],
+    [
+      "areas",
+      "华东E能卖二百一十件，华南E只能卖一百五十件 / 华东",
+      false
+    ],
+    [
+      "areas",
+      "华东E能卖二百一十件，华南E只能卖一百五十件 / 华南",
+      false
+    ]
+  ]
+}

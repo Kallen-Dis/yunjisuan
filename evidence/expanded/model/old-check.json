@@ -1,0 +1,236 @@
+[
+  {
+    "size": 50,
+    "sku": "P00043",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P00043 可售 201 件（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00043",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。P00043 单件利润 15.01 元，达标（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "底线",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00032",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P00032 可售 300 件（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00032",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。P00032 单件利润 -7.98 元，不达标（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "底线",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00013",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P00013 可售 199 件（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00013",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。P00013 单件利润 44.10 元，达标（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "底线",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P01126",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P01126 可售 200 件（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P01126",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。P01126 单件利润 15.01 元，达标（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "底线",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00687",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P00687 库存待核实（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "缺失当零",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00687",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": []
+  },
+  {
+    "size": 2000,
+    "sku": "P00601",
+    "role": "inventory",
+    "verified": false,
+    "note": {
+      "speaker": "inventory",
+      "text": "区域 华东。P00601 可售 199 件（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00601",
+    "role": "pricing",
+    "verified": false,
+    "note": {
+      "speaker": "pricing",
+      "text": "优惠券 35.00 元，最低单件利润 15.00 元。P00601 单件利润 -0.01 元，不达标（本回合模型请求或校验失败，使用规则说明。）",
+      "evidence_ids": [],
+      "origin": "fallback"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "底线",
+      "依据"
+    ]
+  }
+]

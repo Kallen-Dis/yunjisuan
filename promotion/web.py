@@ -1,7 +1,9 @@
 """Loopback web frontend for the existing promotion engine."""
 
 import argparse
-from copy import deepcopy
+from hashlib import sha256
+from tempfile import TemporaryDirectory
+from copy import copy, deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -11,8 +13,9 @@ from pathlib import Path
 from threading import RLock
 from urllib.parse import urlsplit
 
+from extensions.workbench import SIZES, Scenarios
 from .agents import ROLE_NAMES, ROLES
-from .audit import (check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
+from .audit import (check_lineage, check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
 from .brief import explain, session_review, yuan
 from .data import Catalog, Constraints, money, read_json, same_value, unique_fields
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, STRATEGIES, trace_metrics
@@ -28,6 +31,10 @@ STATIC = Path(__file__).with_name("web_static")
 EVIDENCE = STATIC.parent.parent / "evidence" / "real-model"
 SUBMISSION_COMPARISON = EVIDENCE.parent / "final-submission" / "comparison"
 ASSETS = {
+    "/joint.js": ("joint.js", "text/javascript; charset=utf-8"),
+    "/joint.css": ("joint.css", "text/css; charset=utf-8"),
+    "/portfolio": ("portfolio.html", "text/html; charset=utf-8"),
+    "/portfolio.js": ("portfolio.js", "text/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
@@ -52,6 +59,9 @@ def check_spot(view, catalog, index):
     require(same_value(event["data"], dict(type="independent", source="user", constraints=asdict(c)))
             and dispatch["refs"] == [event["id"]]
             and dispatch["data"] == dict(role=role, action="independent"), key, "抽测条件或调度不符")
+    require(rows[-1]["kind"] == "message" and all(r["kind"] in {
+        "event", "dispatch", "constraint", "judgment", "model_call", "message", "artifact", "evidence"
+    } for r in rows), key, "抽测记录类型或结束位置错误")
     fields, inputs = {}, {}
     for r in rows:
         data = r["data"]
@@ -67,11 +77,20 @@ def check_spot(view, catalog, index):
             require(role == "planner" and source in ("inventory", "pricing") and source not in inputs,
                     key, "抽测输入重复或角色错误")
             items = checked_rows(data, source, catalog, c)
+            filenames, original_ids = set(), set()
             require(r["refs"] == [item["fact_id"] for item in items.values()], key, "输入事实引用错误")
             for sku, item in items.items():
                 fact = index[item["fact_id"]]
                 supplied = index[fact["refs"][1]]
                 original = supplied["data"]["value"]
+                filename = supplied["data"]["source"].replace(chr(92), "/")
+                filenames.add(filename)
+                original_id = original.get("fact_id")
+                require(not supplied["refs"] and filename.split("/")[-1] == source + ".json"
+                        and len(filenames) == 1 and isinstance(original_id, str)
+                        and original_id.strip() and original_id not in original_ids, key,
+                        "抽测输入文件或原始判断编号不符")
+                original_ids.add(original_id)
                 missing = source == "inventory" and item["available"] is None
                 if source == "inventory":
                     origin = f'{"missing" if missing else "stock"}:{sku}:{c.region}'
@@ -106,6 +125,7 @@ def check_spot(view, catalog, index):
     calls = [r["data"] for r in rows if r["kind"] == "model_call"]
     turn = [r for r in rows if not (r["kind"] == "artifact" and r["data"].get("imported"))]
     check_turn(turn, dict(model_mode=view["mode"], model_name=calls[0]["model"] if calls else None), dispatch)
+    check_lineage(index)
     # Old spot checks have no metrics. Use only this role's own model call.
     view["metrics"] = trace_metrics(rows)
     for name in ("impact", "final_id", "remaining", "strategy"):
@@ -114,8 +134,9 @@ def check_spot(view, catalog, index):
     view["title"] = f"{ROLE_NAMES[role]}抽测"
 
 
-def read_archive(file, catalog):
-    view = read_json(file)
+def read_archive(file, catalog, *, view=None):
+    if view is None:
+        view = read_json(file)
     require(view["id"] == file.stem and view["kind"] in ("chat", "spot")
             and isinstance(view["title"], str) and view["records"], file.name, "历史记录不完整")
     datetime.fromisoformat(view["updated"])
@@ -147,11 +168,17 @@ def read_archive(file, catalog):
         view["title"] = f'{result["constraints"]["region"]}促销决策'
         view["active_checks"] = result["active_checks"]
         view["pending"] = result["pending"]
+        from .triage import focus, priority
+        order = priority(view["pending"], focus(rows))
         view["remaining_steps"] = Session.project_steps(
             view["strategy"], metrics["turns"], set(ROLES).difference(result["artifact_ids"]),
-            {CLAIM_ROLES[q["metric"]] for q in view["pending"]})
-        view["review"] = explain(index, view["artifact_id"])
-        view["impact"] = latest_change(rows) if view["strategy"] == "reuse" else None
+            {CLAIM_ROLES[q["metric"]] for q in view["pending"]}, order)
+        view["review"] = None if (view["output"] or {}).get("stock_conflict") else explain(index, view["artifact_id"])
+        view["impact"] = latest_change(rows)
+    from .stock_alerts import held_candidates
+    view["held_candidates"] = held_candidates(rows)
+    from .capacity import annotate
+    annotate(view, catalog)
     view["assessment"] = assess_explanations(rows, view["mode"])
     return {**view, "editable": False}
 
@@ -165,6 +192,11 @@ def _read_report(directory):
     except (ValueError, OSError, RecursionError):
         pass
     return []
+
+
+class WorkbenchSession(Session):
+    """Keep extra policies local to the web workbench and matched trials."""
+    supported = (*SESSION_STRATEGIES, "dynamic-history", "rotation-history")
 
 
 class Workspace:
@@ -181,14 +213,24 @@ class Workspace:
         self.reference_pricing = evidence / "independent" / "pricing.json"
         self.views = {}
         self.sessions = {}
+        self._saved = {}
         self.lock = RLock()
         self.archive_errors = {}
+        self.scenarios = Scenarios(catalog, model, self.directory)
         for file in self.directory.glob("*.json"):
             try:
-                saved = read_archive(file, self.catalog)
+                raw = read_json(file)
+                key = raw.get("scenario", "standard")
+                if key != "standard" and raw["kind"] != "chat":
+                    raise ValueError("抽测仅使用基础目录。")
+                saved = read_archive(file, self.scenarios.catalog(key), view=raw)
+                if key != "standard":
+                    saved["title"] += self.scenario_label(key)
             except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError) as exc:
                 self.archive_errors[file.name] = str(exc)
                 continue
+            if (self.directory / "joint" / (saved["id"] + ".json")).is_file():
+                saved["hasCombination"] = True
             self.views[saved["id"]] = saved
 
     def planner_inputs(self):
@@ -213,6 +255,7 @@ class Workspace:
         except ValueError as exc:
             inputs, error = None, str(exc)
         return {
+            "scenarios": SIZES,
             "roles": ROLE_NAMES, "products": list(self.catalog.products.values()),
             "regions": self.catalog.regions, "defaults": asdict(self.catalog.defaults),
             "planner_inputs": inputs, "planner_error": error,
@@ -221,17 +264,58 @@ class Workspace:
             "unavailable_archives": sorted(self.archive_errors),
         }
 
+    def check_saved(self, key, *, preserve=False):
+        # Only an active conversation created by this workspace may be replaced.
+        path = self.directory / (key + ".json")
+        expected = self._saved.get(key)
+        if expected is None:
+            if path.exists() or key in self.views:
+                raise ValueError("同名记录已存在，请再试一次。")
+            return
+        try:
+            raw = path.read_bytes()
+            digest = sha256(raw).digest()
+        except OSError as exc:
+            raise ValueError("会话文件不可用，操作已停止。请恢复原记录或新建会话。") from exc
+        if digest == expected:
+            return
+        # A reader may rebuild derived display fields from a valid transcript.
+        # Never adopt the external display as a decision or lose its original bytes.
+        try:
+            saved = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+        except (ValueError, RecursionError):
+            saved = None
+        derived = {"review", "output", "pending", "active_checks", "impact", "remaining_steps"}
+        def source_fields(view):
+            return {k: v for k, v in view.items() if k not in derived}
+        if not isinstance(saved, dict) or not same_value(
+                source_fields(saved), source_fields(self.views[key])):
+            raise ValueError("会话文件已在外部修改，未覆盖现有记录。请核对文件后重新加载工作台。")
+        if preserve:
+            backup = self.directory / "recovered" / (key + "-" + digest.hex() + ".json")
+            backup.parent.mkdir(exist_ok=True)
+            if not backup.exists():
+                with backup.open("xb") as dest:
+                    dest.write(raw)
+            if backup.read_bytes() != raw or path.read_bytes() != raw:
+                raise ValueError("工作台保存期间记录再次变化，请重新核对。")
+
     def save(self, view):
         view["assessment"] = assess_explanations(view["records"], view["mode"])
         self.directory.mkdir(parents=True, exist_ok=True)
         file = self.directory / (view["id"] + ".json")
-        temporary = file.with_suffix(".tmp")
-        try:
-            temporary.write_text(json.dumps(view, ensure_ascii=False), encoding="utf-8")
+        raw = json.dumps(view, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        # Keep the temporary file on the same volume as the destination.
+        with TemporaryDirectory(dir=self.directory) as staging:
+            temporary = Path(staging) / file.name
+            temporary.write_bytes(raw)
+            self.scenarios.catalog(view.get("scenario", "standard")).check_source()
+            self.check_saved(view["id"], preserve=True)
             temporary.replace(file)
-        except OSError:
-            temporary.unlink(missing_ok=True)
-            raise
+        if view["editable"]:
+            self._saved[view["id"]] = sha256(raw).digest()
+        else:
+            self._saved.pop(view["id"], None)
         self.views[view["id"]] = view
         return view
 
@@ -245,33 +329,71 @@ class Workspace:
         with self.lock:
             return self.views[session_id]
 
+    @staticmethod
+    def scenario_label(key):
+        return " · 长编号" if key == "numbered" else f" · {SIZES[key]}款"
+
+    def ask(self, session_id, payload):
+        with self.lock:
+            view = self.views[session_id]
+            if (view["kind"] != "chat" or view["status"] != "finished"
+                    or not view["artifact_id"] or view["output"].get("reason") in ("turn_budget_exhausted", "stock_conflict")):
+                raise ValueError("仅可追问已结束且有策划结果的群聊。")
+            if payload.get("last") != view["final_id"]:
+                raise SessionChanged("请刷新后核对当前方案。")
+            return self.scenarios.question(view, payload)
+
     def chat_view(self, session):
         plan = session.artifacts.get("planner")
         final = session.trace.index[session.final_id]["data"] if session.final_id else None
-        current = final if final is not None else plan.output if plan else None
+        from .stock_alerts import held_candidates
+        current = final if final is not None else session.candidate()
         constraints = asdict(session.constraints)
-        review = session_review(session, plan.id if plan else None)
-        return {
+        review = None if (current or {}).get("stock_conflict") else session_review(session, plan.id if plan else None)
+        view = {
             "id": session.trace.run_id, "kind": "chat",
             "title": f'{constraints["region"]}促销决策',
             "editable": final is None, "status": "finished" if final is not None else "active",
             "updated": datetime.now(timezone.utc).isoformat(), "strategy": session.strategy,
+            "held_candidates": held_candidates(session.trace.records),
             "constraints": constraints, "output": current, "final_id": session.final_id,
             "remaining": session.max_turns - session.turn, "pending": list(session.queue),
             "remaining_steps": session.remaining_steps(), "active_checks": list(session.corrections),
             "artifact_id": plan.id if plan else None, "artifact_ids": session.current_ids(),
             "draft_artifact_ids": session.draft_artifacts, "records": list(session.trace.records),
             "review": review,
-            "impact": latest_change(session.trace.records) if session.strategy == "reuse" else None,
+            "impact": latest_change(session.trace.records),
             "metrics": session.metrics(), "mode": session.model.mode,
         }
 
+        key = self.scenarios.key(session.catalog)
+        if key != "standard":
+            view["scenario"] = key
+            view["title"] += self.scenario_label(key)
+        from .capacity import annotate
+        annotate(view, session.catalog)
+        if (self.directory / "joint" / (view["id"] + ".json")).is_file():
+            view["hasCombination"] = True
+        return view
+
     def create_chat(self, payload):
         strategy = payload.get("strategy", "dynamic")
-        if strategy not in SESSION_STRATEGIES:
+        budget = payload.get("max_turns", 24)
+        if type(budget) is not int or not len(ROLES) <= budget <= 2**53 - 1:
+            raise ValueError("调度预算至少为 3 回合，请填写网页可精确表示的整数。")
+        if strategy not in WorkbenchSession.supported:
             raise ValueError("请选择有效的调度策略。")
         with self.lock:
-            session = Session(self.catalog, self.catalog.defaults, self.model, strategy, max_turns=24)
+            key = payload.get("scenario", "standard")
+            catalog = self.scenarios.catalog(key)
+            model = self.scenarios.model_for(key)
+            if key == "standard" and model.mode == "local-llm" and set(catalog.products) == set("ABCDE"):
+                # Share read-only weights, keep the prompt profile session-local.
+                model = copy(model)
+                model.separate_area = True
+                model.keyed_prices = True
+            session = WorkbenchSession(catalog, catalog.defaults, model, strategy, max_turns=budget)
+            session.catalog.check_source()
             session.start()
             view = self.save(self.chat_view(session))
             self.sessions[session.trace.run_id] = session
@@ -283,6 +405,8 @@ class Workspace:
             if not view["editable"]:
                 raise SessionChanged("这条记录已归档。")
             session = self.sessions[session_id]
+            session.catalog.check_source()
+            self.check_saved(session_id)
             if "last" in payload and payload["last"] != session.trace.records[-1]["id"]:
                 raise SessionChanged("会话已更新。")
             action = payload.get("action")
@@ -303,7 +427,7 @@ class Workspace:
                 label = f"将优惠券调整为 {yuan(coupon)}。"
                 if action == "conditions":
                     area, quantity = payload.get("region"), payload.get("quantity")
-                    if not isinstance(area, str) or area not in self.catalog.regions:
+                    if not isinstance(area, str) or area not in session.catalog.regions:
                         raise ValueError("请选择有效的活动地区。")
                     if type(quantity) is not int or not 1 <= quantity <= 999999999:
                         raise ValueError("活动数量应为正整数。")
@@ -319,13 +443,13 @@ class Workspace:
                 session.apply_event({"type": "update", "changes": changes, "message": label})
             elif action == "finish":
                 plan = session.artifacts.get("planner")
-                if plan and plan.output["status"] == "ready":
+                if plan and session.candidate()["status"] == "ready":
                     session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
                 session.finish()
             else:
                 if action == "stock-demo":
                     plan = session.artifacts.get("planner")
-                    sku = (plan.output["sku"] if plan else None) or self.catalog.priority[0]
+                    sku = (plan.output["sku"] if plan else None) or session.catalog.priority[0]
                     message = f"{sku} 有 500 件，活动可以卖 400 件。"
                 elif action == "message":
                     message = payload.get("text")
@@ -341,7 +465,10 @@ class Workspace:
                                         "继续发送后，原方案失效，本次只能保存核查记录，无法提交新方案。")
                 session.apply_event(event)
             saved = self.save(self.chat_view(session))
-            self.sessions[session_id] = session
+            if saved["editable"]:
+                self.sessions[session_id] = session
+            else:
+                self.sessions.pop(session_id, None)
             return saved
 
     def spot(self, payload):
@@ -366,6 +493,7 @@ class Workspace:
             raise ValueError("请选择有效商品。")
         constraints = defaults.update(params, self.catalog.regions)
         with self.lock:
+            self.catalog.check_source()
             result, trace = run_independent(self.catalog, self.model, role, constraints, skus, **inputs)
             return self.save({
                 "id": trace.run_id, "kind": "spot", "title": f"{ROLE_NAMES[role]}抽测",
@@ -481,10 +609,22 @@ def handler_for(workspace):
                 payload = json.loads(self.rfile.read(size), parse_float=Decimal, object_pairs_hook=unique_fields)
                 if not isinstance(payload, dict):
                     raise ValueError("请求内容格式无效。")
-                if path == "/api/sessions":
+                if path == "/api/joint":
+                    from .joint import process
+                    with workspace.lock:
+                        result = process(workspace, payload)
+                    self.reply(result)
+                elif path == "/api/portfolio":
+                    from .portfolio import evaluate
+                    with workspace.lock:
+                        result = evaluate(workspace.catalog, workspace.model, payload)
+                    self.reply(result)
+                elif path == "/api/sessions":
                     self.reply(workspace.create_chat(payload), 201)
                 elif path == "/api/spot-checks":
                     self.reply(workspace.spot(payload), 201)
+                elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] == "questions":
+                    self.reply(workspace.ask(parts[2], payload))
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] in ("events", "preview"):
                     self.reply(workspace.apply(parts[2], payload, preview=parts[3] == "preview"))
                 else:
