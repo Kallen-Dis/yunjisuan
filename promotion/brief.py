@@ -71,20 +71,24 @@ def session_review(session, plan_id):
     """Keep business tradeoffs and identify extra choices possible in the last turn."""
     index = session.trace.index
     review = explain(index, plan_id)
-    if (not review or not review["options"] or not session.history or session.final_id
+    if (not review or not review["options"] or session.final_id
             or session.current_ids().get("planner") != plan_id):
         return review
     c = session.constraints
     extra = []
-    if session.max_turns - session.turn == 1:
+    if session.history and session.max_turns - session.turn == 1:
         # A cheaper coupon can become the best feasible choice when there is
         # no turn for pricing. Recompute from all SKUs before applying dominance.
         inventory, pricing, rules = index[review["selection"]]["refs"][:3]
         stock, prices = (index[i]["data"]["output"]["rows"] for i in (inventory, pricing))
-        allowed = session.history.coupons_at_floor(c.min_margin) | {c.coupon}
+        # Re-screen only when the chosen policy allows a different floor.
+        allowed = (set(session.history.prices_by_coupon) if session.history.revisit
+                   else session.history.coupons_at_floor(c.min_margin))
+        allowed.add(c.coupon)
         order = index[rules]["data"]["value"]["priority"]
         one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed)
-        extra = [option for option in one_turn if option not in review["options"]]
+        extra = [o for o in one_turn if o not in review["options"]
+                 and session.preview_update({"coupon": o["coupon"], "quantity": o["quantity"]})["fits"]]
         if extra:
             review["extra_options"] = extra
     for option in review["options"] + extra:
@@ -92,6 +96,8 @@ def session_review(session, plan_id):
         option["turns"] = estimate["turns"]
         if "pricing" in estimate["reused"]:
             option["pricing_source"] = estimate["reused"]["pricing"]["source"]
+            if estimate["reused"]["pricing"]["rescreen"]:
+                option["rescreen"] = True
     return review
 
 
@@ -117,7 +123,7 @@ def explain(index, plan_id):
         if price["pay_price"] <= 0:
             reasons.append("券后价不大于零")
         if margin < floor:
-            reasons.append(f"单件利润{yuan(margin)}，低于底线{yuan(floor - margin)}")
+            reasons.append(f"单件利润为 {yuan(margin)}，比最低要求 {yuan(floor)} 少 {yuan(floor - margin)}")
         excluded = bool(reasons)
         if not reasons:
             reasons.append("按优先级入选" if sku == out["sku"] else "符合条件，优先级靠后")
@@ -128,9 +134,9 @@ def explain(index, plan_id):
         sku = out["sku"]
         spare = out["available"] - quantity
         delta = out["margin"] - floor
-        line = (f"{sku}可售{out['available']}件，" + (f"比限量多{spare}件" if spare else "刚好满足限量")
-                + "。单件利润" + yuan(out["margin"]) + "，"
-                + (f"高于底线{yuan(delta)}" if delta else "刚好达标") + "。")
+        line = (f"商品 {sku} 可售 {out['available']} 件，" + (f"比活动限量多 {spare} 件" if spare else "刚好满足限量")
+                + "。单件利润为 " + yuan(out["margin"]) + "，"
+                + (f"比最低要求 {yuan(floor)} 高 {yuan(delta)}" if delta else "刚好达标") + "。")
         earlier = details[:order.index(sku)]
         if earlier:
             line += "优先级更高的" + "、".join(row["sku"] for row in earlier) + "未通过筛选。"

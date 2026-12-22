@@ -1,0 +1,125 @@
+{
+  "dataset": "SIM-001-reserve-eleven",
+  "products": [
+    {
+      "sku": "A",
+      "name": "无线鼠标",
+      "price": 9900,
+      "cost": 5000,
+      "fee": 800
+    },
+    {
+      "sku": "B",
+      "name": "USB 扩展坞",
+      "price": 12900,
+      "cost": 6500,
+      "fee": 800
+    },
+    {
+      "sku": "C",
+      "name": "桌面音箱",
+      "price": 11900,
+      "cost": 5400,
+      "fee": 800
+    },
+    {
+      "sku": "D",
+      "name": "笔记本支架",
+      "price": 8500,
+      "cost": 4200,
+      "fee": 800
+    },
+    {
+      "sku": "E",
+      "name": "移动硬盘盒",
+      "price": 14900,
+      "cost": 7000,
+      "fee": 800
+    }
+  ],
+  "stock": [
+    {
+      "sku": "A",
+      "region": "华东",
+      "warehouse": "EC",
+      "on_hand": 360,
+      "reserved": 40,
+      "safety": 20
+    },
+    {
+      "sku": "B",
+      "region": "华东",
+      "warehouse": "EC",
+      "on_hand": 250,
+      "reserved": 41,
+      "safety": 10
+    },
+    {
+      "sku": "C",
+      "region": "华东",
+      "warehouse": "EC",
+      "on_hand": 140,
+      "reserved": 20,
+      "safety": 10
+    },
+    {
+      "sku": "D",
+      "region": "华东",
+      "warehouse": "EC",
+      "on_hand": 300,
+      "reserved": 30,
+      "safety": 20
+    },
+    {
+      "sku": "A",
+      "region": "华南",
+      "warehouse": "SC",
+      "on_hand": 150,
+      "reserved": 20,
+      "safety": 10
+    },
+    {
+      "sku": "B",
+      "region": "华南",
+      "warehouse": "SC",
+      "on_hand": 180,
+      "reserved": 20,
+      "safety": 10
+    },
+    {
+      "sku": "C",
+      "region": "华南",
+      "warehouse": "SC",
+      "on_hand": 130,
+      "reserved": 10,
+      "safety": 10
+    },
+    {
+      "sku": "D",
+      "region": "华南",
+      "warehouse": "SC",
+      "on_hand": 150,
+      "reserved": 10,
+      "safety": 10
+    }
+  ],
+  "rules": {
+    "regions": [
+      "华东",
+      "华南"
+    ],
+    "priority": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "defaults": {
+      "region": "华东",
+      "quantity": 200,
+      "coupon": 2000,
+      "min_margin": 1500
+    }
+  }
+}

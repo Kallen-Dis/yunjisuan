@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from .agents import verification_note
 from .brief import yuan
 from .data import unique_fields
-from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, matches_price_rows,
+from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, compact, matches_stock_rows, matches_price_rows,
                         matches_resolutions,
                         missing_results, uncited_results)
 
@@ -32,8 +32,22 @@ def token_usage(usage, *, failed=False):
     return counts
 
 
+def numbered(sku):
+    return isinstance(sku, str) and bool(re.fullmatch(r"[A-Z][0-9]{5}", sku))
+
+
+# With long SKUs the model tends to replace numeric identifiers with amounts.
+# Keep each fact next to its evidence key and verify the binding on return.
+KEYED_INSTRUCTION = (
+    "请原样输出以下 JSON 对象，保留每一个编号和完整中文原句，不合并，不省略。"
+    "保留所有商品编号中的字母和前导零。只输出 JSON。"
+)
+
+
 def resolution_instruction(checks):
     """Use separate wording for an assertion, a proposed limit and an unknown stock."""
+    if any(numbered(row["sku"]) and row["metric"] == "margin" for row in checks):
+        return KEYED_INSTRUCTION
     if len(checks) > 1 and all(row["metric"] == "stock" and row["status"] == "verified" for row in checks):
         # Summarisation can collapse several matching stocks into verdicts without counts.
         return "请原样输出以下 JSON 对象，保留每一个编号和完整中文原句，不合并，不省略。"
@@ -76,6 +90,10 @@ def resolution_prompt(row):
 
 @dataclass(frozen=True)
 class Model:
+    # Opt-in for the five-item stock experiment. Archived requests keep their original shape.
+    separate_area = False
+    keyed_prices = False
+    numbered_price_instruction = KEYED_INSTRUCTION
     url: str = ""
     name: str = ""
     key: str = ""
@@ -125,6 +143,11 @@ class Model:
         allowed = refs
         context = {}
         checks = (output or {}).get("resolutions", [])
+        rows = (output or {}).get("rows", {})
+        batch = 1 < len(rows) <= 5 and any(map(numbered, rows))
+        separate = (self.separate_area and self.mode == "local-llm" and len(rows) == 5
+                    and set(rows) == set("ABCDE") and "region" in output)
+        keyed_plan = selection and selection in refs and numbered(output.get("sku"))
         if checks:
             context["per_resolution"] = True
             if self.mode == "local-llm" and len(checks) >= 3:
@@ -134,6 +157,34 @@ class Model:
             payload["messages"][0]["content"] = resolution_instruction(checks)
             payload["messages"][1]["content"] = json.dumps(
                 {row["id"]: resolution_prompt(row) for row in checks}, ensure_ascii=False)
+        elif keyed_plan:
+            allowed = [selection]
+            context["summary_ref"] = selection
+            by_id = {selection: f"选择{output['sku']}，活动限量{output['quantity']}件，单件利润{yuan(output['margin'])}"}
+            payload["messages"][0]["content"] = KEYED_INSTRUCTION
+            payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
+        elif separate:
+            # Keep the region out of the first SKU's text; each fact ID owns one result.
+            context["numbered_stock"] = True
+            by_id = {}
+            for sku, row in rows.items():
+                qty = row["available"]
+                by_id[row["fact_id"]] = sku + ("库存待核实" if qty is None else f"可售{qty}件")
+            payload["messages"][0]["content"] = "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+            payload["messages"][1]["content"] = json.dumps(
+                {"地区": output["region"], **by_id}, ensure_ascii=False, separators=(",", ":"))
+        elif batch and "region" in output:
+            context["numbered_stock"] = True
+            by_id = {}
+            for sku, row in rows.items():
+                area = "" if by_id else output["region"] + "，"
+                value = "库存待核实" if row["available"] is None else f'可售{row["available"]}件'
+                by_id[row["fact_id"]] = area + sku + value
+            payload["messages"][0]["content"] = (
+                "请逐字复制这个 JSON 对象，所有键和值都按原文保留。每条库存记录必须保留商品编号，"
+                "包括库存待核实的商品也不能省略编号。仅返回 JSON。"
+            )
+            payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
         elif selection and selection in refs:
             # The selection links both upstream artifacts, constraints and corrections.
             # Keep the full provenance in the trace, send only the relevant ID.
@@ -156,7 +207,7 @@ class Model:
                 "只返回一个 JSON 对象，键是原证据编号，值为完整中文字符串。"
             )
             payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
-        elif output and len(output.get("rows", {})) == 1:
+        elif output and len(output.get("rows", {})) == 1 and len(next(iter(output["rows"]))) == 1:
             # A single SKU can keep the full rule summary within the reply budget.
             payload["messages"][0]["content"] = (
                 "你是促销助手。请用一句中文完整复述 verified_summary 的内容，保留商品编号、单位、数字及结论。"
@@ -164,7 +215,8 @@ class Model:
             )
         elif output and "rows" in output and "coupon" in output:
             prices = output["rows"]
-            if any(row["margin"] % 100 for row in prices.values()):
+            keyed = (self.keyed_prices and self.mode == "local-llm" and set(prices) == set("ABCDE"))
+            if keyed or batch or len(prices) == 1 or any(row["margin"] % 100 for row in prices.values()):
                 # A free-form summary often drops the cents or reports verdicts alone.
                 context["per_price"] = True
                 by_id = {row["fact_id"]: f"{sku}利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
@@ -173,7 +225,17 @@ class Model:
                     "你是促销定价助手。按证据编号逐条复述各商品的利润和达标结论，保留商品编号、金额、正负号和单位。"
                     "只输出一个 JSON 对象，键为原证据编号，值为对应的中文字符串。"
                 )
-                payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
+                if keyed:
+                    payload["messages"][0]["content"] = "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+                elif batch:
+                    payload["messages"][0]["content"] = self.numbered_price_instruction
+                elif len(prices) == 1:
+                    payload["messages"][0]["content"] = (
+                        "请原样输出以下 JSON 对象，保留原编号和完整中文原句，不增删任何内容。"
+                        "每个值必须保留商品编号、利润金额和达标或不达标结论。只输出 JSON。"
+                    )
+                payload["messages"][1]["content"] = json.dumps(
+                    by_id, ensure_ascii=False, separators=(",", ":") if keyed else None)
             else:
                 rows = "；".join(f"{sku}单件利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
                                 for sku, row in prices.items())
@@ -195,12 +257,25 @@ class Model:
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
                 content = content.partition("\n")[2][:-3].strip()
             reply = json.loads(content, object_pairs_hook=unique_fields)
-            if context.get("per_resolution") or context.get("per_price") or context.get("per_stock"):
+            if separate:
+                if reply != {"地区": output["region"], **by_id}:
+                    raise UnverifiedSummary("库存地区或逐项内容与原始依据不一致")
+                area = reply.pop("地区")
+                first = next(iter(by_id))
+                reply[first] = area + "，" + reply[first]
+            if (keyed_plan or context.get("numbered_stock") or context.get("per_resolution")
+                    or context.get("per_price") or context.get("per_stock")):
                 citations = [row["id"] for row in checks] if checks else list(by_id)
                 if not isinstance(reply, dict) or set(reply) != set(citations):
                     raise UnverifiedSummary("核查编号缺失或多余")
+                if context.get("per_price") and keyed and reply != by_id:
+                    raise UnverifiedSummary("逐商品定价说明与对应证据不符")
                 parts = [reply[ref] for ref in citations]
-                if context.get("per_stock"):
+                if context.get("numbered_stock"):
+                    valid = matches_stock_rows(parts, output)
+                elif keyed_plan:
+                    valid = all(isinstance(reply[k], str) and compact(reply[k]) == compact(by_id[k]) for k in citations)
+                elif context.get("per_stock"):
                     valid = (isinstance(parts[0], str) and output["region"] in parts[0]
                              and check_summary(parts[0], output) and not missing_results(parts[0], output))
                 elif checks:

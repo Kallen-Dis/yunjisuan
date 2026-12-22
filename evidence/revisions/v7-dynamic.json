@@ -1,0 +1,3025 @@
+{
+  "parent": {
+    "session": "44b713c5be12",
+    "anchor": "r0044",
+    "artifacts": {
+      "inventory": "r0020",
+      "pricing": "r0035",
+      "planner": "r0041"
+    },
+    "conditions": {
+      "region": "华东",
+      "quantity": 200,
+      "coupon": 2000,
+      "floor": 1500
+    },
+    "strategy": "dynamic",
+    "budget": 60,
+    "review_policy": 7
+  },
+  "revision": 12,
+  "history": [
+    {
+      "event": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "hold": 32,
+          "held_sku": "B"
+        }
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 44
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "仓库反馈，B只剩100件，活动先放200件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "仓库反馈，B只剩100件"
+              }
+            ]
+          },
+          "reply": "100",
+          "inputs": 103,
+          "outputs": 4
+        },
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "活动先放200件。"
+              }
+            ]
+          },
+          "reply": "200",
+          "inputs": 102,
+          "outputs": 4
+        }
+      ],
+      "upto": 51
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，来源不明。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "A有500件"
+              }
+            ]
+          },
+          "reply": "500",
+          "inputs": 100,
+          "outputs": 4
+        },
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "可以卖400件，来源不明。"
+              }
+            ]
+          },
+          "reply": "400",
+          "inputs": 104,
+          "outputs": 4
+        }
+      ],
+      "upto": 58
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，暂时无法确认。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "A有500件"
+              }
+            ]
+          },
+          "reply": "500",
+          "inputs": 100,
+          "outputs": 4
+        },
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "可以卖400件，暂时无法确认。"
+              }
+            ]
+          },
+          "reply": "400",
+          "inputs": 105,
+          "outputs": 4
+        }
+      ],
+      "upto": 65
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，消息不一定准确。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "A有500件"
+              }
+            ]
+          },
+          "reply": "500",
+          "inputs": 100,
+          "outputs": 4
+        },
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "可以卖400件，消息不一定准确。"
+              }
+            ]
+          },
+          "reply": "400",
+          "inputs": 105,
+          "outputs": 4
+        }
+      ],
+      "upto": 72
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有500件，刚才看错了，实际是300件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 79
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "B有500件，改为400件，再更正为178件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 86
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有500件，刚才看错了，实际是310件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 93
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "华南仓A有500件，改为120件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 96
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "A有300件，利润1元，只有库存已确认。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 105
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "B只有一百件，活动先放二百件。"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "B只有一百件"
+              }
+            ]
+          },
+          "reply": "一百",
+          "inputs": 99,
+          "outputs": 2
+        },
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "活动先放二百件。"
+              }
+            ]
+          },
+          "reply": "二百",
+          "inputs": 100,
+          "outputs": 2
+        }
+      ],
+      "upto": 112
+    },
+    {
+      "event": {
+        "kind": "finish"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 114
+    }
+  ],
+  "records": [
+    {
+      "seq": 1,
+      "id": "r0001",
+      "kind": "origin",
+      "data": {
+        "session": "44b713c5be12",
+        "anchor": "r0044",
+        "artifacts": {
+          "inventory": "r0020",
+          "pricing": "r0035",
+          "planner": "r0041"
+        },
+        "conditions": {
+          "region": "华东",
+          "quantity": 200,
+          "coupon": 2000,
+          "floor": 1500
+        },
+        "strategy": "dynamic",
+        "budget": 60,
+        "review_policy": 7
+      },
+      "refs": []
+    },
+    {
+      "seq": 2,
+      "id": "r0002",
+      "kind": "input",
+      "data": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "hold": 32,
+          "held_sku": "B"
+        }
+      },
+      "refs": [
+        "r0001"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "r0003",
+      "kind": "terms",
+      "data": {
+        "current": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 900000,
+          "floor": 1500,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": ""
+        },
+        "changes": [
+          "budget",
+          "extra",
+          "held_sku",
+          "hold",
+          "preference",
+          "quantity",
+          "slots"
+        ]
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 4,
+      "id": "rules",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "rules",
+        "json_pointer": "/rules",
+        "snapshot": "SIM-001",
+        "value": {
+          "regions": [
+            "华东",
+            "华南"
+          ],
+          "priority": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "defaults": {
+            "region": "华东",
+            "quantity": 200,
+            "coupon": 2000,
+            "min_margin": 1500
+          }
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 5,
+      "id": "r0005",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 1,
+        "action": "复核仓库与预留",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0003"
+      ]
+    },
+    {
+      "seq": 6,
+      "id": "stock:A:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:A:华东",
+        "json_pointer": "/stock/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 360,
+          "reserved": 40,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 7,
+      "id": "r0007",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 300,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:A:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 8,
+      "id": "stock:B:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:B:华东",
+        "json_pointer": "/stock/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 250,
+          "reserved": 30,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 9,
+      "id": "r0009",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 210,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:B:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 10,
+      "id": "stock:C:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:C:华东",
+        "json_pointer": "/stock/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 140,
+          "reserved": 20,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 11,
+      "id": "r0011",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 110,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:C:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 12,
+      "id": "stock:D:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:D:华东",
+        "json_pointer": "/stock/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 300,
+          "reserved": 30,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 13,
+      "id": "r0013",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 250,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:D:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 14,
+      "id": "missing:E:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "missing:E:华东",
+        "json_pointer": null,
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "region": "华东",
+          "found": false
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 15,
+      "id": "r0015",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": null,
+        "status": "pending"
+      },
+      "refs": [
+        "missing:E:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 16,
+      "id": "r0016",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "华东扣除预留后，A300件、B178件、C110件、D250件、E待核实。",
+        "value": {
+          "A": {
+            "available": 300,
+            "free": 300,
+            "stock_ref": "r0007"
+          },
+          "B": {
+            "available": 210,
+            "free": 178,
+            "stock_ref": "r0009"
+          },
+          "C": {
+            "available": 110,
+            "free": 110,
+            "stock_ref": "r0011"
+          },
+          "D": {
+            "available": 250,
+            "free": 250,
+            "stock_ref": "r0013"
+          },
+          "E": {
+            "available": null,
+            "free": null,
+            "stock_ref": "r0015"
+          }
+        }
+      },
+      "refs": [
+        "r0005",
+        "r0007",
+        "r0009",
+        "r0011",
+        "r0013",
+        "r0015"
+      ]
+    },
+    {
+      "seq": 17,
+      "id": "r0017",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 2,
+        "action": "核算每件利润",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0003"
+      ]
+    },
+    {
+      "seq": 18,
+      "id": "r0018",
+      "kind": "voucher",
+      "data": {
+        "sku": "A",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 19,
+      "id": "product:A",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:A",
+        "json_pointer": "/products/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "name": "无线鼠标",
+          "price": 9900,
+          "cost": 5000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 20,
+      "id": "r0020",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 7900,
+          "margin": 2100,
+          "formula": [
+            9900,
+            2000,
+            5000,
+            800
+          ],
+          "max_coupon": 2600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:A",
+        "r0018",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 21,
+      "id": "r0021",
+      "kind": "voucher",
+      "data": {
+        "sku": "B",
+        "coupon": 3000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 22,
+      "id": "product:B",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:B",
+        "json_pointer": "/products/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "name": "USB 扩展坞",
+          "price": 12900,
+          "cost": 6500,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 23,
+      "id": "r0023",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 2600,
+          "formula": [
+            12900,
+            3000,
+            6500,
+            800
+          ],
+          "max_coupon": 4100,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:B",
+        "r0021",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 24,
+      "id": "r0024",
+      "kind": "voucher",
+      "data": {
+        "sku": "C",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 25,
+      "id": "product:C",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:C",
+        "json_pointer": "/products/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "name": "桌面音箱",
+          "price": 11900,
+          "cost": 5400,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 26,
+      "id": "r0026",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 3700,
+          "formula": [
+            11900,
+            2000,
+            5400,
+            800
+          ],
+          "max_coupon": 4200,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:C",
+        "r0024",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 27,
+      "id": "r0027",
+      "kind": "voucher",
+      "data": {
+        "sku": "D",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 28,
+      "id": "product:D",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:D",
+        "json_pointer": "/products/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "name": "笔记本支架",
+          "price": 8500,
+          "cost": 4200,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 29,
+      "id": "r0029",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 6500,
+          "margin": 1500,
+          "formula": [
+            8500,
+            2000,
+            4200,
+            800
+          ],
+          "max_coupon": 2000,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:D",
+        "r0027",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 30,
+      "id": "r0030",
+      "kind": "voucher",
+      "data": {
+        "sku": "E",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 31,
+      "id": "product:E",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:E",
+        "json_pointer": "/products/4",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "name": "移动硬盘盒",
+          "price": 14900,
+          "cost": 7000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 32,
+      "id": "r0032",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 12900,
+          "margin": 5100,
+          "formula": [
+            14900,
+            2000,
+            7000,
+            800
+          ],
+          "max_coupon": 5600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:E",
+        "r0030",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 33,
+      "id": "r0033",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "扣除券额、成本与费用后，A21.00元、B26.00元、C37.00元、D15.00元、E51.00元。",
+        "value": {
+          "A": {
+            "margin": 2100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0020"
+          },
+          "B": {
+            "margin": 2600,
+            "coupon": 3000,
+            "eligible": true,
+            "price_ref": "r0023"
+          },
+          "C": {
+            "margin": 3700,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0026"
+          },
+          "D": {
+            "margin": 1500,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0029"
+          },
+          "E": {
+            "margin": 5100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0032"
+          }
+        }
+      },
+      "refs": [
+        "r0017",
+        "r0020",
+        "r0023",
+        "r0026",
+        "r0029",
+        "r0032"
+      ]
+    },
+    {
+      "seq": 34,
+      "id": "r0034",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 3,
+        "action": "检查上一提案或起草组合",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0016",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 35,
+      "id": "r0035",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "按快照拟分配A 80件、B 210件、C 110件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 210,
+            "A": 80
+          },
+          "quantity": 400,
+          "profit": 1121000,
+          "spend": 1010000,
+          "peak": 210
+        }
+      },
+      "refs": [
+        "r0034"
+      ]
+    },
+    {
+      "seq": 36,
+      "id": "r0036",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 4,
+        "action": "反对超限方案并提出替代",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0035"
+      ]
+    },
+    {
+      "seq": 37,
+      "id": "r0037",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B 分配 210 件，可用 178 件，超出 32 件。改为A 145件、C 110件、D 145件，券费8000.00元。",
+        "value": {
+          "issues": [
+            "B 分配 210 件，可用 178 件，超出 32 件"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          },
+          "peer": null
+        }
+      },
+      "refs": [
+        "r0036"
+      ]
+    },
+    {
+      "seq": 38,
+      "id": "r0038",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 5,
+        "action": "反对超限方案并提出替代",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0035",
+        "r0037"
+      ]
+    },
+    {
+      "seq": 39,
+      "id": "r0039",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "券费超出 1100.00 元。改为A 290件、C 110件，券费8000.00元。库存建议的分配也满足预算。两案券费相同。",
+        "value": {
+          "issues": [
+            "券费超出 1100.00 元"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "peer": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          }
+        }
+      },
+      "refs": [
+        "r0038"
+      ]
+    },
+    {
+      "seq": 40,
+      "id": "r0040",
+      "kind": "objective",
+      "data": {
+        "decision": {
+          "route": "default",
+          "goal": "profit"
+        },
+        "offers": {
+          "balance": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          },
+          "saving": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "profit": {
+            "units": {
+              "C": 110,
+              "B": 100,
+              "A": 190
+            },
+            "quantity": 400,
+            "profit": 1066000,
+            "spend": 900000,
+            "peak": 190
+          }
+        }
+      },
+      "refs": [
+        "r0002",
+        "r0035",
+        "r0037",
+        "r0039"
+      ]
+    },
+    {
+      "seq": 41,
+      "id": "r0041",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 6,
+        "action": "核算利润方案的机会成本",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0040"
+      ]
+    },
+    {
+      "seq": 42,
+      "id": "r0042",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "相比最低券费组合，多用1000.00元券费，预计多获500.00元利润。",
+        "value": {
+          "income": 50000,
+          "cost": 100000
+        }
+      },
+      "refs": [
+        "r0041"
+      ]
+    },
+    {
+      "seq": 43,
+      "id": "r0043",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 7,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0042"
+      ]
+    },
+    {
+      "seq": 44,
+      "id": "r0044",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "复核后改为A 190件、B 100件、C 110件，券费9000.00元，预计总利润10660.00元。E库存待核实，未计入。",
+        "value": {
+          "choice": {
+            "units": {
+              "C": 110,
+              "B": 100,
+              "A": 190
+            },
+            "quantity": 400,
+            "profit": 1066000,
+            "spend": 900000,
+            "peak": 190
+          },
+          "pending": [
+            "E"
+          ],
+          "goal": "profit"
+        }
+      },
+      "refs": [
+        "r0043",
+        "r0016",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 45,
+      "id": "r0045",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "仓库反馈，B只剩100件，活动先放200件。"
+      },
+      "refs": [
+        "r0044"
+      ]
+    },
+    {
+      "seq": 46,
+      "id": "r0046",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 100
+          },
+          {
+            "sku": "B",
+            "metric": "quantity",
+            "claimed": 200
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "100",
+            "200"
+          ],
+          "grounded": [
+            "100",
+            "200"
+          ],
+          "agrees": true
+        }
+      },
+      "refs": [
+        "r0045"
+      ]
+    },
+    {
+      "seq": 47,
+      "id": "r0047",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 8,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0045",
+        "r0046",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 48,
+      "id": "r0048",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B的可用库存100件，当前可用178件，拒绝。",
+        "value": {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 100,
+          "verified": 178,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0047",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 49,
+      "id": "r0049",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B的拟售数量200件，当前可用178件，拒绝。",
+        "value": {
+          "sku": "B",
+          "metric": "quantity",
+          "claimed": 200,
+          "verified": 178,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0047",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 50,
+      "id": "r0050",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 9,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0045",
+        "r0044",
+        "r0048",
+        "r0049"
+      ]
+    },
+    {
+      "seq": 51,
+      "id": "r0051",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0050"
+      ]
+    },
+    {
+      "seq": 52,
+      "id": "r0052",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，来源不明。"
+      },
+      "refs": [
+        "r0051"
+      ]
+    },
+    {
+      "seq": 53,
+      "id": "r0053",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 500
+          },
+          {
+            "sku": "A",
+            "metric": "quantity",
+            "claimed": 400
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "500",
+            "400"
+          ],
+          "grounded": [
+            "500",
+            "400"
+          ],
+          "agrees": true
+        }
+      },
+      "refs": [
+        "r0052"
+      ]
+    },
+    {
+      "seq": 54,
+      "id": "r0054",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 10,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0052",
+        "r0053",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 55,
+      "id": "r0055",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存500件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0054",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 56,
+      "id": "r0056",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的拟售数量400件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "quantity",
+          "claimed": 400,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0054",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 57,
+      "id": "r0057",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 11,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0052",
+        "r0051",
+        "r0055",
+        "r0056"
+      ]
+    },
+    {
+      "seq": 58,
+      "id": "r0058",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0057"
+      ]
+    },
+    {
+      "seq": 59,
+      "id": "r0059",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，暂时无法确认。"
+      },
+      "refs": [
+        "r0058"
+      ]
+    },
+    {
+      "seq": 60,
+      "id": "r0060",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 500
+          },
+          {
+            "sku": "A",
+            "metric": "quantity",
+            "claimed": 400
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "500",
+            "400"
+          ],
+          "grounded": [
+            "500",
+            "400"
+          ],
+          "agrees": true
+        }
+      },
+      "refs": [
+        "r0059"
+      ]
+    },
+    {
+      "seq": 61,
+      "id": "r0061",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 12,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0059",
+        "r0060",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 62,
+      "id": "r0062",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存500件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0061",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 63,
+      "id": "r0063",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的拟售数量400件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "quantity",
+          "claimed": 400,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0061",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 64,
+      "id": "r0064",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 13,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0059",
+        "r0058",
+        "r0062",
+        "r0063"
+      ]
+    },
+    {
+      "seq": 65,
+      "id": "r0065",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 66,
+      "id": "r0066",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有500件，可以卖400件，消息不一定准确。"
+      },
+      "refs": [
+        "r0065"
+      ]
+    },
+    {
+      "seq": 67,
+      "id": "r0067",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 500
+          },
+          {
+            "sku": "A",
+            "metric": "quantity",
+            "claimed": 400
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "500",
+            "400"
+          ],
+          "grounded": [
+            "500",
+            "400"
+          ],
+          "agrees": true
+        }
+      },
+      "refs": [
+        "r0066"
+      ]
+    },
+    {
+      "seq": 68,
+      "id": "r0068",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 14,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0066",
+        "r0067",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 69,
+      "id": "r0069",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存500件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0068",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 70,
+      "id": "r0070",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的拟售数量400件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "quantity",
+          "claimed": 400,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0068",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 71,
+      "id": "r0071",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 15,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0066",
+        "r0065",
+        "r0069",
+        "r0070"
+      ]
+    },
+    {
+      "seq": 72,
+      "id": "r0072",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0071"
+      ]
+    },
+    {
+      "seq": 73,
+      "id": "r0073",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有500件，刚才看错了，实际是300件。"
+      },
+      "refs": [
+        "r0072"
+      ]
+    },
+    {
+      "seq": 74,
+      "id": "r0074",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 500
+          }
+        ],
+        "unclear": [
+          {
+            "text": "实际是300件",
+            "reason": "请明确对应的商品编号"
+          }
+        ],
+        "model": null
+      },
+      "refs": [
+        "r0073"
+      ]
+    },
+    {
+      "seq": 75,
+      "id": "r0075",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 16,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0073",
+        "r0074",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 76,
+      "id": "r0076",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存500件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0075",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 77,
+      "id": "r0077",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "部分说法仍待澄清。",
+        "value": [
+          {
+            "text": "实际是300件",
+            "reason": "请明确对应的商品编号"
+          }
+        ]
+      },
+      "refs": [
+        "r0074"
+      ]
+    },
+    {
+      "seq": 78,
+      "id": "r0078",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 17,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0073",
+        "r0072",
+        "r0076",
+        "r0077"
+      ]
+    },
+    {
+      "seq": 79,
+      "id": "r0079",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0078"
+      ]
+    },
+    {
+      "seq": 80,
+      "id": "r0080",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "B有500件，改为400件，再更正为178件。"
+      },
+      "refs": [
+        "r0079"
+      ]
+    },
+    {
+      "seq": 81,
+      "id": "r0081",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 500
+          }
+        ],
+        "unclear": [
+          {
+            "text": "改为400件",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          },
+          {
+            "text": "再更正为178件",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          }
+        ],
+        "model": null
+      },
+      "refs": [
+        "r0080"
+      ]
+    },
+    {
+      "seq": 82,
+      "id": "r0082",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 18,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0080",
+        "r0081",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 83,
+      "id": "r0083",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B的可用库存500件，当前可用178件，拒绝。",
+        "value": {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 178,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0082",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 84,
+      "id": "r0084",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "部分说法仍待澄清。",
+        "value": [
+          {
+            "text": "改为400件",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          },
+          {
+            "text": "再更正为178件",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          }
+        ]
+      },
+      "refs": [
+        "r0081"
+      ]
+    },
+    {
+      "seq": 85,
+      "id": "r0085",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 19,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0080",
+        "r0079",
+        "r0083",
+        "r0084"
+      ]
+    },
+    {
+      "seq": 86,
+      "id": "r0086",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0085"
+      ]
+    },
+    {
+      "seq": 87,
+      "id": "r0087",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有500件，刚才看错了，实际是310件。"
+      },
+      "refs": [
+        "r0086"
+      ]
+    },
+    {
+      "seq": 88,
+      "id": "r0088",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 500
+          }
+        ],
+        "unclear": [
+          {
+            "text": "实际是310件",
+            "reason": "请明确对应的商品编号"
+          }
+        ],
+        "model": null
+      },
+      "refs": [
+        "r0087"
+      ]
+    },
+    {
+      "seq": 89,
+      "id": "r0089",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 20,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0087",
+        "r0088",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 90,
+      "id": "r0090",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存500件，当前可用300件，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 500,
+          "verified": 300,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0089",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 91,
+      "id": "r0091",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "部分说法仍待澄清。",
+        "value": [
+          {
+            "text": "实际是310件",
+            "reason": "请明确对应的商品编号"
+          }
+        ]
+      },
+      "refs": [
+        "r0088"
+      ]
+    },
+    {
+      "seq": 92,
+      "id": "r0092",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 21,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0087",
+        "r0086",
+        "r0090",
+        "r0091"
+      ]
+    },
+    {
+      "seq": 93,
+      "id": "r0093",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0092"
+      ]
+    },
+    {
+      "seq": 94,
+      "id": "r0094",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "华南仓A有500件，改为120件。"
+      },
+      "refs": [
+        "r0093"
+      ]
+    },
+    {
+      "seq": 95,
+      "id": "r0095",
+      "kind": "extraction",
+      "data": {
+        "claims": [],
+        "unclear": [
+          {
+            "text": "A有500件",
+            "reason": "沿用上文华南，与当前活动地区不一致"
+          },
+          {
+            "text": "改为120件",
+            "reason": "沿用上文华南，与当前活动地区不一致"
+          }
+        ],
+        "model": null
+      },
+      "refs": [
+        "r0094"
+      ]
+    },
+    {
+      "seq": 96,
+      "id": "r0096",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "未得到明确且属于当前地区的事实。原文留待澄清，不改条件。",
+        "value": null
+      },
+      "refs": [
+        "r0095"
+      ]
+    },
+    {
+      "seq": 97,
+      "id": "r0097",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "A有300件，利润1元，只有库存已确认。"
+      },
+      "refs": [
+        "r0093"
+      ]
+    },
+    {
+      "seq": 98,
+      "id": "r0098",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "A",
+            "metric": "stock",
+            "claimed": 300
+          },
+          {
+            "sku": "A",
+            "metric": "margin",
+            "claimed": 100
+          }
+        ],
+        "unclear": [
+          {
+            "text": "只有库存已确认",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          }
+        ],
+        "model": null,
+        "check_priority": {
+          "reference": "r0093",
+          "products": [
+            "A",
+            "B",
+            "C"
+          ],
+          "inventory": [
+            1,
+            1
+          ],
+          "pricing": [
+            1,
+            1
+          ],
+          "reason": "tie",
+          "first": "inventory"
+        }
+      },
+      "refs": [
+        "r0097",
+        "r0093"
+      ]
+    },
+    {
+      "seq": 99,
+      "id": "r0099",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 22,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0097",
+        "r0098",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 100,
+      "id": "r0100",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "A的可用库存300件，当前可用300件，通过。",
+        "value": {
+          "sku": "A",
+          "metric": "stock",
+          "claimed": 300,
+          "verified": 300,
+          "status": "通过"
+        }
+      },
+      "refs": [
+        "r0099",
+        "r0007"
+      ]
+    },
+    {
+      "seq": 101,
+      "id": "r0101",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 23,
+        "action": "复核新收到的主张",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0097",
+        "r0098",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 102,
+      "id": "r0102",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "A的单件利润1.00元，当前单件利润21.00元，拒绝。",
+        "value": {
+          "sku": "A",
+          "metric": "margin",
+          "claimed": 100,
+          "verified": 2100,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0101",
+        "r0020"
+      ]
+    },
+    {
+      "seq": 103,
+      "id": "r0103",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "部分说法仍待澄清。",
+        "value": [
+          {
+            "text": "只有库存已确认",
+            "reason": "请用肯定陈述写明商品、指标和数值"
+          }
+        ]
+      },
+      "refs": [
+        "r0098"
+      ]
+    },
+    {
+      "seq": 104,
+      "id": "r0104",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 24,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0097",
+        "r0093",
+        "r0100",
+        "r0102",
+        "r0103"
+      ]
+    },
+    {
+      "seq": 105,
+      "id": "r0105",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0104"
+      ]
+    },
+    {
+      "seq": 106,
+      "id": "r0106",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "B只有一百件，活动先放二百件。"
+      },
+      "refs": [
+        "r0105"
+      ]
+    },
+    {
+      "seq": 107,
+      "id": "r0107",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 100
+          },
+          {
+            "sku": "B",
+            "metric": "quantity",
+            "claimed": 200
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "一百",
+            "二百"
+          ],
+          "grounded": [
+            "一百",
+            "二百"
+          ],
+          "agrees": true
+        }
+      },
+      "refs": [
+        "r0106"
+      ]
+    },
+    {
+      "seq": 108,
+      "id": "r0108",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 25,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0106",
+        "r0107",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 109,
+      "id": "r0109",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B的可用库存100件，当前可用178件，拒绝。",
+        "value": {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 100,
+          "verified": 178,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0108",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 110,
+      "id": "r0110",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B的拟售数量200件，当前可用178件，拒绝。",
+        "value": {
+          "sku": "B",
+          "metric": "quantity",
+          "claimed": 200,
+          "verified": 178,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0108",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 111,
+      "id": "r0111",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 26,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0106",
+        "r0105",
+        "r0109",
+        "r0110"
+      ]
+    },
+    {
+      "seq": 112,
+      "id": "r0112",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "核查完成，保留已核对的分配和原条件。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0111"
+      ]
+    },
+    {
+      "seq": 113,
+      "id": "r0113",
+      "kind": "input",
+      "data": {
+        "kind": "finish"
+      },
+      "refs": [
+        "r0112"
+      ]
+    },
+    {
+      "seq": 114,
+      "id": "r0114",
+      "kind": "final",
+      "data": {
+        "plan": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        },
+        "approved": true,
+        "pending": [
+          "E"
+        ],
+        "terms": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 900000,
+          "floor": 1500,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": ""
+        }
+      },
+      "refs": [
+        "r0112",
+        "r0113",
+        "r0016",
+        "r0033"
+      ]
+    }
+  ],
+  "turns": 26,
+  "closed": true,
+  "terms": {
+    "region": "华东",
+    "quantity": 400,
+    "coupon": 2000,
+    "extra": 1000,
+    "budget": 900000,
+    "floor": 1500,
+    "slots": 3,
+    "held_sku": "B",
+    "hold": 32,
+    "preference": ""
+  },
+  "options": {
+    "balance": {
+      "units": {
+        "C": 110,
+        "A": 145,
+        "D": 145
+      },
+      "quantity": 400,
+      "profit": 929000,
+      "spend": 800000,
+      "peak": 145
+    },
+    "saving": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    },
+    "profit": {
+      "units": {
+        "C": 110,
+        "B": 100,
+        "A": 190
+      },
+      "quantity": 400,
+      "profit": 1066000,
+      "spend": 900000,
+      "peak": 190
+    }
+  },
+  "goal": "profit",
+  "route": "default",
+  "selected": {
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "quantity": 400,
+    "profit": 1066000,
+    "spend": 900000,
+    "peak": 190
+  },
+  "paths": [],
+  "active": {
+    "inventory": "r0016",
+    "pricing": "r0033"
+  },
+  "conclusion": "r0114"
+}

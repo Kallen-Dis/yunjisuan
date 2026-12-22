@@ -3,10 +3,11 @@ from time import perf_counter
 
 from .agents import Agents, ROLES, ROLE_FIELDS
 from .audit import audit
-from .claims import parse_message
+from .claims import CLAIM_POLICY, parse_message
 from .data import require_integer
 from .trace import Trace
-from .reuse import History
+from .triage import focus, priority
+from .reuse import History, ROTATION, WITH_HISTORY
 
 
 STRATEGIES = ("dynamic", "round-robin")
@@ -15,11 +16,17 @@ CLAIM_ROLES = {"stock": "inventory", "quantity": "inventory", "margin": "pricing
 
 
 class Session:
-    def __init__(self, catalog, constraints, model, strategy="dynamic", max_turns=9):
+    supported = SESSION_STRATEGIES
+
+    def __init__(self, catalog, constraints, model, strategy="dynamic", max_turns=9, *,
+                 legacy_notes=False):
+        self.legacy_notes = legacy_notes
         require_integer("调度预算", max_turns, len(ROLES))
-        if strategy not in SESSION_STRATEGIES:
+        if strategy not in self.supported:
             raise ValueError("未知调度策略。")
-        self.history = History(catalog) if strategy == "reuse" else None
+        self.history = None
+        if strategy in WITH_HISTORY:
+            self.history = History(catalog, revisit=strategy != "reuse")
         self.catalog = catalog
         self.constraints = constraints.validate(catalog.regions)
         self.model = model
@@ -116,15 +123,47 @@ class Session:
                 if key in retained or not ROLE_FIELDS[role] & changes.keys()
             }
         elif kind in {"message", "claim", "confirm"}:
+            reports = []
             claims, unclear = self.parse_event(event)
             data = {"type": kind, "source": "group_chat", "version": self.version,
                     "text": event.get("message", ""), "claims": claims}
+            # Record the earliest parser that reproduces this event exactly.
+            if kind == "message":
+                if any(x["metric"] == "stock" for x in claims):
+                    current = parse_message(data["text"], self.catalog, self.constraints.region,
+                                            quantity=self.constraints.quantity, reports=reports)
+                    if current != (claims, unclear):
+                        reports.clear()
+                if reports:
+                    data["stock_reports"] = reports
+                for policy in range(14 if reports else 1, CLAIM_POLICY + 1):
+                    if policy >= 14:
+                        prior_reports = []
+                        parse_message(data["text"], self.catalog, self.constraints.region,
+                                      policy=policy, quantity=self.constraints.quantity, reports=prior_reports)
+                        if prior_reports != reports:
+                            continue
+                    if (claims, unclear) == parse_message(
+                            data["text"], self.catalog, self.constraints.region, policy=policy,
+                            quantity=self.constraints.quantity):
+                        if policy > 1:
+                            data["claim_policy"] = policy
+                        break
+                else:
+                    raise ValueError("群聊主张与支持的解析规则不符")
+            if unclear and not self.legacy_notes:
+                data["decision_notes"] = 1
             fresh, links, repeats = self._classify_claims(claims)
             if any(links):
                 data["prior_checks"] = links
             if repeats:
                 data["repeat_of"] = repeats
-            self.last_event = self.trace.add("event", data, [ref for ref in links if ref])
+            refs = [ref for ref in links if ref]
+            if (data.get("claim_policy", 1) >= 12 and
+                    (claims, unclear) != parse_message(data["text"], self.catalog, self.constraints.region, policy=data["claim_policy"])):
+                data["quantity_basis"] = self.fields["quantity"]
+                refs.insert(0, data["quantity_basis"])
+            self.last_event = self.trace.add("event", data, refs)
             self.queue.extend({**claim, "event": self.last_event} for claim in fresh)
             if fresh:
                 self.invalidate({"planner"}, self.last_event)
@@ -171,7 +210,7 @@ class Session:
         if fresh:
             missing.add("planner")
             checks.update(CLAIM_ROLES[c["metric"]] for c in fresh)
-        steps = self._project(missing, checks)
+        steps = self._project(missing, checks, fresh)
         remaining = self.max_turns - self.turn
         return dict(steps=steps, turns=len(steps), remaining=remaining, fits=len(steps) <= remaining)
 
@@ -180,7 +219,8 @@ class Session:
 
     def parse_event(self, event):
         if event["type"] == "message":
-            return parse_message(event["message"], self.catalog, self.constraints.region)
+            return parse_message(event["message"], self.catalog, self.constraints.region,
+                                 quantity=self.constraints.quantity)
         if event["type"] == "claim":
             claims = event["claims"]
             if not isinstance(claims, list):
@@ -242,17 +282,18 @@ class Session:
         return dict(changes=delta, steps=steps, reused=reused, turns=len(steps),
                     remaining=remaining, fits=len(steps) <= remaining)
 
-    def _project(self, missing, checks):
-        return self.project_steps(self.strategy, self.cursor, missing, checks)
+    def _project(self, missing, checks, extra=()):
+        order = priority([*self.queue, *extra], focus(self.trace.records)) if len(checks) > 1 else None
+        return self.project_steps(self.strategy, self.cursor, missing, checks, order)
 
     @classmethod
-    def project_steps(cls, strategy, cursor, missing, checks):
+    def project_steps(cls, strategy, cursor, missing, checks, order=None):
         """Use the same scheduling rules in the live preview and read-only replay."""
         missing, checks = set(missing), set(checks)
         steps = []
         while actions := cls._ready(missing, checks):
-            role = (ROLES[(cursor + len(steps)) % len(ROLES)] if strategy == "round-robin"
-                    else next(iter(actions)))
+            role = (ROLES[(cursor + len(steps)) % len(ROLES)] if strategy in ROTATION
+                    else order["first"] if order and len(checks) > 1 else next(iter(actions)))
             action = actions.get(role, "no_work")
             steps.append(dict(role=role, action=action))
             if action == "verify":
@@ -271,8 +312,9 @@ class Session:
             actions = self.find_actions()
             if not actions:
                 break
-            if self.strategy != "round-robin":
-                role = next(iter(actions))
+            if self.strategy not in ROTATION:
+                order = self.check_order(actions)
+                role = order["first"] if order else next(iter(actions))
                 reason = "unverified_claim" if actions[role] == "verify" else "missing_or_stale_artifact"
             else:
                 role = ROLES[self.cursor % len(ROLES)]
@@ -280,11 +322,21 @@ class Session:
                 reason = "fixed_rotation"
             self.dispatch(role, actions, reason)
 
+    def check_order(self, actions):
+        if list(actions.values()).count("verify") == 2:
+            return priority(self.queue, focus(self.trace.records))
+        return None
+
     def dispatch(self, role, actions, reason):
         self.turn += 1
         action = actions.get(role, "no_work")
         current = self.current_ids()
+        order = None if reason == "fixed_rotation" else self.check_order(actions)
+        # Log an override only when the pending role order actually changes.
+        if order and order["first"] == next(iter(actions)):
+            order = None
         dispatch = self.trace.add("dispatch", {
+            **({"check_priority": order} if order else {}),
             "turn": self.turn, "phase": self.phase, "strategy": self.strategy, "role": role,
             "reason": reason, "action": action, "ready_actions": dict(actions), "valid_artifacts": current,
         }, [self.last_event, *current.values()])
@@ -309,6 +361,12 @@ class Session:
         self.trace.add("dispatch_result", {"role": role, "status": "completed", "artifact_id": artifact.id},
                        [dispatch, artifact.id])
 
+    def candidate(self):
+        from .stock_alerts import publication
+        plan = self.artifacts.get("planner")
+        return publication(plan.output if plan else None, self.trace.records,
+                           self.constraints.region, self.constraints.quantity)
+
     def finish(self):
         if self.final_id is not None:
             return self.trace.index[self.final_id]["data"]
@@ -322,7 +380,7 @@ class Session:
                 output["unverified_claims"] = list(self.queue)
             reason = "turn_budget_exhausted"
         else:
-            output = plan.output
+            output = self.candidate()
             if output["status"] == "ready":
                 self.validate_plan(output)
             else:
@@ -332,11 +390,29 @@ class Session:
             "constraint_version": self.version, "finish_reason": reason,
         }
         refs = [self.last_event, *self.current_ids().values()]
-        if self.history:
-            # Check the candidate before publishing. Failure leaves no final record.
-            candidate = {"seq": len(self.trace.records) + 1, "kind": "final",
-                         "id": "candidate", "data": result, "refs": refs}
-            audit([*self.trace.records, candidate], self.catalog)
+        for report in output.get("stock_conflict", {}).get("reports", []):
+            if report["event"] not in refs:
+                refs.append(report["event"])
+        # Keep non-adopted input out of the accepted constraints. Record what
+        # was set aside at the time, even when another clause was verified.
+        notes = []
+        for row in self.trace.records:
+            d = row["data"]
+            if row["kind"] != "resolution" or d.get("reason") != "clarification_required":
+                continue
+            if self.legacy_notes:
+                continue
+            source = row["refs"][0]
+            for clause in d["clauses"]:
+                notes.append(dict(event=source, resolution=row["id"], text=clause["text"],
+                                  reason=clause["reason"]))
+            refs.append(row["id"])
+        if notes:
+            result["unadopted"] = notes
+        # Check the candidate before publishing. Failure leaves no final record.
+        candidate = {"seq": len(self.trace.records) + 1, "kind": "final",
+                     "id": "candidate", "data": result, "refs": refs}
+        audit([*self.trace.records, candidate], self.catalog)
         self.final_id = self.trace.add("final", result, refs)
         return result
 

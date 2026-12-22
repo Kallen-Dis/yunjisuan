@@ -1,0 +1,26 @@
+{
+  "case": "R03",
+  "strategy": "rotation-history",
+  "sequence": "A-A",
+  "checks": [],
+  "history": [
+    "r0090",
+    "r0097"
+  ],
+  "rescreen": [],
+  "turns": 9,
+  "turns_after_intervention": 6,
+  "role_actions": 7,
+  "noop_turns": 2,
+  "first_action_after_intervention": "inventory",
+  "turns_to_first_action": 1,
+  "model_calls": 7,
+  "failed_model_calls": 0,
+  "successful_model_calls": 7,
+  "input_tokens": 1109,
+  "output_tokens": 525,
+  "total_tokens": 1634,
+  "complete_model_calls": 7,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

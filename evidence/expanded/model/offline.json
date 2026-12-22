@@ -1,0 +1,44 @@
+{
+  "questions": {
+    "total": 64,
+    "before": 43,
+    "after": 57,
+    "wrong_role": 0,
+    "regressions": 0
+  },
+  "blind": {
+    "total": 48,
+    "before": 32,
+    "after": 44,
+    "wrong_role": 0,
+    "regressions": 0
+  },
+  "stress": {
+    "total": 64,
+    "before": 39,
+    "after": 52,
+    "wrong_role": 0,
+    "regressions": 0
+  },
+  "validation": {
+    "total": 60,
+    "before": 42,
+    "after": 55,
+    "wrong_role": 0,
+    "regressions": 0
+  },
+  "final_set": {
+    "total": 48,
+    "before": 39,
+    "after": 47,
+    "wrong_role": 0,
+    "regressions": 0
+  },
+  "fresh": {
+    "total": 40,
+    "before": 34,
+    "after": 38,
+    "wrong_role": 0,
+    "regressions": 0
+  }
+}
