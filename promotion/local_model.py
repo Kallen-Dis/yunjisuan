@@ -6,6 +6,10 @@ from .model import Model
 class LocalModel(Model):
     """Run an already-downloaded instruction model and count its actual token IDs."""
 
+    # The local model sometimes translates longer batch instructions into
+    # separate bilingual records. All returned keys and amounts are still checked.
+    numbered_price_instruction = "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+
     def __init__(self, path):
         directory = Path(path)
         if not (directory / "config.json").is_file():

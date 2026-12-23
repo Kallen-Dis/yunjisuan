@@ -40,21 +40,37 @@ def disagreements(index, out, stock, prices):
     return items
 
 
-def reductions(order, stock, prices, quantity, coupon, allowed=None):
+def plan_limits(index, plan_id, stock):
+    from .stock_alerts import offer_limits
+    plan = index[plan_id]
+    prior = (r for r in index.values() if r["seq"] < plan["seq"])
+    return offer_limits(prior, plan["data"]["output"]["constraints"]["region"], stock)
+
+
+def reductions(order, stock, prices, quantity, coupon, allowed=None, limits=None):
     options = []
     # Each SKU admits a rectangle of (positive quantity, nonnegative coupon).
     # Keep its largest feasible corner within the requested terms. Equal
     # corners go to the first eligible SKU in the original priority order.
     corners = {}
+    limits = limits or {}
+    earlier_caps = []
     for sku in order:
         n, cap = stock[sku]["available"], prices[sku]["max_coupon"]
+        if sku in limits and cap is not None:
+            n = limits[sku]["count"]
+            earlier_caps.append((stock[sku]["available"], cap, n))
         if n and cap is not None:
             amount = min(coupon, cap)
             if allowed is not None:
                 amount = max((v for v in allowed if v <= amount), default=None)
                 if amount is None:
                     continue
-            corners.setdefault((min(quantity, n), amount), sku)
+            count = min(quantity, n)
+            if any(ceiling >= amount and bound < count <= recorded
+                   for recorded, ceiling, bound in earlier_caps):
+                continue
+            corners.setdefault((count, amount), sku)
     best_coupon = -1
     for n, amount in sorted(corners, reverse=True):
         if amount <= best_coupon:
@@ -71,20 +87,25 @@ def session_review(session, plan_id):
     """Keep business tradeoffs and identify extra choices possible in the last turn."""
     index = session.trace.index
     review = explain(index, plan_id)
-    if (not review or not review["options"] or not session.history or session.final_id
+    if (not review or not review["options"] or session.final_id
             or session.current_ids().get("planner") != plan_id):
         return review
     c = session.constraints
     extra = []
-    if session.max_turns - session.turn == 1:
+    if session.history and session.max_turns - session.turn == 1:
         # A cheaper coupon can become the best feasible choice when there is
         # no turn for pricing. Recompute from all SKUs before applying dominance.
         inventory, pricing, rules = index[review["selection"]]["refs"][:3]
         stock, prices = (index[i]["data"]["output"]["rows"] for i in (inventory, pricing))
-        allowed = session.history.coupons_at_floor(c.min_margin) | {c.coupon}
+        # Re-screen only when the chosen policy allows a different floor.
+        allowed = (set(session.history.prices_by_coupon) if session.history.revisit
+                   else session.history.coupons_at_floor(c.min_margin))
+        allowed.add(c.coupon)
         order = index[rules]["data"]["value"]["priority"]
-        one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed)
-        extra = [option for option in one_turn if option not in review["options"]]
+        one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed,
+                              plan_limits(index, plan_id, stock))
+        extra = [o for o in one_turn if o not in review["options"]
+                 and session.preview_update({"coupon": o["coupon"], "quantity": o["quantity"]})["fits"]]
         if extra:
             review["extra_options"] = extra
     for option in review["options"] + extra:
@@ -92,6 +113,8 @@ def session_review(session, plan_id):
         option["turns"] = estimate["turns"]
         if "pricing" in estimate["reused"]:
             option["pricing_source"] = estimate["reused"]["pricing"]["source"]
+            if estimate["reused"]["pricing"]["rescreen"]:
+                option["rescreen"] = True
     return review
 
 
@@ -105,19 +128,23 @@ def explain(index, plan_id):
     order = index[rules]["data"]["value"]["priority"]
     c = out["constraints"]
     quantity, coupon, floor = c["quantity"], c["coupon"], c["min_margin"]
+    limits = plan_limits(index, plan_id, stock)
     details, options = [], []
     for sku in order:
         n, price = stock[sku]["available"], prices[sku]
         margin = price["margin"]
         reasons = []
-        if n is None:
+        if n is None or limits.get(sku, {}).get("pending"):
             reasons.append("库存待核实")
+        elif sku in limits and limits[sku]["count"] < quantity:
+            bound = limits[sku]["count"]
+            reasons.append(f"账面可售 {n} 件，盘点上限 {bound} 件，缺 {quantity - bound} 件")
         elif n < quantity:
             reasons.append(f"可售{n}件，缺{quantity - n}件")
         if price["pay_price"] <= 0:
             reasons.append("券后价不大于零")
         if margin < floor:
-            reasons.append(f"单件利润{yuan(margin)}，低于底线{yuan(floor - margin)}")
+            reasons.append(f"单件利润为 {yuan(margin)}，比最低要求 {yuan(floor)} 少 {yuan(floor - margin)}")
         excluded = bool(reasons)
         if not reasons:
             reasons.append("按优先级入选" if sku == out["sku"] else "符合条件，优先级靠后")
@@ -128,16 +155,16 @@ def explain(index, plan_id):
         sku = out["sku"]
         spare = out["available"] - quantity
         delta = out["margin"] - floor
-        line = (f"{sku}可售{out['available']}件，" + (f"比限量多{spare}件" if spare else "刚好满足限量")
-                + "。单件利润" + yuan(out["margin"]) + "，"
-                + (f"高于底线{yuan(delta)}" if delta else "刚好达标") + "。")
+        line = (f"商品 {sku} 可售 {out['available']} 件，" + (f"比活动限量多 {spare} 件" if spare else "刚好满足限量")
+                + "。单件利润为 " + yuan(out["margin"]) + "，"
+                + (f"比最低要求 {yuan(floor)} 高 {yuan(delta)}" if delta else "刚好达标") + "。")
         earlier = details[:order.index(sku)]
         if earlier:
             line += "优先级更高的" + "、".join(row["sku"] for row in earlier) + "未通过筛选。"
         else:
             line += "该商品优先级最高。"
     else:
-        options = reductions(order, stock, prices, quantity, coupon)
+        options = reductions(order, stock, prices, quantity, coupon, limits=limits)
         line = f"{c['region']}当前没有已核实的商品能同时满足{quantity}件、{yuan(coupon)}券和{yuan(floor)}利润底线。"
         if not options:
             line += "在当前地区和利润底线下，仅调整限量和券额无法得到可发布方案。"

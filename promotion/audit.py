@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 
 from .agents import ROLE_NAMES, rule_summary, verification_note
-from .claims import parse_message
-from .grounding import (check_summary, fallback_note, matches_price_rows, matches_resolutions,
+from .claims import CLAIM_POLICY, parse_message
+from .grounding import (check_summary, fallback_note, matches_stock_rows, matches_price_rows, matches_resolutions,
                         missing_results, uncited_results)
 from .data import Catalog, Constraints, same_value, unique_fields
-from .reuse import snapshot
+from .reuse import ROTATION, WITH_HISTORY, snapshot
 
 # Reference dependencies are deliberately independent of scheduler configuration.
 DEPENDENCIES = {"inventory": {"region"}, "pricing": {"coupon", "min_margin"},
@@ -59,13 +59,42 @@ def decision(catalog, c):
                 dict(sku=alt, quantity=stock[alt], requires_approval=True))
 
 
+def check_lineage(index):
+    """Account for every judgment via a validated product or a resolved claim."""
+    used = set()
+    for row in index.values():
+        data = row["data"]
+        if row["kind"] == "resolution" and "metric" in data:
+            used.add(data["proof"])
+        if row["kind"] != "artifact":
+            continue
+        out = data["output"]
+        if data["role"] == "planner":
+            used.update(out["judgments"].values())
+        elif "rows" in out:
+            used.update(item["fact_id"] for item in out["rows"].values())
+    actual = {k for k, r in index.items() if r["kind"] == "judgment"}
+    require(used == actual, "judgment", "存在未归属的判断或判断类型不符")
+    used_sources = {"rules"}
+    for key in used:
+        fact = index[key]
+        name = fact["data"]["judgment"]
+        if name in ("available_stock", "unit_economics", "supplied_inventory", "supplied_pricing"):
+            used_sources.update(fact["refs"][:2 if name.startswith("supplied_") else 1])
+    sources = {k for k, r in index.items() if r["kind"] == "evidence"}
+    require(sources == used_sources, "evidence", "原始资料的类型或关联范围不符")
+
+
 def check_rows(catalog, c, fields, role, record, index, *, selected=None):
     rid = record["id"]
     output = record["data"]["output"]
     require(set(output["rows"]) == set(catalog.priority if selected is None else selected), rid, "商品集合不完整")
     required = ["region"] if role == "inventory" else ["coupon", "min_margin"]
     for field in required:
-        require(output[field] == getattr(c, field), rid, "上游条件过期")
+        require(same_value(output[field], getattr(c, field)), rid, "上游条件过期")
+    require(set(output) == {"rows", *required} and
+            record["refs"][1:] == [row["fact_id"] for row in output["rows"].values()],
+            rid, "上游字段或逐项引用与产物不符")
     for sku, row in output["rows"].items():
         fid = row["fact_id"]
         require(fid in record["refs"], rid, "产物没有引用对应事实")
@@ -99,8 +128,8 @@ def check_plan(catalog, c, fields, record, index, active, resolutions):
     require(set(ids) == {"selection", "stock", "margin"} | ({"correction"} if resolutions else set()),
             rid, "缺少判断或沿用已失效的纠偏")
     selection = index[ids["selection"]]
-    require(selection["refs"] == inputs and selection["data"] == dict(
-        judgment="promotion_decision", value=expected, status="verified"), rid, "选品依据或结论错误")
+    require(selection["refs"] == inputs and same_value(selection["data"], dict(
+        judgment="promotion_decision", value=expected, status="verified")), rid, "选品依据或结论错误")
     if resolutions:
         fix = index[ids["correction"]]
         require(fix["refs"] == list(resolutions) and fix["data"] == dict(
@@ -147,7 +176,7 @@ def check_plan(catalog, c, fields, record, index, active, resolutions):
                 name = "known_stock_limit"
                 value = {"max": expected["max_known_available"], "pending": expected["pending_skus"]}
             require(fact["refs"] == [r["fact_id"] for r in rows.values()] and
-                    fact["data"] == dict(judgment=name, value=value, status="verified"), rid, "阻塞依据不完整")
+                    same_value(fact["data"], dict(judgment=name, value=value, status="verified")), rid, "阻塞依据不完整")
 
 
 def check_evidence(record, catalog):
@@ -167,7 +196,7 @@ def check_evidence(record, catalog):
                                   snapshot=catalog.dataset, value=raw)), rid, "原始资料不一致")
 
 
-def check_dispatch(record, session, event, active, claims, turns, expected_dispatch):
+def check_dispatch(record, session, event, active, claims, turns, expected_dispatch, proposal):
     rid, data, refs = record["id"], record["data"], record["refs"]
     require(expected_dispatch is None, rid, "前次调度未结束")
     ready = {}
@@ -180,12 +209,19 @@ def check_dispatch(record, session, event, active, claims, turns, expected_dispa
     if not ready and "planner" not in active:
         ready["planner"] = "produce"
     require(ready and data["ready_actions"] == ready, rid, "候选动作不符")
-    if session["strategy"] == "round-robin":
+    order = None
+    if session["strategy"] in ROTATION:
         chosen = ("inventory", "pricing", "planner")[turns % 3]
         why = "fixed_rotation"
     else:
-        chosen = next(iter(ready))
+        if (session.get("check_order") == 2 or "check_priority" in data) and list(ready.values()).count("verify") == 2:
+            from .triage import priority
+            plan = proposal["data"]["output"]
+            target = plan.get("sku") or (plan.get("alternative") or {}).get("sku")
+            order = priority([item for _, item in claims], ([target] if target else [], proposal["id"]))
+        chosen = order["first"] if order else next(iter(ready))
         why = "unverified_claim" if ready[chosen] == "verify" else "missing_or_stale_artifact"
+    require(same_value(data.get("check_priority"), order), rid, "复核的优先依据不符")
     require(data["role"] == chosen and data["action"] == ready.get(chosen, "no_work")
             and data["strategy"] == session["strategy"] and data["reason"] == why
             and refs == [event, *active.values()], rid, "调度决策或来源不符")
@@ -240,7 +276,7 @@ def check_reuse(record, index, session, catalog, c, fields, event, version, orig
     rid, data, refs = record["id"], record["data"], record["refs"]
     role = data["role"]
     values = {k: getattr(c, k) for k in sorted(DEPENDENCIES[role])}
-    require(session["strategy"] == "reuse" and role not in active
+    require(session["strategy"] in WITH_HISTORY and role not in active
             and data["from"] in originals and data["snapshot"] == snapshot(catalog)
             and data["inputs"] == values and data["version"] == version
             and refs == [event, data["from"], *(fields[k] for k in values)], rid, "历史复用条件错误")
@@ -248,7 +284,8 @@ def check_reuse(record, index, session, catalog, c, fields, event, version, orig
     require(origin["role"] == role, rid, "历史产物角色不符")
     if data.get("operation") == "rescreen":
         changes = index[event]["data"].get("changes", {})
-        require(role == "pricing" and "min_margin" in changes and "coupon" not in changes
+        require(role == "pricing" and ("coupon" in changes or "min_margin" in changes)
+                and (session["strategy"] != "reuse" or "coupon" not in changes)
                 and origin["output"]["coupon"] == c.coupon
                 and origin["output"]["min_margin"] != c.min_margin,
                 rid, "利润筛选未使用同券额的定价依据")
@@ -333,6 +370,10 @@ def check_turn(records, session, dispatch):
             checks = output.get("resolutions", [])
             require(checks and note["evidence_ids"] == [r["id"] for r in checks]
                     and matches_resolutions(note["text"].split("；"), checks), rid, "核查编号与对应说明不符")
+        if call.get("numbered_stock"):
+            require(data["role"] == "inventory" and "region" in output
+                    and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]
+                    and matches_stock_rows(note["text"].split("；"), output), rid, "库存说明和逐项依据不符")
         if call.get("per_stock"):
             require(data["role"] == "inventory" and output["region"] in note["text"] and len(output["rows"]) == 1
                     and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]
@@ -374,6 +415,7 @@ def replay_chat(records, catalog, *, finished):
     invalidated = {}
     pending_reuse = None
     explanation = None
+    withheld = []
     draft = None
     for seq, record in enumerate(records, 1):
         rid, kind, data, refs = (record[k] for k in ("id", "kind", "data", "refs"))
@@ -389,6 +431,9 @@ def replay_chat(records, catalog, *, finished):
         if explanation is not None and kind != "invalidation":
             require(kind == "resolution" and data == explanation and refs == [event], rid,
                     "缺失待澄清记录或原文不符")
+            if index[event]["data"].get("decision_notes"):
+                for item in explanation["clauses"]:
+                    withheld.append(dict(event=event, resolution=rid, text=item["text"], reason=item["reason"]))
             explanation = None
         elif kind == "resolution" and "metric" not in data:
             raise AuditError(f"{rid}: 待澄清记录没有来源")
@@ -399,14 +444,33 @@ def replay_chat(records, catalog, *, finished):
         if kind not in ("invalidation", "constraint"):
             require(not invalidated, rid, "缺少产物失效记录")
         if kind == "event":
+            require("stock_reports" not in data or data["type"] == "message", rid, "盘点记录来源错误")
+            if "pending_stock" in data:
+                from .count_language import pending_notices
+                require(data["type"] == "message", rid, "待核实库存来源错误")
+                pending_items_here = pending_notices(data["text"], c.region,
+                    data.get("stock_reports", []), data["claims"]) & set(catalog.priority)
+                require(pending_items_here and same_value(data["pending_stock"],
+                        dict(region=c.region, skus=sorted(pending_items_here))), rid, "待核实商品与原文不一致")
             if data["type"] in {"initial", "update"}:
                 require(data["source"] == "user", rid, "正式条件来源错误")
             require(not expected_dispatch and not pending_reuse and
                     (data["type"] == "initial" or draft is not None), rid, "干预时机错误")
             event = rid
             if data["type"] == "message":
-                parsed, unclear = parse_message(data["text"], catalog, c.region)
+                policy = data.get("claim_policy", 1)
+                require(type(policy) is int and 1 <= policy <= CLAIM_POLICY, rid, "未知的群聊解析版本")
+                reports = []
+                parsed, unclear = parse_message(data["text"], catalog, c.region, policy=policy,
+                                                quantity=c.quantity, reports=reports)
+                require(same_value(data.get("stock_reports"), reports or None)
+                        and ("stock_reports" in data) == bool(reports), rid, "盘点记录与消息不一致")
+                if policy >= 3 and not reports:
+                    require(all((parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=earlier, quantity=c.quantity)
+                                for earlier in range(1, policy)), rid, "群聊解析版本与记录不符")
                 require(same_value(parsed, data["claims"]), rid, "主张与群聊原文不符")
+                if "decision_notes" in data:
+                    require(unclear and same_value(data["decision_notes"], 1), rid, "待澄清事项版本错误")
                 if unclear:
                     explanation = dict(status="pending", reason="clarification_required", clauses=unclear)
                 elif not parsed:
@@ -420,7 +484,7 @@ def replay_chat(records, catalog, *, finished):
                 changes = data["changes"]
                 retained = data.get("retained_margins", [])
                 if "retained_margins" in data:
-                    require(session["strategy"] == "reuse" and data["source"] == "user"
+                    require(session["strategy"] in WITH_HISTORY and data["source"] == "user"
                             and "approved_plan" not in data and "min_margin" in changes
                             and "coupon" not in changes and retained and refs == retained
                             and retained == [i for i, role in resolutions.items() if role == "pricing"],
@@ -429,7 +493,8 @@ def replay_chat(records, catalog, *, finished):
                     previous = active.get("planner")
                     require(previous and data.get("approved_plan") == previous and refs == [previous]
                             and data["source"] == "user", rid, "确认记录未引用当前方案")
-                    alt = index[previous]["data"]["output"].get("alternative")
+                    from .stock_alerts import bounded_offer
+                    alt = bounded_offer(index[previous]["data"]["output"], index.values(), c.region).get("alternative")
                     require(alt and alt["requires_approval"] and changes == {"quantity": alt["quantity"]},
                             rid, "确认的数量与备选不符")
                 c = c.update(changes, catalog.regions)
@@ -451,11 +516,20 @@ def replay_chat(records, catalog, *, finished):
                     and (q["metric"] == "margin" or q["claimed"] >= int(q["metric"] == "quantity"))
                     for q in incoming), rid, "主张的商品、指标或数值不符")
                 pending = incoming
-                if "prior_checks" in data or refs:
+                needs_basis = (data["type"] == "message" and policy >= 12 and
+                               (parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=policy))
+                check_refs = refs
+                if needs_basis:
+                    require(data.get("quantity_basis") == fields["quantity"] and
+                            refs[:1] == [fields["quantity"]], rid, "限量建议未引用当前生效的限量")
+                    check_refs = refs[1:]
+                else:
+                    require("quantity_basis" not in data, rid, "多余的限量依据")
+                if "prior_checks" in data or check_refs:
                     links = data.get("prior_checks")
-                    require(session["strategy"] == "reuse" and isinstance(links, list)
-                            and len(links) == len(incoming) and refs
-                            and refs == list(dict.fromkeys(x for x in links if x is not None)),
+                    require(session["strategy"] in WITH_HISTORY and isinstance(links, list)
+                            and len(links) == len(incoming) and check_refs
+                            and check_refs == list(dict.fromkeys(x for x in links if x is not None)),
                             rid, "重复主张与核查记录未逐项对应")
                     pending = []
                     for claim, ref in zip(incoming, links):
@@ -478,7 +552,7 @@ def replay_chat(records, catalog, *, finished):
                         else:
                             seen[key] = pos
                             pending.append(claim)
-                    require(session["strategy"] == "reuse" and expected and same_value(data["repeat_of"], expected),
+                    require(session["strategy"] in WITH_HISTORY and expected and same_value(data["repeat_of"], expected),
                             rid, "同一消息的重复主张位置或内容不符")
                 if pending and "planner" in active:
                     invalidated["planner"] = active.pop("planner")
@@ -496,9 +570,10 @@ def replay_chat(records, catalog, *, finished):
                     rid, "初稿检查点不符")
             draft = active.copy()
         elif kind == "session":
+            require("check_order" not in data or same_value(data["check_order"], 2), rid, "不支持的复核优先级版本")
             require(session is None and not turns and refs == [event] and data["dataset"] == catalog.dataset
                     and type(data["max_turns"]) is int and data["max_turns"] >= 3
-                    and data["strategy"] in ("round-robin", "dynamic", "reuse"), rid, "数据集或策略不匹配")
+                    and data["strategy"] in ("round-robin", "dynamic", *WITH_HISTORY), rid, "数据集或策略不匹配")
             session = data
         elif kind == "constraint":
             field = data["field"]
@@ -513,7 +588,7 @@ def replay_chat(records, catalog, *, finished):
             require(session and data["phase"] == ("after_intervention" if draft else "initial"),
                     rid, "调度阶段与初稿检查点不符")
             turns, expected_dispatch = check_dispatch(
-                record, session, event, active, claims, turns, expected_dispatch)
+                record, session, event, active, claims, turns, expected_dispatch, index[plans[-1]] if plans else None)
         elif kind == "dispatch_result":
             check_dispatch_result(record, index, expected_dispatch)
             dispatch = index[expected_dispatch]
@@ -560,19 +635,23 @@ def replay_chat(records, catalog, *, finished):
         elif kind == "final":
             require(expected_dispatch is None and not pending_reuse, rid, "调度尚未结束")
             final = data
+            from .stock_alerts import publication
+            plan = publication(index[active["planner"]]["data"]["output"] if "planner" in active else None,
+                               records, c.region, c.quantity)
+            alerts = (plan or {}).get("stock_conflict", {}).get("reports", [])
+            extra = {"unadopted": withheld} if withheld else {}
             require(draft and draft == final["draft_artifact_ids"], rid, "初稿引用错误")
             require(final["artifact_ids"] == active and final["constraint_version"] == version
-                    and set(refs) == {event, *active.values()}, rid, "终稿来源错误")
+                    and set(refs) == {event, *active.values(), *(n["resolution"] for n in withheld), *(n["event"] for n in alerts)}, rid, "终稿来源错误")
             if "planner" in active:
-                plan = index[active["planner"]]["data"]["output"]
                 expected_reason = plan.get("reason", "constraints_evaluated")
                 require(same_value(final, dict(plan, artifact_ids=active, draft_artifact_ids=draft,
-                                               constraint_version=version, finish_reason=expected_reason)),
+                                               constraint_version=version, finish_reason=expected_reason, **extra)),
                         rid, "终稿与策划不符")
             else:
                 stopped = dict(status="blocked", sku=None, reason="turn_budget_exhausted", judgments={},
                                artifact_ids=active, draft_artifact_ids=draft, constraint_version=version,
-                               finish_reason="turn_budget_exhausted")
+                               finish_reason="turn_budget_exhausted", **extra)
                 if claims:
                     stopped["unverified_claims"] = claims_for_review(claims)
                 require(turns == session["max_turns"] and same_value(final, stopped),
@@ -581,9 +660,13 @@ def replay_chat(records, catalog, *, finished):
     require(draft and not (pending_fields or invalidated or expected_dispatch or pending_reuse or explanation),
             "EOF", "会话记录未写完")
     require("planner" in active or turns == session["max_turns"], "EOF", "策划记录不完整")
+    check_lineage(index)
+    from .stock_alerts import publication
     return dict(plans=plans, session=session, constraints=asdict(c), artifact_ids=active,
                 draft_artifact_ids=draft, active_checks=list(resolutions), pending=claims_for_review(claims),
-                output=final if finished else index[active["planner"]]["data"]["output"] if "planner" in active else None)
+                output=final if finished else publication(
+                    index[active["planner"]]["data"]["output"] if "planner" in active else None,
+                    records, c.region, c.quantity))
 
 
 def main():

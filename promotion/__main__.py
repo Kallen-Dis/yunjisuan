@@ -63,6 +63,8 @@ def business_summary(output):
 
 
 def display_messages(session, start=0):
+    from .stock_alerts import held_candidates
+    held = held_candidates(session.trace.records)
     for row in session.trace.records[start:]:
         if row["kind"] == "dispatch":
             data = row["data"]
@@ -72,7 +74,9 @@ def display_messages(session, start=0):
                 print(f"[重复主张] 第 {pos} 项与第 {first} 项相同，合并核查")
             if not row["data"].get("prior_checks"):
                 continue
-            for ref in row["refs"]:
+            for ref in row["data"]["prior_checks"]:
+                if not ref:
+                    continue
                 check = session.trace.index[ref]["data"]
                 print(f"[重复主张] {check['sku']} · 沿用核查 {ref} · {check['status']}")
         elif row["kind"] == "reuse":
@@ -85,6 +89,11 @@ def display_messages(session, start=0):
         elif row["kind"] == "message":
             data = row["data"]
             output = session.trace.index[row["refs"][0]]["data"]["output"]
+            if row["refs"][0] in held:
+                conflict = held[row["refs"][0]]
+                print(f"[活动策划] 按库存表计算，{conflict['sku']} 是候选商品。"
+                      f"盘点消息显示可能不足 {conflict['requested']} 件，暂停发布，等待复点。")
+                continue
             if data["origin"] == "llm":
                 print(f"[{ROLE_NAMES[data['speaker']]} · 核实结果] {business_summary(output)}")
             else:
@@ -195,7 +204,13 @@ def run_chat(args, catalog, model):
     result = {"final_record": session.final_id, "trace": str(path),
               "final": session.finish(), "metrics": session.metrics()}
     result["metrics"].update(assess_explanations(session.trace.records, model.mode))
-    if result["final"]["finish_reason"] == "turn_budget_exhausted":
+    if result["final"].get("stock_conflict"):
+        conflict = result["final"]["stock_conflict"]
+        result["review"] = {"summary": (
+            f"暂停发布。商品 {conflict['sku']} 的库存记录显示可售 {conflict['snapshot']} 件，"
+            f"盘点消息中最低为 {min(a['count'] for a in conflict['reports'])} 件，"
+            f"低于活动限量 {conflict['requested']} 件。请核对库存，消息未改写原始记录。")}
+    elif result["final"]["finish_reason"] == "turn_budget_exhausted":
         result["remaining_steps"] = session.remaining_steps()
     else:
         result["review"] = explain(session.trace.index, session.current_ids()["planner"])

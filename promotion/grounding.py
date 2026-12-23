@@ -34,7 +34,9 @@ NUMBER = r"[+-]?\d+(?:\.\d+)?"
 STOCK = r"(?:可售(?:库存|量|数量)?|库存)"
 PROFIT = r"(?:(?:单件|每件)?利润|每件可赚)"
 JOIN = r"(?:、|,|和|及|与)"
-ITEMS = rf"[A-Z](?:{JOIN}[A-Z])+"
+# Catalogs use a single letter or a letter followed by five digits.
+SKU = r"[A-Z](?:[0-9]{5})?"
+ITEMS = rf"{SKU}(?:{JOIN}{SKU})+"
 
 
 def expand_lists(sentence, stock):
@@ -68,15 +70,21 @@ def check_stock(text, output, covered=None):
     text = re.sub(rf"^(?:在|区域)?{area}(?:地区)?[,]?", "", text)
     text = re.sub(r"^(?:以下产品的可售数量|的库存情况|可售商品总量|可售物品的数量|库存情况)?(?:为)?[:。]", "", text)
     rows = output["rows"]
+    numbered = any(len(k) > 1 for k in rows)
+    stock_id = SKU if numbered else r"[A-Z]"
     for sentence in re.split("[;。]", text):
         if "分别" in sentence:
             sentence = expand_lists(sentence, True)
             if sentence is None:
                 return False
         for part in re.split("[,、]", sentence):
-            part = re.sub(r"^库存待核实的是([A-Z])$", r"\1库存待核实", part)
+            # "P00043201件" could be either an ID followed by a quantity
+            # or a quantity for P. Require a metric after a numbered ID.
+            if numbered and re.fullmatch(r"(?:商品)?[A-Z][0-9]{5,}件", part):
+                return False
+            part = re.sub(rf"^库存待核实的是({SKU})$", r"\1库存待核实", part)
             match = re.fullmatch(
-                rf"(?:商品)?([A-Z])的?(?:(?:库存)?(?:待核实|尚未核实|有待核实|仍待核实|尚待核实)|(?:{STOCK}(?:为|是|:)?)?(\d+)件)", part)
+                rf"(?:商品)?({stock_id})的?(?:(?:库存)?(?:待核实|尚未核实|有待核实|仍待核实|尚待核实)|(?:{STOCK}(?:为|是|:)?)?(\d+)件)", part)
             if not match or match[1] not in rows:
                 return False
             count = int(match[2]) if match[2] else None
@@ -112,11 +120,11 @@ def check_prices(text, output, covered=None, *, mentioned=None):
             if sentence is None:
                 return False
         # A compact price row is unambiguous only with both a yuan amount and verdict.
-        sentence = re.sub(rf"^([A-Z]):({NUMBER}元,(?:不)?达标)$", r"\1利润\2", sentence)
+        sentence = re.sub(rf"^({SKU}):({NUMBER}元,(?:不)?达标)$", r"\1利润\2", sentence)
         last = None
         for part in sentence.split(","):
             match = re.fullmatch(
-                rf"(优惠券|券额|最低(?:单件)?利润|利润底线|(?:商品)?([A-Z])的?{PROFIT})(?:为|是|:)?({NUMBER})元", part)
+                rf"(优惠券|券额|最低(?:单件)?利润|利润底线|(?:商品)?({SKU})的?{PROFIT})(?:为|是|:)?({NUMBER})元", part)
             if not match:
                 if last is None or not price_verdict(part, rows[last], output["min_margin"]):
                     return False
@@ -146,13 +154,13 @@ def check_plan(text, output, covered=None):
         verdict = rf"(?:活动{stop}发布|{stop}发布活动|活动暂不具备发布条件)"
         return bool(re.fullmatch(rf"(?:当前|目前)?(?:{reason}(?:,(?:因此|所以)?{verdict})?|{verdict})", text))
     # An option label must name the chosen SKU and precede a quantity.
-    text = re.sub(r"^([A-Z])选项:(?=(?:活动)?限量)", r"\1,", text)
+    text = re.sub(rf"^({SKU})选项:(?=(?:活动)?限量)", r"\1,", text)
     # Parentheses may introduce details, but never discard the text within.
     if "(" in text or ")" in text:
         if not re.fullmatch(r"[^()]+\([^()]+\)[^()]*", text):
             return False
         text = text.replace("(", ",").replace(")", "")
-    text = re.sub(r"^限量(\d+)件的(?:商品)?([A-Z])(?:的)?(?=(?:单件|每件)?利润)", r"限量\1件,\2,", text)
+    text = re.sub(rf"^限量(\d+)件的(?:商品)?({SKU})(?:的)?(?=(?:单件|每件)?利润)", r"限量\1件,\2,", text)
     selected = False
     for part in re.split("[,;。]", text):
         if re.fullmatch(rf"(?:本次活动)?(?:建议|推荐)?(?:选择|选用|选)?(?:商品)?{re.escape(output['sku'])}", part):
@@ -191,6 +199,25 @@ def check_resolution(text, row, *, single=True):
     match = re.fullmatch(pattern, text)
     return bool(match and Decimal(match[1]) == Decimal(row["claimed"]) / scale
                 and Decimal(match[2]) == Decimal(row["verified"]) / scale)
+
+
+def matches_stock_rows(parts, output):
+    """Bind each inventory statement to one ordered row, including absent stock."""
+    rows = output["rows"]
+    if len(parts) != len(rows):
+        return False
+    for i, (part, (sku, row)) in enumerate(zip(parts, rows.items())):
+        if not isinstance(part, str):
+            return False
+        text = compact(part)
+        if not text or (i == 0 and output["region"] not in text):
+            return False
+        covered = set()
+        if ";" in text or "。" in text or not check_stock(text, {**output, "rows": {sku: row}}, covered):
+            return False
+        if covered != {sku}:
+            return False
+    return True
 
 
 def matches_price_rows(parts, output):

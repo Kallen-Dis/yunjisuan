@@ -1,0 +1,23 @@
+{
+  "case": "F01",
+  "strategy": "round-robin",
+  "sequence": "AB-A",
+  "checks": [],
+  "history": [],
+  "rescreen": [],
+  "turns": 12,
+  "turns_after_intervention": 9,
+  "role_actions": 9,
+  "noop_turns": 3,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 2,
+  "model_calls": 9,
+  "failed_model_calls": 0,
+  "successful_model_calls": 9,
+  "input_tokens": 1372,
+  "output_tokens": 685,
+  "total_tokens": 2057,
+  "complete_model_calls": 9,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

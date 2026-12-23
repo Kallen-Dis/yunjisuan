@@ -1,0 +1,265 @@
+[
+  {
+    "size": 50,
+    "sku": "P00043",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P00043可售201件",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00043",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P00043利润15.01元，达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00032",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P00032可售300件",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00032",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P00032利润-7.98元，不达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00013",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P00013可售199件",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 50,
+    "sku": "P00013",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P00013利润44.1元，达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P01126",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P01126可售200件",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P01126",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P01126利润15.01元，达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00687",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P00687库存待核实",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "缺失当零",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00687",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P00687利润0元，不达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00601",
+    "role": "inventory",
+    "verified": true,
+    "note": {
+      "speaker": "inventory",
+      "text": "华东，P00601可售199件",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "地区",
+      "可售数",
+      "编号数量粘连",
+      "依据"
+    ]
+  },
+  {
+    "size": 2000,
+    "sku": "P00601",
+    "role": "pricing",
+    "verified": true,
+    "note": {
+      "speaker": "pricing",
+      "text": "P00601利润-0.01元，不达标",
+      "evidence_ids": [
+        "r0009"
+      ],
+      "origin": "llm"
+    },
+    "rejected": [
+      "商品",
+      "编号截断",
+      "利润偏差一分",
+      "结论颠倒",
+      "遗漏结论",
+      "依据"
+    ]
+  }
+]
