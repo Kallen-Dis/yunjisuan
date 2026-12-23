@@ -1,0 +1,882 @@
+[
+ {
+  "strategy": "dynamic",
+  "message": "B只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "B只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品 B 有 40 件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品 B 有 40 件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B当前库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B当前库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B可售40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B可售40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品 B 的库存只剩下 40 件了，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品 B 的库存只剩下 40 件了，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓刚刚核过，商品B现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓刚刚核过，商品B现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓库存更新：B 剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓库存更新：B 剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓发来消息，B 只剩 40 件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓发来消息，B 只剩 40 件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓盘点，B 库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓盘点，B 库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "dynamic",
+  "message": "商品B库存40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "inventory",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，商品B预计明天只剩40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [],
+  "turns": 0,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华南仓反馈，B 只剩40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [],
+  "turns": 0,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 只剩40件吗？A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "planner"
+  ],
+  "turns": 2,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 只剩40件，别用这个数。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "planner"
+  ],
+  "turns": 2,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "dynamic",
+  "message": "华东仓反馈，B 只剩180件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "inventory",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "B只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "B只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品 B 有 40 件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品 B 有 40 件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B当前库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B当前库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B可售40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B可售40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品 B 的库存只剩下 40 件了，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品 B 的库存只剩下 40 件了，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓刚刚核过，商品B现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓刚刚核过，商品B现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓库存更新：B 剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓库存更新：B 剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓发来消息，B 只剩 40 件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓发来消息，B 只剩 40 件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓盘点，B 库存40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓盘点，B 库存40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 现在只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 只剩40件，A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": true
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 只剩40件，A利润30元，C利润50元。",
+  "floor": 1600,
+  "alert": true,
+  "allocated": 8,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": true,
+  "review": false
+ },
+ {
+  "strategy": "round-robin",
+  "message": "商品B库存40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，商品B预计明天只剩40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [],
+  "turns": 0,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华南仓反馈，B 只剩40件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [],
+  "turns": 0,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 只剩40件吗？A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 只剩40件，别用这个数。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ },
+ {
+  "strategy": "round-robin",
+  "message": "华东仓反馈，B 只剩180件。A利润30元，C利润50元。",
+  "floor": 1500,
+  "alert": false,
+  "allocated": 100,
+  "active": [
+   "inventory",
+   "pricing",
+   "planner"
+  ],
+  "turns": 3,
+  "reselect": false,
+  "review": null
+ }
+]

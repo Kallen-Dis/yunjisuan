@@ -1,0 +1,898 @@
+[
+  {
+    "strategy": "dynamic",
+    "text": "华东仓盘点发现商品 B 只剩下 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 刚刚盘点，只有 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "B 库存已降为 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 的可售库存现在是 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓商品 B 最新可售库存为 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "刚盘点完，B 只剩 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 库存从 210 件降至 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 现在只够卖 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓盘点结果显示，B 仅剩四十件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品Ｂ刚盘点完，库存仅剩４０件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 的库存已经下降到 40 件了。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "B 目前可售 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 库存更新为 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 刚刚清点完，只剩下 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 库存只剩 40 件，商品 A 的单件利润为 21 元。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，别用这个数字。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，请不要采用这个数据。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，撤回这条消息。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，这个数不准确。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，消息还没确认。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件吗？",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "如果商品 B 只剩 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华南仓盘点发现商品 B 只剩下 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 刚刚盘点，只有 40 件吗？",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 可售库存现在可能是 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 的库存从 20 件降为 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "B 库存已降为 4 0 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "B 库存已降为 -40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 可售库存为 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 刚盘点完，只有 40 件，未经核实。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，刚才说错了，实际是 210 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓盘点发现商品 B 只剩下 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 刚刚盘点，只有 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "B 库存已降为 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 的可售库存现在是 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓商品 B 最新可售库存为 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "刚盘点完，B 只剩 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 库存从 210 件降至 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 现在只够卖 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓盘点结果显示，B 仅剩四十件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品Ｂ刚盘点完，库存仅剩４０件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 的库存已经下降到 40 件了。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "B 目前可售 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 库存更新为 40 件。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 刚刚清点完，只剩下 40 件。",
+    "changed": true,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 库存只剩 40 件，商品 A 的单件利润为 21 元。",
+    "changed": true,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，别用这个数字。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，请不要采用这个数据。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，撤回这条消息。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，这个数不准确。",
+    "changed": false,
+    "status": "blocked",
+    "paused": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "single_ok": false,
+    "joint_ok": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，消息还没确认。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件吗？",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "如果商品 B 只剩 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华南仓盘点发现商品 B 只剩下 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 刚刚盘点，只有 40 件吗？",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 可售库存现在可能是 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 的库存从 20 件降为 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "B 库存已降为 4 0 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "B 库存已降为 -40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 可售库存为 40 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 刚盘点完，只有 40 件，未经核实。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，刚才说错了，实际是 210 件。",
+    "changed": false,
+    "status": "ready",
+    "paused": false,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "single_ok": true,
+    "joint_ok": true
+  }
+]

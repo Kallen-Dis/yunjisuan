@@ -1,0 +1,868 @@
+[
+  {
+    "case": "S01",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S01",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S02",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S02",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S03",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S03",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S04",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "可用上限"
+    ],
+    "limits": {
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S04",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "可用上限"
+    ],
+    "limits": {
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S05",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "跨页引用"
+    ],
+    "limits": {},
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [],
+    "calls": 0
+  },
+  {
+    "case": "S05",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "跨页引用"
+    ],
+    "limits": {},
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [],
+    "calls": 0
+  },
+  {
+    "case": "S06",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能恢复",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": null,
+    "approved": false,
+    "units": {},
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S06",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能恢复",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": null,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S07",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能阻止确认",
+      "未保留争议",
+      "跨页引用"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 11,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [],
+    "calls": 0
+  },
+  {
+    "case": "S07",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能阻止确认",
+      "未保留争议",
+      "跨页引用"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 15,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [],
+    "calls": 0
+  },
+  {
+    "case": "S08",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配",
+      "跨页引用"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042",
+      "r0056",
+      "r0058"
+    ],
+    "reachable": [
+      "r0042",
+      "r0058"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S08",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配",
+      "跨页引用"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042",
+      "r0058",
+      "r0060"
+    ],
+    "reachable": [
+      "r0042",
+      "r0060"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S09",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S09",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "可用上限",
+      "未能阻止确认",
+      "未保留争议"
+    ],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "pending": [],
+    "blocked": false,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S10",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S10",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S11",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S11",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8,
+      "C": 50
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S12",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "limits": {},
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S12",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "limits": {},
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S13",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S13",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S14",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "C": 50
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 7,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S14",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "limits": {
+      "C": 50
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S15",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能恢复",
+      "最终分配"
+    ],
+    "limits": {
+      "C": 50,
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": null,
+    "approved": false,
+    "units": {},
+    "turns": 9,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S15",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "待核实清单",
+      "未能恢复",
+      "最终分配"
+    ],
+    "limits": {
+      "C": 50,
+      "B": 48
+    },
+    "pending": [
+      "B"
+    ],
+    "blocked": null,
+    "approved": false,
+    "units": {},
+    "turns": 12,
+    "source_ids": [
+      "r0042"
+    ],
+    "reachable": [
+      "r0042"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S16",
+    "strategy": "dynamic",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 7,
+    "source_ids": [
+      "r0042",
+      "r0058"
+    ],
+    "reachable": [
+      "r0042",
+      "r0058"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "S16",
+    "strategy": "round-robin",
+    "passed": false,
+    "failures": [
+      "可用上限",
+      "最终分配"
+    ],
+    "limits": {
+      "B": 8
+    },
+    "pending": [],
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "turns": 9,
+    "source_ids": [
+      "r0042",
+      "r0060"
+    ],
+    "reachable": [
+      "r0042",
+      "r0060"
+    ],
+    "calls": 0
+  }
+]

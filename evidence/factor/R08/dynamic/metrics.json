@@ -1,0 +1,38 @@
+{
+  "case": "R08",
+  "strategy": "dynamic",
+  "sequence": "AA",
+  "checks": [
+    [
+      "A",
+      "stock",
+      300,
+      300,
+      "verified"
+    ],
+    [
+      "A",
+      "quantity",
+      400,
+      300,
+      "rejected"
+    ]
+  ],
+  "history": [],
+  "rescreen": [],
+  "turns": 5,
+  "turns_after_intervention": 2,
+  "role_actions": 5,
+  "noop_turns": 0,
+  "first_action_after_intervention": "inventory",
+  "turns_to_first_action": 1,
+  "model_calls": 5,
+  "failed_model_calls": 0,
+  "successful_model_calls": 5,
+  "input_tokens": 735,
+  "output_tokens": 351,
+  "total_tokens": 1086,
+  "complete_model_calls": 5,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

@@ -19,10 +19,16 @@ def inputs(role, constraints):
     return {k: getattr(constraints, k) for k in sorted(ROLE_FIELDS[role])}
 
 
+# The extra combinations are opt-in comparisons, never default web modes.
+ROTATION = ("round-robin", "rotation-history")
+WITH_HISTORY = ("reuse", "rotation-history", "dynamic-history")
+
+
 class History:
     """Only original inventory/pricing artifacts enter history, never a plan or claim."""
 
-    def __init__(self, catalog, roles=("inventory", "pricing")):
+    def __init__(self, catalog, roles=("inventory", "pricing"), *, revisit=False):
+        self.revisit = revisit
         self.roles = frozenset(roles)
         self.snapshot = snapshot(catalog)
         self.entries = {}
@@ -48,8 +54,9 @@ class History:
         """Read-only lookup shared by the scheduler and the cost preview."""
         values = inputs(role, constraints)
         entry = self.entries.get((role, tuple(values.items())))
-        rescreen = (not entry and role == "pricing" and "min_margin" in changes
-                    and "coupon" not in changes)
+        rescreen = (not entry and role == "pricing" and (
+            self.revisit or ("min_margin" in changes and "coupon" not in changes)
+        ))
         if rescreen:
             entry = self.prices_by_coupon.get(values["coupon"])
         if not entry:

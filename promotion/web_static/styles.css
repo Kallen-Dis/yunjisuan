@@ -237,3 +237,33 @@ dialog::backdrop { background: #17233b75; }
     .thread-intro h2 { font-size: 1.18rem; }
     .chip-button { font-size: .78rem; min-height: 31px; padding: 4px 7px; }
 }
+
+.scenario-picker { display: grid; gap: 6px; margin-bottom: 10px; color: #cbd8f3; font-size: .81rem; }
+.scenario-picker select {
+    width: 100%; color: #f4f7ff; background: #202e49; border: 1px solid #435575;
+    padding: 9px; font-size: .9rem; border-radius: 8px;
+}
+#review-sku { color: var(--blue-dark); border-color: #b9c9f3; }
+.sku-choice { display: block; width: 100%; text-align: left; color: var(--ink); padding: 9px; font-size: .92rem;
+    border: 0; border-radius: 6px; background: transparent; }
+.sku-choice:hover, .sku-choice[aria-pressed="true"] { color: var(--blue-dark); background: #edf2ff; }
+.list-search {
+    min-width: 0; border: 1px solid #bbcbe3; color: var(--ink); background: white;
+    padding: 7px 9px; border-radius: 7px; font-size: .86rem;
+}
+.list-search, .result-list, .list-nav { width: 100%; }
+.list-search { margin-top: 9px; }
+.list-nav { display: flex; align-items: baseline; justify-content: space-between; font-size: .8rem; margin-bottom: 6px; }
+.result-list .chip-button { margin: 2px; }
+.result-list .evidence-link { display: block; }
+.bubble details { margin-top: 6px; }
+.bubble .proof-buttons { margin-bottom: 2px; }
+.conversation-heading h1 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; min-width: 0; }
+.top-actions, .conversation-heading .status { flex-shrink: 0; }
+@media (max-height: 760px) {
+    .sidebar { padding-top: 13px; }
+    .brand { margin-bottom: 14px; }
+}
+@media (max-width: 640px) {
+    #question-actions { gap: 5px; }
+}

@@ -1,0 +1,22 @@
+{
+  "strategy": "dynamic",
+  "turns_for_unconfirmed": 0,
+  "coupon_applied": true,
+  "sku": "P00002",
+  "success": true,
+  "turns": 5,
+  "turns_after_intervention": 2,
+  "role_actions": 5,
+  "noop_turns": 0,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 1,
+  "model_calls": 5,
+  "failed_model_calls": 1,
+  "successful_model_calls": 4,
+  "input_tokens": 640,
+  "output_tokens": 401,
+  "total_tokens": 1041,
+  "complete_model_calls": 4,
+  "incomplete_model_calls": 0,
+  "model_verified": false
+}

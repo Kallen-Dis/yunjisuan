@@ -1,0 +1,1102 @@
+[
+  {
+    "case": "R01",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R01",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R02",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R02",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R03",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R03",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R04",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R04",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R05",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 outside_ledger"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R05",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 outside_ledger"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R06",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {
+      "C": 50
+    },
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R06",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {
+      "C": 50
+    },
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 12,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 unverified"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R07",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 11,
+    "inputs": [
+      "r0045",
+      "r0049",
+      "r0053"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 unverified",
+      "r0054 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R07",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0047",
+      "r0051",
+      "r0055"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 unverified",
+      "r0056 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R08",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 11,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R08",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R09",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 13,
+    "inputs": [
+      "r0045",
+      "r0051",
+      "r0055"
+    ],
+    "decisions": [
+      "r0052 pending",
+      "r0056 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R09",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 18,
+    "inputs": [
+      "r0047",
+      "r0054",
+      "r0058"
+    ],
+    "decisions": [
+      "r0055 pending",
+      "r0059 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R10",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "C": 50,
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0045",
+      "r0051",
+      "r0057",
+      "r0061"
+    ],
+    "decisions": [
+      "r0058 pending",
+      "r0062 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R10",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "C": 50,
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 50,
+      "A": 300,
+      "D": 50
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 21,
+    "inputs": [
+      "r0047",
+      "r0054",
+      "r0061",
+      "r0065"
+    ],
+    "decisions": [
+      "r0062 pending",
+      "r0066 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R11",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {},
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 13,
+    "inputs": [
+      "r0045",
+      "r0051",
+      "r0055"
+    ],
+    "decisions": [
+      "r0052 pending",
+      "r0056 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R11",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {},
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 100,
+      "A": 190
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 18,
+    "inputs": [
+      "r0047",
+      "r0054",
+      "r0058"
+    ],
+    "decisions": [
+      "r0055 pending",
+      "r0059 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R12",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      []
+    ],
+    "limits": {
+      "B": 8
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 11,
+    "inputs": [
+      "r0045"
+    ],
+    "decisions": [],
+    "calls": 0
+  },
+  {
+    "case": "R12",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      []
+    ],
+    "limits": {
+      "B": 8
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 8,
+      "A": 282
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0047"
+    ],
+    "decisions": [],
+    "calls": 0
+  },
+  {
+    "case": "R13",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 0
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "A": 290
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 11,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R13",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 0
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "A": 290
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R14",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 7,
+    "inputs": [
+      "r0045",
+      "r0049"
+    ],
+    "decisions": [
+      "r0046 conflict"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R14",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ]
+    ],
+    "limits": {},
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0047",
+      "r0051"
+    ],
+    "decisions": [
+      "r0048 conflict"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R15",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 11,
+    "inputs": [
+      "r0045",
+      "r0049",
+      "r0053"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 outside_ledger",
+      "r0054 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R15",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [
+        "B"
+      ],
+      []
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": null,
+    "approved": true,
+    "units": {
+      "C": 110,
+      "B": 48,
+      "A": 242
+    },
+    "pending": [
+      "E"
+    ],
+    "turns": 15,
+    "inputs": [
+      "r0047",
+      "r0051",
+      "r0055"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 outside_ledger",
+      "r0056 resolved"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R16",
+    "strategy": "dynamic",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [],
+      [
+        "B"
+      ]
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 9,
+    "inputs": [
+      "r0045",
+      "r0049",
+      "r0056"
+    ],
+    "decisions": [
+      "r0046 conflict",
+      "r0050 resolved",
+      "r0057 conflict"
+    ],
+    "calls": 0
+  },
+  {
+    "case": "R16",
+    "strategy": "round-robin",
+    "passed": true,
+    "failures": [],
+    "stages": [
+      [
+        "B"
+      ],
+      [],
+      [
+        "B"
+      ]
+    ],
+    "limits": {
+      "B": 48
+    },
+    "blocked": true,
+    "approved": false,
+    "units": {},
+    "pending": [
+      "B",
+      "E"
+    ],
+    "turns": 12,
+    "inputs": [
+      "r0047",
+      "r0051",
+      "r0059"
+    ],
+    "decisions": [
+      "r0048 conflict",
+      "r0052 resolved",
+      "r0060 conflict"
+    ],
+    "calls": 0
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "case": "F01",
+  "strategy": "rotation-history",
+  "sequence": "AB-A",
+  "checks": [],
+  "history": [
+    "r0073",
+    "r0096"
+  ],
+  "rescreen": [
+    "r0073",
+    "r0096"
+  ],
+  "turns": 12,
+  "turns_after_intervention": 9,
+  "role_actions": 7,
+  "noop_turns": 5,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 2,
+  "model_calls": 7,
+  "failed_model_calls": 0,
+  "successful_model_calls": 7,
+  "input_tokens": 1031,
+  "output_tokens": 476,
+  "total_tokens": 1507,
+  "complete_model_calls": 7,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}
