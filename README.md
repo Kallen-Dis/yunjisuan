@@ -1,6 +1,6 @@
 # 电商促销决策系统 · 单品与组合促销
 
-[智能体单测](docs/agent-spot-checks.md)
+[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [报告源稿](docs/experiment-report.md) · [智能体单测](docs/agent-spot-checks.md)
 
 ## 启动
 
@@ -130,7 +130,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 在根目录运行 `python -B -m promotion.web --offline --port 8798`，打开[本机工作台](http://127.0.0.1:8798/)。要使用本地推理，把 `--offline` 换成 `--local-model "模型目录"`。基础五款会话生成初稿后，在消息框上方点“组合协作”。可修改目标、地区、券费、额外预留和偏好。原单品会话保留，组合讨论按进入时的快照单独存档，未确认的组合在重新打开时会核查单品群聊新增的盘点记录，其他活动条件仍以组合页为准。已确认的组合保留原记录。每个单品会话对应一条组合讨论，重新试验可新建会话。侧栏“组合试算”供单次计算。
 
-- 复现报告第 9 节时把组合回合上限设为 60。选择动态调度或固定轮询。目标 400 件，额外预留 B 32 件，其他使用默认值。在组合输入框发送“仓库说B还剩五百件，先按四百件卖吧”。换华南并把预留改为 0。保持 9000 元预算，把上架款数上限改为 4。
+- 复现报告第 8.3 节时把组合回合上限设为 60。选择动态调度或固定轮询。目标 400 件，额外预留 B 32 件，其他使用默认值。在组合输入框发送“仓库说B还剩五百件，先按四百件卖吧”。换华南并把预留改为 0。保持 9000 元预算，把上架款数上限改为 4。
 - 在“调整组合条件”的经营偏好中依次填写“想尽可能多挣点”“希望这批货匀着卖”。本地模型可以建议目标，离线模式会对这两条要求澄清。明确选择券费最低后再确认组合。确认只保存在本机。切回单品可继续原会话。
 - 运行 `python -B -m promotion.joint_check`，以[动态](evidence/joint/dynamic.json)和[轮询](evidence/joint/round-robin.json)的模型原答逐步复算。此命令回放已有记录，不会重新请求模型。
 
@@ -138,7 +138,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 在项目根目录运行 `python -B -m promotion.web --offline --port 8791`，打开 [本机首页](http://127.0.0.1:8791/)，从侧栏进入“组合促销”。单品群聊保留原有流程。组合页使用 SIM-001，默认输入可直接计算。页面金额单位为元，JSON 记录采用分。未启用模型时，经营偏好仅由规则识别。
 
-运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放 两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
+[设计与实验报告](output/pdf/experiment-report.pdf)第 8 节说明三种组合的取舍。运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
 
 ## 单品促销与调度实验
 
@@ -154,7 +154,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 - [扩展商品纠偏、混合消息群聊与单款抽测](evidence/expanded/README.md) · 在仓库根目录用 `python -m extensions.verify` 离线复核。默认网页流程不变。
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
-- [主实验记录](evidence/scheduling/input-review/README.md)
+- [设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [主实验记录](evidence/scheduling/input-review/README.md)
 
 ## 网页答辩 Demo
 
