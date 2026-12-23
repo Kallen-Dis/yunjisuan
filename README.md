@@ -1,6 +1,6 @@
 # 电商促销决策系统 · 单品与组合促销
 
-[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [报告源稿](docs/experiment-report.md) · [智能体单测](docs/agent-spot-checks.md)
+[智能体单测](docs/agent-spot-checks.md)
 
 ## 启动
 
@@ -138,7 +138,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 在项目根目录运行 `python -B -m promotion.web --offline --port 8791`，打开 [本机首页](http://127.0.0.1:8791/)，从侧栏进入“组合促销”。单品群聊保留原有流程。组合页使用 SIM-001，默认输入可直接计算。页面金额单位为元，JSON 记录采用分。未启用模型时，经营偏好仅由规则识别。
 
-[设计与实验报告](output/pdf/experiment-report.pdf)第 8 节说明三种组合的取舍。运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放 两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
+运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放 两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
 
 ## 单品促销与调度实验
 
@@ -154,7 +154,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 - [扩展商品纠偏、混合消息群聊与单款抽测](evidence/expanded/README.md) · 在仓库根目录用 `python -m extensions.verify` 离线复核。默认网页流程不变。
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
-- [设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [主实验记录](evidence/scheduling/input-review/README.md)
+- [主实验记录](evidence/scheduling/input-review/README.md)
 
 ## 网页答辩 Demo
 
