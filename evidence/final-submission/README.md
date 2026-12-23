@@ -5,7 +5,7 @@
 - [独立验收索引](independent/verification.json)列出预期、实际、通过状态、模型用量和对应日志。单项产物为[库存](independent/inventory.json)、[定价](independent/pricing.json)和[策划](independent/planner.json)。
 - [对照 CSV](comparison/report.csv)与[对照 JSON](comparison/report.json)列出逐例回合、调用数、Token、证据覆盖和纠偏。按其中的 `trace` 路径从 `comparison/` 找到原始日志，用 `final_record` 定位结论。
 - [原始日志校验值](trace-checksums.json)列出 11 个 JSONL 文件的 SHA-256。文件内容与实际运行生成的日志一致。
-- [实验报告](../../docs/experiment-report.md)从上述实测数据汇总。
+- 实验报告从上述实测数据汇总。
 
 从仓库根目录可用以下命令复现本次三个独立抽测。权重安装方法与固定模型修订见[项目说明](../../README.md)。
 
