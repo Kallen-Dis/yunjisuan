@@ -4,8 +4,25 @@ const byId = (id) => document.getElementById(id);
 const roleIcons = { inventory: "库", pricing: "价", planner: "策" };
 const strategyNames = { dynamic: "动态调度", reuse: "动态调度＋历史复用", "round-robin": "固定轮询",
     "dynamic-history": "动态调度＋跨底线重筛", "rotation-history": "固定轮询＋跨底线重筛" };
-const savedStrategy = localStorage.getItem("promo-lab-strategy");
-const savedBudget = Number(localStorage.getItem("promo-lab-budget"));
+// Browser preferences are optional. Server-side saves must still report failures.
+function readPreference(store, key) {
+    try {
+        return window[store].getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function savePreference(store, key, value) {
+    try {
+        window[store].setItem(key, value);
+    } catch {
+        // Continue with the current in-memory settings if browser storage is unavailable.
+    }
+}
+
+const savedStrategy = readPreference("localStorage", "promo-lab-strategy");
+const savedBudget = Number(readPreference("localStorage", "promo-lab-budget"));
 const actionNames = { produce: "生成产物", verify: "核对消息", independent: "独立运行", no_work: "无需调用" };
 const metricNames = { stock: "反馈库存", quantity: "建议限量", margin: "单件利润" };
 const judgmentNames = { stock: "库存依据", margin: "利润依据", selection: "选品依据", correction: "纠偏依据" };
@@ -59,8 +76,15 @@ async function request(path, payload) {
     const options = payload === undefined ? {} : {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
     };
-    const response = await fetch(path, options);
-    const result = await response.json();
+    let response, result;
+    try {
+        response = await fetch(path, options);
+        result = await response.json();
+    } catch {
+        const message = payload === undefined ? "连接中断，请检查工作台是否仍在运行。" :
+            "未收到完整回复，请重新打开记录核对结果，避免重复提交。";
+        throw Object.assign(new Error(message), {code: "reply_missing"});
+    }
     if (!response.ok) throw Object.assign(new Error(result.error || "请求未完成。"), {code: result.code});
     return result;
 }
@@ -227,9 +251,11 @@ function catalogSummary(output, view) {
 }
 
 function updateControls() {
+    byId("tab-compare").disabled = !state.meta || !state.view || state.busy;
     const exhausted = state.view?.remaining === 0;
     const editable = state.view?.editable && !state.busy && !exhausted;
     byId("conditions").hidden = state.view?.kind !== "chat";
+    for (const form of document.querySelectorAll(".recount-form")) form.refreshStatus();
     byId("finish-chat").disabled = !state.view?.editable || state.busy;
     byId("finish-chat").textContent = state.view?.output?.status === "ready" ? "提交方案" : "结束并保存";
     byId("chat-actions").hidden = !state.view?.editable;
@@ -256,7 +282,8 @@ function updateControls() {
         review ? "只读复算 · 追问仅在本页显示，不改原方案" :
         exhausted && state.view.editable ? "回合已用完，请保存当前结果。" :
         editable && state.view.scenario ? "例如，查询商品 " + (state.view.output?.sku || "P00005") + " 的库存时，请使用完整编号。" :
-        editable ? "例如“商品 A 的库存为 300 件”。发送消息只会核查数据，不会修改库存。" : "当前记录可回看。";
+        editable ? "例如“商品 A 的库存为 300 件”。发送消息只会核查数据，不会修改库存。" :
+        state.view?.kind === "chat" && state.view.status === "active" ? "此草稿未提交，仅供回看。继续操作请新建会话。" : "当前记录可回看。";
 }
 
 async function refreshChangedSession() {
@@ -319,8 +346,16 @@ function setView(view, scroll = "end") {
     if (canAsk(view)) selectSku(view, selectedSkus.get(view.id));
     state.proof = null;
     state.tab = "evidence";
-    sessionStorage.setItem("promo-current", view.id);
-    localStorage.setItem("promo-current", view.id);
+    // Bind reloads to this tab even if a stale storage entry cannot be overwritten.
+    try {
+        if (history.state?.promoSession !== view.id) {
+            history.replaceState({...history.state, promoSession: view.id}, "");
+        }
+    } catch {
+        // Embedded browsers may restrict history access too.
+    }
+    savePreference("sessionStorage", "promo-current", view.id);
+    savePreference("localStorage", "promo-current", view.id);
     byId("view-title").textContent = view.title;
     const live = state.meta.model.mode !== "offline";
     const scale = state.meta.scenarios[view.scenario] > 5;
@@ -328,7 +363,7 @@ function setView(view, scroll = "end") {
     byId("model-details").textContent = scale ? "库存、定价与策划复算" : live ? state.meta.model.name : "本地规则与模拟数据";
     const status = byId("view-status");
     status.textContent = view.kind === "spot" ? "独立抽测" :
-        view.editable ? strategyNames[view.strategy] : view.status !== "finished" ? "历史会话" :
+        view.editable ? strategyNames[view.strategy] : view.status !== "finished" ? "未提交 · 只读" :
         view.output?.status === "ready" ? "已提交" : "已保存，未发布";
     status.className = "status " + (view.editable ? "neutral" : view.output?.status === "blocked" ? "warn" : "");
     renderHistory();
@@ -448,12 +483,12 @@ function reviewText(rows, byRecord) {
         if (row.metric === "quantity") {
             const basis = breakdown || sku + " 的可售库存为 " + actual + "。";
             if (row.status === "verified") {
-                return basis + "按建议限售 " + input + "，库存充足。调整限量仍需确认。" + source;
+                return basis + "建议限售 " + input + "，账面库存充足。实际可售量还需结合盘点结果核查。" + source;
             }
             return basis + "按建议限量销售 " + input + "，还差 " + (row.claimed - row.verified) + " 件。" + source;
         }
-        if (breakdown && row.status === "rejected") {
-            return breakdown + "消息中的可售库存 " + input + " 与库存表不符。" + source;
+        if (row.metric === "stock" && row.status === "rejected") {
+            return (breakdown || sku + " 账面可售 " + actual + "。") + "反馈数量为 " + input + "，与账面不符。库存表保持不变。" + source;
         }
         if (row.status === "verified") {
             return sku + " 的" + label + "为 " + actual + "，与消息中的数值一致。" + source;
@@ -513,7 +548,7 @@ function renderMessages(scroll) {
                 const check = byRecord.get(ref).data;
                 const value = check.metric === "margin" ? money(check.claimed) : check.claimed + " 件";
                 const status = check.status === "pending" ? "仍待核实" :
-                    check.status === "rejected" ? "仍不采纳" : check.metric === "quantity" ? "库存足够" : "已核实";
+                    check.status === "rejected" ? (check.metric === "stock" ? "与账面不符" : "仍不采纳") : check.metric === "quantity" ? "库存足够" : "已核实";
                 const line = node("div", "dispatch");
                 const label = `${check.sku} ${metricNames[check.metric]} ${value} · ${status} · 沿用核查 ${ref}`;
                 line.append(button(label, "message-link", () => openProof(view, ref)));
@@ -540,7 +575,7 @@ function renderMessages(scroll) {
             if (hold) {
                 const proof = node("details");
                 proof.append(node("summary", "", "查看按库存表计算的候选方案"), node("p", "", data.text));
-                list.append(message("按库存表计算，商品 " + hold.sku + " 符合条件。" + (hold.reports.length > 1 ? "多条反馈中最低库存为 " : "反馈的库存为 ") + Math.min(...hold.reports.map(r => r.count)) + " 件，低于活动限量 " +
+                list.append(message(hold.pending ? conflictText(hold) : "按库存表计算，商品 " + hold.sku + " 符合条件。" + (hold.reports.length > 1 ? "多条反馈中最低库存为 " : "反馈的库存为 ") + Math.min(...hold.reports.map(r => r.count)) + " 件，低于活动限量 " +
                     hold.requested + " 件，需核实库存后才能发布。", data.speaker, record.refs[0], "暂停发布", proof));
                 continue;
             }
@@ -560,7 +595,15 @@ function renderMessages(scroll) {
                     "模型原文 · 未完整说明 " + gaps.join("、") : "模型原文（不参与决策）"), node("p", "", data.text));
                 const result = reviewText(output.resolutions || [], byRecord);
                 const content = node("div");
-                if (!result) content.append(resultTable({role: data.speaker, output}));
+                if (!result) {
+                    // Only the current plan includes the latest recount and approval state.
+                    if (view.kind === "chat" && output?.status && !output.rows) {
+                        const current = view.artifact_id === record.refs[0] && view.output;
+                        content.append(current ? planCard(view.output, view) : planCard(output, null, true));
+                    } else {
+                        content.append(resultTable({role: data.speaker, output}));
+                    }
+                }
                 content.append(details);
                 list.append(message(result, data.speaker, record.refs[0], "结构化结果", content));
             } else {
@@ -579,9 +622,20 @@ function renderMessages(scroll) {
         }
     }
     for (const q of questions.get(view.id) || []) renderQuestion(view, q);
+    const selected = view.output?.sku;
+    const cap = view.stock_limits?.[selected];
+    if (view.output?.status === "ready" && cap) {
+        list.append(message("商品 " + selected + " 账面可售 " + view.output.available + " 件，本次以 " +
+            cap.count + " 件为上限，满足活动限量 " + view.output.quantity + " 件。",
+            "system", cap.event, "库存核查通过"));
+    }
     if (view.editable && view.output?.stock_conflict) {
-        list.append(message(conflictText(view.output.stock_conflict), "system",
-            view.output.stock_conflict.reports.at(-1).event, "需要重新盘点"));
+        const c = view.output.stock_conflict;
+        const form = view.remaining === 0 ? null : recountForm(c.region, c.sku, c.snapshot, text => {
+            if (state.view === view && view.editable) return sendAction({action: "message", text}, true);
+        });
+        const text = form ? conflictText(c) : "本次调度回合已用完，库存仍未通过核查。请结束并保存，再新建会话重新核查。";
+        list.append(message(text, "system", c.reports.at(-1).event, form ? "需要重新盘点" : "回合已用完", form));
     }
     const viewport = byId("chat-scroll");
     followEnd = scroll === "end";
@@ -609,7 +663,53 @@ function decisionNotes(card, output, view) {
     card.append(notes);
 }
 
+function recountForm(region, sku, snapshot, submit) {
+    const form = node("form", "recount-form");
+    const row = node("div", "proof-buttons");
+    Object.assign(row.style, {display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"});
+    const title = region + "仓商品 " + sku;
+    const input = node("input", "");
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.placeholder = "可售件数";
+    input.setAttribute("aria-label", title + "复点可售件数");
+    Object.assign(input.style, {width: "8em", padding: "6px", border: "1px solid #8796b0", borderRadius: "6px"});
+    const confirm = node("button", "outline-button", "确认复点");
+    confirm.type = "submit";
+    const hint = node("div", "section-note");
+    hint.setAttribute("aria-live", "polite");
+    const read = () => input.value.trim().replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248));
+    function update() {
+        const raw = read();
+        const valid = /^[0-9]+$/.test(raw) && Number(raw) <= snapshot;
+        confirm.disabled = !valid || state.busy;
+        hint.textContent = !raw ? "只填已核实的可售件数，不含预计到货。" :
+            !/^[0-9]+$/.test(raw) ? "请输入 0 或正整数。" :
+            !valid ? "超过账面可售量 " + snapshot + " 件，请核对仓库和库存记录。" :
+            "将按 " + Number(raw) + " 件重新核查，不修改库存记录。";
+    }
+    form.refreshStatus = update;
+    input.addEventListener("input", update);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        update();
+        if (confirm.disabled || !form.isConnected) return;
+        input.disabled = confirm.disabled = true;
+        try {
+            await submit(title + " 复点后可售 " + Number(read()) + " 件。");
+        } finally {
+            input.disabled = false;
+            update();
+        }
+    });
+    row.append(node("span", "section-note", title), input, confirm);
+    form.append(row, hint);
+    update();
+    return form;
+}
+
 function conflictText(c) {
+    if (c.pending) return `商品 ${c.sku} 在${c.region}仓的库存待核实，暂不能确认可售数量。请提供本仓复点结果。`;
     const lowest = Math.min(...c.reports.map(item => item.count));
     const report = c.reports.length > 1 ? "多条反馈中，最低库存为 " : "本次反馈的库存为 ";
     return "商品 " + c.sku + " 在" + c.region + "仓的可售库存记录为 " + c.snapshot +
@@ -617,25 +717,26 @@ function conflictText(c) {
         " 件少 " + (c.requested - lowest) + " 件。原库存记录未变。";
 }
 
-function planCard(output, view) {
+function planCard(output, view, historical = false) {
     const card = node("section", "summary-card");
     const header = node("div", "summary-header");
     const unfinished = output.reason === "turn_budget_exhausted";
     const heading = output.stock_conflict ? "库存不一致，暂停发布" : unfinished ? "评估未完成" : output.sku ? `${output.sku} · ${productName(output.sku)}` : "当前条件无法发布";
     header.append(node("h3", "", heading), node("span", output.status === "ready" ? "status" : "status warn",
-        output.status === "ready" ? (view?.final_id ? "已提交" : "可发布") : "待处理"));
+        historical ? (output.status === "ready" ? "当时符合条件" : "当时未通过") :
+        output.status === "ready" ? (view?.final_id ? "已提交" : view?.editable === false ? "未提交 · 只读" : "可发布") : "待处理"));
     card.append(header);
     decisionNotes(card, output, view);
     if (output.stock_conflict) {
         const c = output.stock_conflict;
         card.append(node("p", "section-note", conflictText(c)));
         if (view) {
-            for (const report of c.reports) card.append(button("盘点消息 · " + report.count + " 件 · " + report.event,
+            for (const report of c.reports) card.append(button(c.pending ? "查看待核实消息 · " + report.event : "盘点消息 · " + report.count + " 件 · " + report.event,
                 "evidence-link", () => openProof(view, report.event)));
             card.append(button("查看可售库存的计算依据", "evidence-link", () => openProof(view, output.judgments.stock)));
-            if (view.editable) card.append(node("p", "section-note",
-                "请重新盘点。若可售数量与库存表一致，可发送“商品 " + c.sku + " 重新盘点后可售 " + c.snapshot +
-                " 件”。也可调整活动限量后重新核查。"));
+            if (view.editable) card.append(node("p", "section-note", view.remaining === 0 ?
+                "本次调度回合已用完，请保存后新建会话。" :
+                "请在讨论区填写实际可售件数并确认复点。复点数达到活动限量且不超过账面可售量时，可解除本次暂停。"));
         }
         return card;
     }
@@ -663,7 +764,7 @@ function planCard(output, view) {
             stats.append(cell);
         }
         card.append(stats);
-    } else if (output.alternative) {
+    } else if (output.alternative && !historical) {
         card.append(node("p", "section-note", `备选 ${output.alternative.sku}，${output.alternative.quantity} 件，需批准`));
     }
     if (output.sku && view?.stock_limits?.[output.sku]) {
@@ -702,7 +803,7 @@ function proofLabel(record) {
 function resolutionStatus(data) {
     if (data.reason === "no_supported_claim") return "未识别到可核查内容";
     if (data.clauses) return "当时未采纳，需澄清";
-    if (data.status === "rejected") return "已拒绝";
+    if (data.status === "rejected") return data.metric === "stock" ? "与账面不符" : "已拒绝";
     if (data.status === "verified") return data.metric === "quantity" ? "库存足够" : "已核实";
     return "待核实";
 }
@@ -938,12 +1039,7 @@ function proofCard(proof) {
 function decisionReview(view) {
     const review = view.review;
     const section = node("section", "detail-card");
-    const selected = view.output?.sku;
-    const capped = selected && view.stock_limits?.[selected];
-    const summary = capped ? "商品 " + selected + " 的盘点数量为 " + capped.count +
-        " 件，可以满足 " + view.output.quantity + " 件的活动限量。单件利润为 " +
-        money(view.output.margin) + "，符合最低利润要求。" : review.summary;
-    section.append(node("h3", "", "选品说明"), node("p", "section-note", summary));
+    section.append(node("h3", "", "选品说明"), node("p", "section-note", review.summary));
     for (const group of review.conflicts || []) {
         section.append(node("p", "", group.summary));
         const refs = node("div", "proof-buttons");
@@ -1015,13 +1111,24 @@ function conditionComparison(view) {
     const combination = fields => fields.map(k => labels[k]).join("＋");
     const outcome = sku => sku || "不可发布";
     const first = x.cases[0].sku, last = x.cases.at(-1).sku;
+    const decision = (id, sku) => view.held_candidates?.[id] ? sku + " 暂停发布" : outcome(sku);
     const section = node("section", "detail-card");
-    section.append(node("h3", "", "最近一次条件调整 · " + outcome(first) + " → " + outcome(last)));
+    section.append(node("h3", "", "最近一次条件调整 · " + decision(x.previous, first) + " → " + decision(x.current, last)));
     section.append(node("p", "section-note", x.changed.map(k =>
         labels[k] + " " + value(k, x.before) + " → " + value(k, x.after)).join("，")));
+    const changedSince = view.artifact_id && view.artifact_id !== x.current;
+    if (changedSince && view.held_candidates?.[x.current] && view.output?.status === "ready") {
+        const sku = view.output.sku;
+        const count = view.stock_limits?.[sku]?.count ?? view.output.available;
+        section.append(node("p", "section-note",
+            `随后复点确认商品 ${sku} 可售 ${count} 件，满足限量 ${view.output.quantity} 件，已解除暂停。`));
+    } else if (changedSince && view.output?.stock_conflict) {
+        section.append(node("p", "section-note", "当前仍需核实库存。" + conflictText(view.output.stock_conflict)));
+    }
     if (!first && !last) {
         const offer = id => {
-            const alt = view.records.find(r => r.id === id)?.data.output?.alternative;
+            const check = x.stock_checks?.[id];
+            const alt = check ? check.alternative : view.records.find(r => r.id === id)?.data.output?.alternative;
             return alt ? alt.sku + " 限量 " + alt.quantity + " 件" : "无可行限量";
         };
         section.append(node("p", "section-note", "保持各自券额时的备选 · " +
@@ -1029,13 +1136,16 @@ function conditionComparison(view) {
     } else if (x.changed.length > 1) {
         const causes = x.minimal.map(combination).join(" 或 ");
         section.append(node("p", "section-note", causes ?
-            "从原条件出发，得到新选品结果的最小组合为 " + causes + "。" :
-            "全部调整后选品结果未变。"));
+            "按账面库存筛选，得到新候选商品的最小调整组合为 " + causes + "。" :
+            "调整前后的账面候选商品相同。"));
     }
     const evidence = (label, id) => button(label, "evidence-link", () => openProof(view, id));
     for (const item of x.details) {
         const issues = [];
-        if (item.available == null) issues.push(["库存待核实", item.stock]);
+        const bound = x.stock_checks?.[x.current]?.limits[item.sku];
+        if (bound?.pending) issues.push(["库存待核实", bound.event]);
+        else if (bound && bound.count < x.after.quantity) issues.push(["盘点上限 " + bound.count + " 件，低于限量", bound.event]);
+        else if (item.available == null) issues.push(["库存待核实", item.stock]);
         else if (item.available < x.after.quantity) issues.push(["可售 " + item.available + " 件，低于限量", item.stock]);
         if (item.pay_price <= 0) issues.push(["券后价不大于零", item.price]);
         if (item.margin < x.after.min_margin) issues.push(["单件利润 " + money(item.margin) + "，最低要求为 " + money(x.after.min_margin), item.price]);
@@ -1052,14 +1162,14 @@ function conditionComparison(view) {
     refs.append(evidence("调整前方案", x.previous), evidence("调整后方案", x.current));
     details.append(refs);
     if (x.cases.length > 2) {
-        details.append(node("p", "section-note", "只改变列出的条件，其余沿用调整前的值。以下为试算，不改变正式方案。"));
+        details.append(node("p", "section-note", "只改变列出的条件，其余沿用调整前的值。试算按账面库存筛选，发布前还要核对盘点上限。"));
         for (const row of x.cases.slice(1, -1)) {
             details.append(node("p", "section-note", combination(row.fields) + " → " + outcome(row.sku)));
         }
     }
     for (const item of x.comparisons) {
         const amount = n => n == null ? "待核实" : item.metric === "margin" ? money(n) : n + "件";
-        const metric = item.metric === "margin" ? "利润" : "可售量";
+        const metric = item.metric === "margin" ? "利润" : "账面可售量";
         const line = node("div", "proof-buttons");
         line.append(evidence("原核查", item.resolution), evidence("新依据", item.proof));
         details.append(node("p", "section-note", item.sku + " 原" + metricNames[item.metric] + " " +
@@ -1119,7 +1229,10 @@ function renderEvidence(container) {
                 lower_priority: `满足条件，按优先级选用 ${output.sku}`,
                 matches_plan: "符合当前方案"
             };
-            container.append(button(`${review.sku} 建议 ${review.quantity} 件 · ${labels[review.status]}`,
+            const limit = view.stock_limits?.[review.sku];
+            const reason = limit && limit.count < review.quantity ?
+                "盘点上限 " + limit.count + " 件，库存不足" : labels[review.status];
+            container.append(button(`${review.sku} 建议 ${review.quantity} 件 · ${reason}`,
                 "evidence-link", () => openProof(view, review.resolution)));
         }
     }
@@ -1170,7 +1283,9 @@ function renderEvidence(container) {
             const historical = data.metric && known && !active.has(entry.id);
             const disputed = data.metric === "stock" && output.stock_conflict?.reports.some(r =>
                 r.event === data.event && data.sku === output.stock_conflict.sku && data.claimed === r.count);
-            const status = disputed ? "待盘点" : historical ? "旧条件" : data.metric && !known ? "历史记录" : resolutionStatus(data);
+            const limit = data.metric === "stock" && view.stock_limits?.[data.sku];
+            const currentLimit = limit && limit.event === data.event && limit.count === data.claimed;
+            const status = currentLimit ? "当前上限" : disputed ? "待盘点" : historical ? "旧条件" : data.metric && !known ? "历史记录" : resolutionStatus(data);
             const line = node("div", "card-row compare-row");
             line.append(button(data.metric ? `${data.sku} ${metricNames[data.metric]} ${data.metric === "margin" ? money(data.claimed) : data.claimed + " 件"}` : data.reason === "no_supported_claim" ? "群聊消息" : "群聊消息",
                 "evidence-link", () => openProof(view, entry.id)),
@@ -1187,22 +1302,22 @@ function renderCompare(container) {
     if (!state.report) {
         if (state.reportError) {
             container.append(node("p", "section-note", state.reportError),
-                button("重新加载原报告", "evidence-link", () => loadComparison(false)));
+                button("加载早期记录", "evidence-link", () => loadComparison(false)));
             if (state.meta.has_retest) {
-                container.append(button("查看优化版复测", "evidence-link", () => loadComparison(true)));
+                container.append(button("查看主实验", "evidence-link", () => loadComparison(true)));
             }
             return;
         }
         container.append(node("p", "section-note", "正在加载归档结果。"));
         return;
     }
-    const source = state.retest ? "优化版复测" : "原报告实测";
+    const source = state.retest ? "主实验 · 报告第 4 节" : "早期实验记录";
     const cases = new Set(state.report.map(row => row.case));
     const models = new Set(state.report.map(row => row.model_name || row.model_mode));
     container.append(node("p", "section-note", `${source} · ${[...models].join("、")} · ${cases.size} 个案例`));
-    container.append(node("p", "section-note", "两版均按当前标准复核原始发言。模型须完整说明业务结果、引用对应证据并记录用量。漏答和规则回退分开统计。"));
+    container.append(node("p", "section-note", "按相同标准复核各次发言。模型须完整说明业务结果、引用对应证据并记录用量。漏答和规则回退分开统计。"));
     if (state.meta.has_retest) {
-        container.append(button(state.retest ? "查看原报告实测" : "查看优化版复测", "evidence-link",
+        container.append(button(state.retest ? "查看早期记录" : "查看主实验", "evidence-link",
             () => task(async () => {
                 const next = !state.retest;
                 const report = await request(next ? "/api/retests" : "/api/comparisons");
@@ -1247,7 +1362,7 @@ function renderCompare(container) {
             const correction = run.corrections_expected == null ? "" :
                 ` · 纠偏 ${run.corrections_handled}/${run.corrections_expected}`;
             if (run.archived_model_verified === true && run.model_verified === false) {
-                card.append(node("p", "section-note", "原报告按调用成功和用量记录判定通过。按当前标准，模型说明未通过复核。"));
+                card.append(node("p", "section-note", "早期实验按调用成功和用量记录判定通过。按当前标准，模型说明未通过复核。"));
             }
             detail.append(node("summary", "", "用量明细"),
                 node("p", "section-note", `输入 ${number(run.input_tokens)} · 输出 ${number(run.output_tokens)} Token${correction}`));
@@ -1322,13 +1437,30 @@ function renderSpotFields() {
     }
 }
 
-async function sendAction(payload) {
+async function sendAction(payload, keepDraft = false) {
     await task(async () => {
         const last = state.view.records.at(-1).id;
-        const url = "/api/sessions/" + state.view.id + "/events";
+        const sessionPath = "/api/sessions/" + state.view.id;
+        const offset = state.view.records.length;
+        let recovered = false;
+        async function write(extra = {}) {
+            try {
+                return await request(sessionPath + "/events", {...payload, last, ...extra});
+            } catch (error) {
+                if (error.code !== "reply_missing") throw error;
+                // A lost response is not proof that the server rejected the write.
+                const latest = await request(sessionPath).catch(() => null);
+                if (!latest || latest.records.at(-1).id === last) throw error;
+                recovered = true;
+                const event = latest.records[offset]?.data;
+                if (payload.action === "message" &&
+                    (event?.type !== "message" || event.text !== payload.text)) keepDraft = true;
+                return latest;
+            }
+        }
         let view;
         try {
-            view = await request(url, {...payload, last});
+            view = await write();
         } catch (error) {
             if (error.code !== "incomplete_plan") throw error;
             const dialog = byId("budget-dialog");
@@ -1338,10 +1470,11 @@ async function sendAction(payload) {
             dialog.showModal();
             await closed;
             if (dialog.returnValue !== "send") return;
-            view = await request(url, {...payload, last, accept_incomplete: true});
+            view = await write({accept_incomplete: true});
         }
-        if (payload.action === "message") byId("message").value = "";
+        if (!keepDraft && payload.action === "message") byId("message").value = "";
         setView(view);
+        if (recovered) showError("回复中断，已重新载入最新记录。请核对结果，系统未重复提交。");
         await refreshHistory();
     });
 }
@@ -1486,10 +1619,11 @@ byId("tab-evidence").addEventListener("click", () => {
     renderInsights();
 });
 byId("tab-compare").addEventListener("click", async () => {
+    if (!state.meta || !state.view || state.busy) return;
     state.tab = "compare";
     state.proof = null;
     renderInsights();
-    if (!state.report) await loadComparison(false);
+    if (!state.report) await loadComparison(Boolean(state.meta.has_retest));
 });
 
 async function loadComparison(retest) {
@@ -1516,8 +1650,8 @@ byId("settings-form").addEventListener("submit", (event) => {
     event.preventDefault();
     state.strategy = byId("strategy").value;
     state.budget = byId("turn-budget").valueAsNumber;
-    localStorage.setItem("promo-lab-strategy", state.strategy);
-    localStorage.setItem("promo-lab-budget", String(state.budget));
+    savePreference("localStorage", "promo-lab-strategy", state.strategy);
+    savePreference("localStorage", "promo-lab-budget", String(state.budget));
     byId("settings-dialog").close();
 });
 for (const control of document.querySelectorAll("[data-close]")) {
@@ -1538,7 +1672,7 @@ task(async () => {
     for (const key of Object.keys(meta.scenarios)) byId("scenario").add(new Option(sceneName(key), key));
     if (meta.unavailable_archives?.length) {
         const warning = node("details", "section-note");
-        warning.append(node("summary", "", meta.unavailable_archives.length + " 份历史记录未通过读取检查，原文件已保留"),
+        warning.append(node("summary", "", meta.unavailable_archives.length + " 份记录无法读取，请核对文件"),
             node("p", "", meta.unavailable_archives.join("、")));
         byId("history").before(warning);
     }
@@ -1547,8 +1681,17 @@ task(async () => {
     const offline = meta.model.mode === "offline";
     byId("settings-model").textContent = offline ? "服务当前使用离线规则说明。" : `服务当前使用 ${meta.model.name}。`;
     for (const [id, name] of Object.entries(meta.roles)) byId("spot-role").add(new Option(name, id));
-    const previous = state.history.find((entry) => entry.id === sessionStorage.getItem("promo-current"))
-        || state.history.find((entry) => entry.id === localStorage.getItem("promo-current")) || state.history[0];
+    let currentId;
+    try {
+        currentId = window.history.state?.promoSession;
+    } catch {
+        // Use the available preferences below.
+    }
+    const tabId = readPreference("sessionStorage", "promo-current");
+    const localId = readPreference("localStorage", "promo-current");
+    const previous = state.history.find((entry) => entry.id === currentId)
+        || state.history.find((entry) => entry.id === tabId)
+        || state.history.find((entry) => entry.id === localId) || state.history[0];
     if (previous) setView(await request("/api/sessions/" + previous.id));
     else await newChat();
 });

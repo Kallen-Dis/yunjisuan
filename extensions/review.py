@@ -60,8 +60,14 @@ class Review:
             raise ValueError("回合用尽且没有有效方案，不能查询过期结果。")
         self.c = Constraints(**state["constraints"])
         self.result = state["output"]
+        if self.result.get("stock_conflict"):
+            raise ValueError("库存冲突导致发布暂停，无法追问未发布的方案。")
+        from promotion.capacity import active_counts
+        self.limits = active_counts(self.records.values(), catalog, self.c.region)
         self.ids = state["artifact_ids"]
         self.candidates = {v["sku"]: v for v in self.result["candidates"]}
+        from promotion.stock_alerts import pending_limits
+        self.waiting = pending_limits(self.records.values(), self.c.region, self.candidates)
 
     def answer(self, sku, role):
         if role not in NAMES or sku not in self.candidates:
@@ -73,6 +79,12 @@ class Review:
             }
         c = self.c
         refs = []
+        pending = self.waiting.get(sku)
+        limit = None if pending else self.limits.get(sku)
+        if pending and role in ("stock", "plan"):
+            refs.append(pending)
+        if limit and role in ("stock", "plan"):
+            refs.append(limit["event"])
 
         def target(name):
             record = self.records[self.ids[name]]
@@ -90,20 +102,30 @@ class Review:
         # This check uses a separate session and cannot publish into the source conversation.
         if role == "stock":
             available = target("inventory")["available"]
-            if available is None:
+            if pending:
+                text = f"账面可售 {available} 件，当前库存待核实。确认前无法判断是否够用或还能供应多少件。"
+            elif available is None:
                 text = "缺少该地区的库存记录，不能推断可售量或追加量。"
             else:
                 raw = self.catalog.stock[sku, c.region]
-                delta = available - c.quantity
+                usable = limit["count"] if limit else available
+                delta = usable - c.quantity
                 diff = (
                     f"仅按库存计算还能追加{delta}件"
-                    if delta >= 0
-                    else f"距活动数量还差{-delta}件"
+                    if delta > 0
+                    else "库存刚好够用" if delta == 0
+                    else f"还差{-delta}件"
                 )
                 text = (
                     f"现货{raw['on_hand']}件，锁定{raw['reserved']}件，安全库存{raw['safety']}件。"
-                    f"可售{available}件，活动数量{c.quantity}件，{diff}。"
                 )
+                if limit:
+                    text += f"账面可售 {available} 件，盘点上限为 {usable} 件。"
+                else:
+                    text += f"可售{available}件，"
+                text += f"活动数量{c.quantity}件，{diff}。"
+                if delta > 0 and limit:
+                    text += "提高限量前仍需重新核查。"
         elif role == "price":
             row = target("pricing")
             maximum = row["max_coupon"]
@@ -124,7 +146,8 @@ class Review:
         else:
             scratch = Session(self.catalog, c, Model(), strategy="dynamic", max_turns=3)
             scratch.start()
-            fresh = scratch.finish()
+            from promotion.stock_alerts import bounded_offer
+            fresh = bounded_offer(scratch.finish(), self.records.values(), c.region)
             for field in (
                 "status",
                 "sku",
@@ -145,7 +168,12 @@ class Review:
                 [self.ids["planner"], self.result["judgments"]["selection"], "rules"]
             )
             item = next(r for r in fresh["candidates"] if r["sku"] == sku)
-            reasons = [REASONS[k] for k in item["reasons"]]
+            reasons = [REASONS[k] for k in item["reasons"]
+                       if not ((limit or pending) and k == "insufficient_stock")]
+            if pending:
+                reasons.insert(0, "库存待核实")
+            if limit and limit["count"] < c.quantity:
+                reasons.insert(0, f"按盘点结果还差 {c.quantity - limit['count']} 件")
             chosen = self.result["sku"]
             if reasons:
                 text = "未入选，" + "、".join(reasons) + "。"
@@ -154,7 +182,13 @@ class Review:
             else:
                 text = f"符合条件，但{chosen}的活动优先级更高。"
             n = item["available"]
-            text += f"可售{str(n) + '件' if n is not None else '量未知'}，要求{c.quantity}件；单件利润{yuan(item['margin'])}，底线{yuan(c.min_margin)}。"
+            if pending:
+                text += f"账面可售 {n} 件，尚未确认实际可售量，"
+            elif limit:
+                text += f"账面可售 {n} 件，盘点上限为 {limit['count']} 件，"
+            else:
+                text += "可售量未知，" if n is None else f"可售{n}件，"
+            text += f"要求{c.quantity}件。单件利润{yuan(item['margin'])}，底线{yuan(c.min_margin)}。"
             if self.result.get("alternative"):
                 alt = self.result["alternative"]
                 text += f"备选{alt['sku']}限量{alt['quantity']}件，尚需批准。"

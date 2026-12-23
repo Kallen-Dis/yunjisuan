@@ -66,8 +66,18 @@ def compare(index, previous, current):
         price, stock = new_prices[sku], new_stock[sku]
         details.append(dict(sku=sku, available=stock["available"], margin=price["margin"],
                             pay_price=price["pay_price"], stock=stock["fact_id"], price=price["fact_id"]))
-    return dict(previous=previous["id"], current=current["id"], before=before, after=after,
-                changed=changed, cases=cases, minimal=minimal, comparisons=comparisons, details=details)
+    result = dict(previous=previous["id"], current=current["id"], before=before, after=after,
+                  changed=changed, cases=cases, minimal=minimal, comparisons=comparisons, details=details)
+    from .stock_alerts import bounded_offer
+    from .brief import plan_limits
+    for row, output, stock in ((previous, old, old_stock), (current, new, new_stock)):
+        caps = plan_limits(index, row["id"], stock)
+        if caps:
+            prior = (r for r in index.values() if r["seq"] < row["seq"])
+            offer = bounded_offer(output, prior, output["constraints"]["region"])
+            result.setdefault("stock_checks", {})[row["id"]] = dict(
+                limits=caps, alternative=offer.get("alternative"))
+    return result
 
 
 def latest_change(records):

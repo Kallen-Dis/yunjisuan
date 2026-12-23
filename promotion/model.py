@@ -73,7 +73,7 @@ def resolution_instruction(checks):
     )
 
 
-def resolution_prompt(row):
+def resolution_prompt(row, *, stock_review=False):
     """Keep the proposed and observed quantities distinct within a short reply."""
     sku, n, value = row["sku"], row["claimed"], row["verified"]
     if value is None:
@@ -85,6 +85,9 @@ def resolution_prompt(row):
         fact = f"{sku}{label}{n}件，实际可售{value}件"
     verdict = "主张不成立" if row["status"] == "rejected" else (
         "库存足够" if row["metric"] == "quantity" else "主张成立")
+    # A negation dropped by the local model reverses the decision.
+    if stock_review and row["metric"] == "stock" and row["status"] == "rejected":
+        verdict = "拒绝该主张"
     return f"{fact}，{verdict}"
 
 
@@ -154,9 +157,13 @@ class Model:
                 # A five-product JSON reply can exceed the default 128 tokens.
                 # Keep one call per dispatch and leave short/control trials unchanged.
                 payload["max_tokens"] = context["reply_limit"] = min(384, 48 * len(checks))
+            # Stock-only recounts have their own wording. Keep mixed claims
+            # and the original control experiment reproducible.
+            stock_review = (self.mode == "local-llm" and self.separate_area
+                            and all(row["metric"] == "stock" for row in checks))
             payload["messages"][0]["content"] = resolution_instruction(checks)
             payload["messages"][1]["content"] = json.dumps(
-                {row["id"]: resolution_prompt(row) for row in checks}, ensure_ascii=False)
+                {row["id"]: resolution_prompt(row, stock_review=stock_review) for row in checks}, ensure_ascii=False)
         elif keyed_plan:
             allowed = [selection]
             context["summary_ref"] = selection

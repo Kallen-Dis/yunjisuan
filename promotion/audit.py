@@ -445,6 +445,13 @@ def replay_chat(records, catalog, *, finished):
             require(not invalidated, rid, "缺少产物失效记录")
         if kind == "event":
             require("stock_reports" not in data or data["type"] == "message", rid, "盘点记录来源错误")
+            if "pending_stock" in data:
+                from .count_language import pending_notices
+                require(data["type"] == "message", rid, "待核实库存来源错误")
+                pending_items_here = pending_notices(data["text"], c.region,
+                    data.get("stock_reports", []), data["claims"]) & set(catalog.priority)
+                require(pending_items_here and same_value(data["pending_stock"],
+                        dict(region=c.region, skus=sorted(pending_items_here))), rid, "待核实商品与原文不一致")
             if data["type"] in {"initial", "update"}:
                 require(data["source"] == "user", rid, "正式条件来源错误")
             require(not expected_dispatch and not pending_reuse and
@@ -486,7 +493,8 @@ def replay_chat(records, catalog, *, finished):
                     previous = active.get("planner")
                     require(previous and data.get("approved_plan") == previous and refs == [previous]
                             and data["source"] == "user", rid, "确认记录未引用当前方案")
-                    alt = index[previous]["data"]["output"].get("alternative")
+                    from .stock_alerts import bounded_offer
+                    alt = bounded_offer(index[previous]["data"]["output"], index.values(), c.region).get("alternative")
                     require(alt and alt["requires_approval"] and changes == {"quantity": alt["quantity"]},
                             rid, "确认的数量与备选不符")
                 c = c.update(changes, catalog.regions)

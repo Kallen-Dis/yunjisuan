@@ -40,21 +40,37 @@ def disagreements(index, out, stock, prices):
     return items
 
 
-def reductions(order, stock, prices, quantity, coupon, allowed=None):
+def plan_limits(index, plan_id, stock):
+    from .stock_alerts import offer_limits
+    plan = index[plan_id]
+    prior = (r for r in index.values() if r["seq"] < plan["seq"])
+    return offer_limits(prior, plan["data"]["output"]["constraints"]["region"], stock)
+
+
+def reductions(order, stock, prices, quantity, coupon, allowed=None, limits=None):
     options = []
     # Each SKU admits a rectangle of (positive quantity, nonnegative coupon).
     # Keep its largest feasible corner within the requested terms. Equal
     # corners go to the first eligible SKU in the original priority order.
     corners = {}
+    limits = limits or {}
+    earlier_caps = []
     for sku in order:
         n, cap = stock[sku]["available"], prices[sku]["max_coupon"]
+        if sku in limits and cap is not None:
+            n = limits[sku]["count"]
+            earlier_caps.append((stock[sku]["available"], cap, n))
         if n and cap is not None:
             amount = min(coupon, cap)
             if allowed is not None:
                 amount = max((v for v in allowed if v <= amount), default=None)
                 if amount is None:
                     continue
-            corners.setdefault((min(quantity, n), amount), sku)
+            count = min(quantity, n)
+            if any(ceiling >= amount and bound < count <= recorded
+                   for recorded, ceiling, bound in earlier_caps):
+                continue
+            corners.setdefault((count, amount), sku)
     best_coupon = -1
     for n, amount in sorted(corners, reverse=True):
         if amount <= best_coupon:
@@ -86,7 +102,8 @@ def session_review(session, plan_id):
                    else session.history.coupons_at_floor(c.min_margin))
         allowed.add(c.coupon)
         order = index[rules]["data"]["value"]["priority"]
-        one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed)
+        one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed,
+                              plan_limits(index, plan_id, stock))
         extra = [o for o in one_turn if o not in review["options"]
                  and session.preview_update({"coupon": o["coupon"], "quantity": o["quantity"]})["fits"]]
         if extra:
@@ -111,13 +128,17 @@ def explain(index, plan_id):
     order = index[rules]["data"]["value"]["priority"]
     c = out["constraints"]
     quantity, coupon, floor = c["quantity"], c["coupon"], c["min_margin"]
+    limits = plan_limits(index, plan_id, stock)
     details, options = [], []
     for sku in order:
         n, price = stock[sku]["available"], prices[sku]
         margin = price["margin"]
         reasons = []
-        if n is None:
+        if n is None or limits.get(sku, {}).get("pending"):
             reasons.append("库存待核实")
+        elif sku in limits and limits[sku]["count"] < quantity:
+            bound = limits[sku]["count"]
+            reasons.append(f"账面可售 {n} 件，盘点上限 {bound} 件，缺 {quantity - bound} 件")
         elif n < quantity:
             reasons.append(f"可售{n}件，缺{quantity - n}件")
         if price["pay_price"] <= 0:
@@ -143,7 +164,7 @@ def explain(index, plan_id):
         else:
             line += "该商品优先级最高。"
     else:
-        options = reductions(order, stock, prices, quantity, coupon)
+        options = reductions(order, stock, prices, quantity, coupon, limits=limits)
         line = f"{c['region']}当前没有已核实的商品能同时满足{quantity}件、{yuan(coupon)}券和{yuan(floor)}利润底线。"
         if not options:
             line += "在当前地区和利润底线下，仅调整限量和券额无法得到可发布方案。"

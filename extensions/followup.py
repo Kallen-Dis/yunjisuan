@@ -343,14 +343,16 @@ def answer(view, sku, q, decision):
             [*a["refs"], view.ids["planner"], view.result["judgments"]["selection"]]
         )
     )
+    if role == "stock" and sku in view.waiting:
+        return a
     if role == "stock":
-        n = row["available"]
+        n = view.limits.get(sku, {}).get("count", row["available"])
         if n is not None:
             if "翻倍" in q:
                 target = c.quantity * 2
                 diff = n - target
                 a["text"] += f"若数量翻倍到{target}件，" + (
-                    f"仍余{diff}件。" if diff >= 0 else f"还差{-diff}件。"
+                    f"仍余{diff}件。" if diff > 0 else "刚好够用。" if diff == 0 else f"还差{-diff}件。"
                 )
             if re.search("单|订单", q):
                 a["text"] += "按每单一件折算，实际可接单数取决于每单件数。"
@@ -400,7 +402,8 @@ def answer(view, sku, q, decision):
         )
         if chosen and sku != chosen:
             a["text"] += f"入选的{chosen}排第{order.index(chosen) + 1}位。"
-    if role in ("stock", "price"):
+    if role == "price" or (role == "stock" and sku not in view.limits):
+        # Snapshot checks can reject the very recount now limiting this item.
         _add_checks(a, view, sku, role, row)
     if any(k not in view.records for k in a["refs"]):
         raise ValueError("归档依据不完整。")

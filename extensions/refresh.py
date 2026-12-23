@@ -107,7 +107,12 @@ def drill(directory, save=False):
         for mode in MODES:
             dest = path.parent / mode
             cat = Catalog(path)
-            s, result = run(cat, mode, references.get(mode, {}).get("available"))
+            # Reproduce the original snapshot inquiry before chat stock reports.
+            from unittest.mock import patch
+            from functools import partial
+            from promotion.claims import parse_message
+            with patch("promotion.engine.parse_message", partial(parse_message, policy=13)):
+                s, result = run(cat, mode, references.get(mode, {}).get("available"))
             if save:
                 s.trace.write(dest)
             (log,) = dest.glob("*/trace.jsonl")

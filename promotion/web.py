@@ -2,7 +2,6 @@
 
 import argparse
 from hashlib import sha256
-from tempfile import TemporaryDirectory
 from copy import copy, deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -17,7 +16,7 @@ from extensions.workbench import SIZES, Scenarios
 from .agents import ROLE_NAMES, ROLES
 from .audit import (check_lineage, check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
 from .brief import explain, session_review, yuan
-from .data import Catalog, Constraints, money, read_json, same_value, unique_fields
+from .data import Catalog, Constraints, money, read_json, same_value, unique_fields, staging_directory
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, STRATEGIES, trace_metrics
 from .evaluation import load_cases, score_records
 from .independent import checked_rows, run_independent
@@ -135,7 +134,9 @@ def read_archive(file, catalog, *, view=None):
         view = read_json(file)
     require(view["id"] == file.stem and view["kind"] in ("chat", "spot")
             and isinstance(view["title"], str) and view["records"], file.name, "历史记录不完整")
-    datetime.fromisoformat(view["updated"])
+    # An archive must be safe to serialize back to the browser, including metadata.
+    json.dumps(view, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    view["updated"] = datetime.fromisoformat(view["updated"]).isoformat()
     rows = view["records"]
     index = {}
     for seq, row in enumerate(rows, 1):
@@ -300,7 +301,7 @@ class Workspace:
         file = self.directory / (view["id"] + ".json")
         raw = json.dumps(view, ensure_ascii=False, allow_nan=False).encode("utf-8")
         # Keep the temporary file on the same volume as the destination.
-        with TemporaryDirectory(dir=self.directory) as staging:
+        with staging_directory(self.directory) as staging:
             temporary = Path(staging) / file.name
             temporary.write_bytes(raw)
             self.scenarios.catalog(view.get("scenario", "standard")).check_source()
@@ -608,6 +609,8 @@ def handler_for(workspace):
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] == "questions":
                     self.reply(workspace.ask(parts[2], payload))
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] in ("events", "preview"):
+                    if parts[3] == "events" and not payload.get("last"):
+                        raise SessionChanged("缺少会话版本，请刷新后再操作。")
                     self.reply(workspace.apply(parts[2], payload, preview=parts[3] == "preview"))
                 else:
                     self.reply({"error": "未找到该操作。"}, 404)

@@ -203,6 +203,55 @@ class EdgeTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 money(source)
 
+    def test_restart_isolates_unreadable_metadata_and_preserves_draft(self):
+        with TemporaryDirectory() as tmp:
+            w = Workspace(self.catalog, Model(), tmp)
+            draft = w.create_chat({})
+            bad = w.create_chat({})
+            file = Path(tmp) / (bad["id"] + ".json")
+            for invalid in (float("nan"), float("inf"), chr(0xd800)):
+                with self.subTest(invalid=repr(invalid)):
+                    raw = json.dumps(dict(bad, extra=invalid)).encode()
+                    file.write_bytes(raw)
+                    restart = Workspace(self.catalog, Model(), tmp)
+                    self.assertIn(file.name, restart.archive_errors)
+                    self.assertNotIn(bad["id"], restart.views)
+                    restored = restart.view(draft["id"])
+                    self.assertFalse(restored["editable"])
+                    self.assertIsNone(restored["final_id"])
+                    self.assertEqual(restored["status"], "active")
+                    self.assertEqual(file.read_bytes(), raw)
+
+    def test_cleanup_failure_after_atomic_replacement(self):
+        with TemporaryDirectory() as tmp:
+            w = Workspace(self.catalog, Model(), tmp)
+            v = w.create_chat({})
+            key = v["id"]
+            v = w.apply(key, dict(action="coupon", coupon="35"))
+            path = Path(tmp) / (key + ".json")
+            before = path.read_bytes()
+            change = dict(action="message", text="B刚刚又卖出10件", last=v["records"][-1]["id"])
+            for operation in ("write_bytes", "replace"):
+                with patch.object(Path, operation, side_effect=PermissionError), self.assertRaises(PermissionError):
+                    w.apply(key, change)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(w.view(key), v)
+            cleanup = TemporaryDirectory.cleanup
+
+            def interrupted(stage):
+                cleanup(stage)
+                raise PermissionError("Temporary directory busy")
+
+            with patch.object(TemporaryDirectory, "cleanup", interrupted):
+                v = w.apply(key, change)
+                self.assertEqual(v["output"]["status"], "blocked")
+                self.assertEqual(json.loads(path.read_bytes())["records"], v["records"])
+                v = w.apply(key, dict(action="message", text="B复点205件"))
+                self.assertEqual(v["output"]["status"], "ready")
+                v = w.apply(key, dict(action="finish"))
+            self.assertFalse(v["editable"])
+            self.assertEqual(Workspace(self.catalog, Model(), tmp).view(key)["output"], v["output"])
+
     def test_http_precision_duplicate_and_stale_submissions(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -230,7 +279,13 @@ class EdgeTests(unittest.TestCase):
             try:
                 for action in ("preview", "events"):
                     for raw in ('20.0000000000000000000000000001', '20,"coupon":35', '"3_5"', '20.001'):
-                        self.assertEqual(post('{"action":"coupon","coupon":' + raw + '}', action)[0], 400)
+                        self.assertEqual(post('{"action":"coupon","last":"' + rev + '","coupon":' + raw + '}', action)[0], 400)
+                        self.assertEqual(w.view(key)["records"][-1]["id"], rev)
+                for action in ("finish", "approve_limit", "coupon", "message", "conditions"):
+                    for version in ({}, {"last": None}, {"last": ""}, {"last": rev + "-old"}):
+                        status, error = post(json.dumps(dict(action=action, coupon="35", text="B只剩100件", **version)))
+                        self.assertEqual((status, error["code"]), (409, "session_changed"))
+                        self.assertTrue(w.view(key)["editable"])
                         self.assertEqual(w.view(key)["records"][-1]["id"], rev)
                 body = json.dumps(dict(action="coupon", last=rev, coupon=26.01))
                 with patch.object(Path, "replace", side_effect=PermissionError):
