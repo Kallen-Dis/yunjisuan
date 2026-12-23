@@ -1,6 +1,6 @@
 # 电商促销决策系统 · 单品促销
 
-[智能体单测](docs/agent-spot-checks.md)
+[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [报告源稿](docs/experiment-report.md) · [智能体单测](docs/agent-spot-checks.md)
 
 主实验的[逐例结果](evidence/scheduling/input-review/comparison/report.csv)对应报告第 4 节。在网页右栏进入“策略对照”，默认显示主实验。若已切到早期记录，点击“查看主实验”即可返回。
 

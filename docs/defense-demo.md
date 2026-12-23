@@ -1,6 +1,6 @@
 # 十分钟答辩演示脚本
 
-答辩前在仓库根目录运行 `python -m promotion.web --offline`，打开 `http://127.0.0.1:8765`。准备[四案例复测](../evidence/scheduling/input-review/README.md)。主讲操作网页并讲业务与证据，组员演示历史复用并讲实验。老师抽测时可任选角色与输入。
+答辩前在仓库根目录运行 `python -m promotion.web --offline`，打开 `http://127.0.0.1:8765`。准备[正式报告](experiment-report.md)第 4 节和[四案例复测](../evidence/scheduling/input-review/README.md)。主讲操作网页并讲业务与证据，组员演示历史复用并讲实验。老师抽测时可任选角色与输入。
 
 现场网页使用 `--offline` 运行实际业务、调度与证据逻辑。讲到模型调用和 Token 时切换到归档的 Qwen2.5 真实模型结果。提前打开 PowerShell，备好后文的终端操作。
 
