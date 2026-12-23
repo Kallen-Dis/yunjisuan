@@ -35,6 +35,186 @@ class LinkedInventory(unittest.TestCase):
         v = self.w.apply(self.key, dict(action="message", text=text))
         return v["records"][-1]["id"]
 
+    def test_sale_after_recount_from_either_chat(self):
+        v = self.act(1, "message", "B复点205件")
+        for direct in (True, False):
+            if direct:
+                v = self.act(v["revision"], "message", "B刚刚又卖出10件")
+            else:
+                self.p["anchor"] = self.report("华东仓B已冻结10件")
+                v = process(self.w, self.p)
+            self.assertIn("B", v["stock_disputes"])
+            for option in v["options"].values():
+                self.assertNotIn("B", option["units"])
+            v = self.act(v["revision"], "message", "B复点200件")
+            self.assertNotIn("B", v.get("stock_disputes", {}))
+            self.assertEqual(v["stock_limits"]["B"]["free"], 168)
+
+    def test_restart_keeps_parent_when_combination_is_unavailable(self):
+        self.report("B复点205件")
+        original = self.path.read_bytes()
+        altered = json.loads(original)
+        altered["revision"] += 1
+        for value in (None, original[:40], json.dumps(altered).encode()):
+            with self.subTest(missing=value is None):
+                if value is None:
+                    self.path.unlink()
+                else:
+                    self.path.write_bytes(value)
+                fresh = Workspace(self.cat, Model(), self.root)
+                self.assertIn("joint/" + self.path.name, fresh.meta()["unavailable_archives"])
+                self.assertFalse(fresh.view(self.key).get("hasCombination"))
+                self.assertTrue(fresh.view(self.key)["combination_error"])
+                self.assertEqual(fresh.view(self.key)["records"], self.w.view(self.key)["records"])
+                if value is not None:
+                    self.assertEqual(self.path.read_bytes(), value)
+        self.path.write_bytes(original)
+        fresh = Workspace(self.cat, Model(), self.root)
+        self.assertEqual(fresh.archive_errors, {})
+        self.assertTrue(fresh.view(self.key)["hasCombination"])
+        self.assertFalse(fresh.view(self.key)["editable"])
+
+    def test_joint_storage_interruption(self):
+        from unittest.mock import patch
+        before = self.path.read_bytes()
+        with patch("promotion.joint.os.replace", side_effect=PermissionError), self.assertRaises(PermissionError):
+            self.act(1, "message", "B已冻结10件")
+        self.assertEqual(self.path.read_bytes(), before)
+        cleanup = tempfile.TemporaryDirectory.cleanup
+
+        def interrupted(stage):
+            cleanup(stage)
+            raise PermissionError("Temporary directory busy")
+
+        with patch.object(tempfile.TemporaryDirectory, "cleanup", interrupted):
+            saved = self.act(1, "message", "B已冻结10件")
+        self.assertIn("B", saved["stock_disputes"])
+        self.assertEqual(saved["revision"], 2)
+        self.assertEqual(process(self.w, self.p), saved)
+        with self.assertRaises(ValueError):
+            self.act(1, "message", "B已冻结10件")
+        self.assertEqual(process(self.w, self.p), saved)
+
+    def test_exclude_disputed_sku_until_recount(self):
+        v = self.act(1, "message", "B复点100件，B复点130件")
+        self.assertIn("B", v["stock_disputes"])
+        self.assertIsNone(v["selected"])
+        for opt in v["options"].values():
+            self.assertNotIn("B", opt["units"])
+        v = self.act(2, "conditions", dict(hold=40))
+        self.assertEqual(v["selected"]["units"], {"A":290, "C":110})
+        v = self.act(3, "message", "华东仓B复点120件")
+        self.assertEqual(v["stock_limits"]["B"]["free"], 80)
+        self.assertIsNone(v["selected"])
+        self.assertEqual(v["options"]["profit"]["units"]["B"], 80)
+        with self.assertRaises(ValueError):
+            self.act(4, "finish")
+        self.act(4, "choose", "profit")
+        self.assertEqual(self.act(5, "finish"), process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_conflict_does_not_leak_into_recovery_or_other_region(self):
+        self.p["anchor"] = self.report("华东仓B复点100件，B复点130件")
+        v = process(self.w, self.p)
+        self.assertIn("B", v["stock_disputes"])
+        v = self.act(1, "conditions", dict(quantity=500, budget=0, slots=1))
+        self.assertTrue(v["paths"])
+        for path in v["paths"]:
+            self.assertNotIn("B", path["plan"]["units"])
+        path = v["paths"][0]
+        v = self.act(2, "conditions", dict(slots=path["slots"], budget=path["increase"]))
+        self.assertTrue(v["options"])
+        self.assertNotIn("B", v["selected"]["units"])
+        v = self.act(3, "conditions", dict(region="华南", quantity=200))
+        self.assertNotIn("stock_disputes", v)
+        self.assertIn("B", v["options"]["profit"]["units"])
+        v = self.act(4, "conditions", dict(region="华东"))
+        self.assertIn("B", v["stock_disputes"])
+        self.assertNotIn("B", v["options"]["profit"]["units"])
+        self.assertEqual(self.act(5, "finish"), process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_partial_recount_sync_and_reopen(self):
+        self.p["anchor"] = self.report("B只剩100件")
+        self.assertEqual(process(self.w, self.p)["stock_limits"]["B"]["free"], 68)
+        self.p["anchor"] = self.report("华东仓复点后，B可售205件。")
+        v = process(self.w, self.p)
+        self.assertEqual(v["stock_limits"]["B"]["free"], 173)
+        choice = self.act(1, "choose", "profit")
+        self.assertEqual(choice["selected"]["units"]["B"], 100)
+        self.assertEqual(self.act(2, "finish"), process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_saleable_subset_incoming_and_submit(self):
+        self.p["anchor"] = self.report("B复点205件，其中100件可售")
+        v = process(self.w, self.p)
+        self.assertEqual(v["stock_limits"]["B"]["free"], 68)
+        self.assertFalse(v.get("stock_disputes"))
+        self.assertIsNone(v.get("selected"))
+        with self.assertRaises(ValueError):
+            self.act(1, "finish")
+        self.act(1, "choose", "profit")
+        final = self.act(2, "finish")
+        self.assertEqual(final["selected"]["units"], dict(A=222, B=68, C=110))
+        self.assertEqual(final, process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_direct_recount_resolves_only_the_verified_saleable_quantity(self):
+        v = self.act(1, "message", "B复点205件，B复点可售100件")
+        self.assertEqual(v["stock_disputes"]["B"]["status"], "conflict")
+        with self.assertRaises(ValueError):
+            self.act(2, "finish")
+        v = self.act(2, "message", "B复点205件，其中只有100件可售")
+        self.assertFalse(v.get("stock_disputes"))
+        self.assertEqual(v["stock_limits"]["B"]["free"], 68)
+        self.assertTrue(v["options"])
+        for option in v["options"].values():
+            self.assertLessEqual(option["units"].get("B", 0), 68)
+        self.act(3, "choose", "profit")
+        final = self.act(4, "finish")
+        self.assertEqual(final["selected"]["units"]["B"], 68)
+        self.assertEqual(final, process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_archive_checks_both_revisions(self):
+        from promotion.web import SessionChanged
+        last = self.p["anchor"]
+        req = dict(action="finish", last=last)
+        for rev in (None, True, 0, 2, "1"):
+            with self.assertRaises(SessionChanged):
+                self.w.apply(self.key, dict(req, archive_joint_revision=rev))
+        self.act(1, "choose", "profit")
+        with self.assertRaises(SessionChanged):
+            self.w.apply(self.key, dict(req, archive_joint_revision=1))
+        self.assertTrue(self.w.view(self.key)["editable"])
+        self.assertFalse(process(self.w, self.p)["closed"])
+        final = self.w.apply(self.key, dict(req, archive_joint_revision=2))
+        self.assertFalse(final["editable"])
+        self.assertFalse(process(self.w, self.p)["closed"])
+        with self.assertRaises(ValueError):
+            self.act(2, "finish")
+
+    def test_closed_combination_does_not_need_archive_warning(self):
+        from promotion.web import SessionChanged
+        final = self.act(1, "finish")
+        req = dict(action="finish", last=self.p["anchor"])
+        with self.assertRaises(SessionChanged):
+            self.w.apply(self.key, dict(req, archive_joint_revision=1))
+        self.assertFalse(self.w.apply(self.key, req)["editable"])
+        self.assertEqual(final, process(Workspace(self.cat, Model(), self.root), self.p))
+
+    def test_later_count_replaces_only_the_correct_warehouse(self):
+        self.p["anchor"] = self.report(
+            "华东仓复点：A库存300件，其中240件可售，B库存205件，其中100件可售，C库存110件")
+        self.assertEqual(self.act(1, "choose", "profit")["selected"]["units"]["B"], 68)
+        latest = self.report("华南仓复点：A库存120件，B库存150件，华东仓复点："
+                             "A库存300件，B库存205件，C库存110件，B更正为90件")
+        with self.assertRaises(ValueError):
+            self.act(2, "finish")
+        self.p["anchor"] = latest
+        current = process(self.w, self.p)
+        self.assertIsNone(current["selected"])
+        self.assertEqual(current["stock_limits"]["B"]["free"], 58)
+        self.act(2, "choose", "profit")
+        closed = self.act(3, "finish")
+        self.assertEqual(closed["selected"]["units"], dict(A=232, B=58, C=110))
+        self.assertEqual(closed, process(Workspace(self.cat, Model(), self.root), self.p))
+
     def test_read_only_and_stale_choice(self):
         old = self.path.read_bytes()
         anchor = self.report()

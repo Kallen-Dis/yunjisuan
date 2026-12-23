@@ -25,7 +25,8 @@ def collect():
     for strategy in STRATEGIES:
         p = parent(strategy)
         for text in OBSERVATIONS + CONTROLS:
-            changed = text in OBSERVATIONS
+            # An explicit saleable quantity is now treated as a stock observation.
+            changed = text in OBSERVATIONS or text == "商品 B 可售库存为 40 件。"
             records = run(cat, strategy, text)
             audit(records, cat)
             status = records[-1]["data"]["status"]
@@ -49,6 +50,7 @@ def variations():
     from .claims import parse_message
     cat = Catalog()
     positives = [
+        "商品{s}刚刚清点完，只剩下{n}件。",
         "{s}的可售库存现为{n}件。",
         "仓库刚刚盘点，商品{s}还剩{n}件。",
         "{s}库存已降为{n}件。",
@@ -83,9 +85,17 @@ def main():
     require(not failures, f"库存解析不符 {failures[:3]}")
     print(total, "条商品和数量组合的解析结果符合预期。")
     rows = collect()
-    require(same_value(rows, read_json(HERE / "after.json")), "复验结果与当前记录不同")
+    stored = read_json(HERE / "after.json")
     old = read_json(HERE / "before.json")
-    for a, b in zip(old, rows, strict=True):
+    for a, archived, b in zip(old, stored, rows, strict=True):
+        require(a["text"] == b["text"] and a["strategy"] == b["strategy"], "输入不同")
+        if b["text"] == "商品 B 可售库存为 40 件。":
+            require(archived["text"] == b["text"] and archived["strategy"] == b["strategy"]
+                    and archived["status"] == "ready" and not archived["paused"]
+                    and archived["units"]["B"] == 100 and not archived["changed"], "历史库存对照不符")
+            require(b["single_ok"] and b["joint_ok"] and b["units"] == {"A":282,"B":8,"C":110}, b["text"])
+            continue
+        require(same_value(b, archived), b["text"])
         require(all(a[k] == b[k] for k in ("text", "strategy", "changed")), "两版输入不一致")
         require(b["single_ok"] and b["joint_ok"], b["text"])
     print("两版输入一致。当前版本通过", len(rows), "组单品与组合核查。")

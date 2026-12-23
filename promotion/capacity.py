@@ -1,4 +1,6 @@
 """Use the lower of the catalog and explicit counts; never inflate stock."""
+from .stock_alerts import replaces_prior
+
 from .portfolio import GOALS, maximum, solve, verify, recovery_paths
 
 
@@ -16,13 +18,9 @@ def observations(events, region, stock):
             if report["region"] != region or k not in stock or stock[k]["available"] is None:
                 continue
             snapshot = stock[k]["available"]
-            if report.get("supersedes") and report["recount"] and count <= snapshot:
+            if replaces_prior(report, row["claims"], snapshot):
                 active.pop(k, None)
-            if (report["recount"] and count == snapshot
-                    and all(c["claimed"] == count for c in row["claims"]
-                            if c["sku"] == k and c["metric"] == "stock")):
-                active.pop(k, None)
-            elif count < snapshot and (k not in active or count < active[k]["count"]):
+            if count < snapshot and (k not in active or count < active[k]["count"]):
                 active[k] = dict(count=count, event=row["event"])
     return active
 
@@ -59,6 +57,7 @@ def reconsider(m, previous):
     """Reprice every objective on the same restricted rows, without automatic approval."""
     q = m.req
     m.rows = limited_rows({k: dict(**m.stock[k], **m.prices[k]) for k in m.cat.priority}, m.caps)
+    m.rows = m.confirmed_rows(m.rows)
     options = {}
     for goal in GOALS:
         plan = solve(q, m.rows, goal)
@@ -86,51 +85,48 @@ def reconsider(m, previous):
     return why + "请重新选择组合，再确认分配。"
 
 
-def active_counts(records, catalog, region):
-    events = sources(records)
-    if not events:
-        return {}
+def _snapshot(catalog, region):
     stock = {}
     for k in catalog.priority:
         row = catalog.stock.get((k, region))
         if row is not None:
             stock[k] = dict(available=max(0, row["on_hand"]-row["reserved"]-row["safety"]))
-    return observations(events, region, stock)
+    return stock
+
+
+def active_counts(records, catalog, region):
+    events = sources(records)
+    return observations(events, region, _snapshot(catalog, region)) if events else {}
 
 
 def annotate(view, catalog):
     if view.get("kind") != "chat":
         return
     limits = active_counts(view["records"], catalog, view["constraints"]["region"])
+    from .stock_alerts import pending_limits
+    # A later decrease must not invalidate the earlier verified recount.
+    stock = _snapshot(catalog, view["constraints"]["region"])
+    for sku in pending_limits(view["records"], view["constraints"]["region"], stock):
+        limits.pop(sku, None)
     view.pop("stock_limits", None)
     if limits:
         view["stock_limits"] = limits
         review = view.get("review")
         if review:
+            output = view.get("output") or {}
+            selected = output.get("sku")
+            if selected in limits:
+                cap = limits[selected]["count"]
+                review["summary"] = (f"商品 {selected} 账面可售 {output['available']} 件，"
+                                     f"本次按盘点结果最多可售 {cap} 件，满足活动限量 {output['quantity']} 件。"
+                                     f"单件利润为 {output['margin'] / 100:.2f} 元，符合最低利润要求。")
+            for group in review.get("conflicts", []):
+                sku = group["sku"]
+                if group["metric"] == "stock" and sku in limits:
+                    group["summary"] = (f"商品 {sku} 的历次库存反馈不同。账面可售 {group['verified']} 件，"
+                                        f"本次可用上限为 {limits[sku]['count']} 件。")
             for field in ("options", "extra_options"):
                 if field in review:
                     review[field] = [tip for tip in review[field]
                                      if tip["sku"] not in limits
                                      or tip["quantity"] <= limits[tip["sku"]]["count"]]
-
-
-def explain_limit(review, sku, role, text, result):
-    if role not in ("stock", "plan"):
-        return
-    info = active_counts(review.records.values(), review.catalog, review.c.region).get(sku)
-    if not info:
-        return
-    n = info["count"]
-    row = review.candidates[sku]
-    amount = review.c.quantity
-    label = (f"商品 {sku} 在{review.c.region}仓账面可售 {row['available']} 件。"
-             f"根据盘点反馈，本次可用上限为 {n} 件。")
-    if role == "stock":
-        target = 2 * amount if "翻倍" in text else amount
-        gap = n - target
-        comparison = f"还差 {-gap} 件" if gap < 0 else f"还剩 {gap} 件" if gap else "刚好够用"
-        result["text"] = label + f"活动需要 {target} 件，{comparison}。提高限量前仍需重新核查。"
-    else:
-        result["text"] = result["text"].replace(f"可售{row['available']}件，要求", f"账面可售{row['available']}件，活动要求")
-        result["text"] += f"\n盘点反馈仍有效，实际分配上限为 {n} 件。"
-    result["refs"] = list(dict.fromkeys([*result["refs"], info["event"]]))

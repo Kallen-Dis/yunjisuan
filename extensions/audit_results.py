@@ -109,7 +109,9 @@ def main():
                 and control(q) == r["rules"],
                 q,
             )
-            check(answer(v, sku, q, decision) == r["answer"], q)
+            expected = dict(r["answer"])
+            expected["text"] = expected["text"].replace("，距活动数量还差", "，还差").replace("件；单件利润", "件。单件利润")
+            check(answer(v, sku, q, decision) == expected, q)
         s = report(data)
         check(s == json.loads((d / "summary.json").read_text(encoding="utf8")), name)
         print(

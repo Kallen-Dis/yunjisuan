@@ -1,4 +1,43 @@
-# 电商促销决策系统
+# 电商促销决策系统 · 单品与组合促销
+
+[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [报告源稿](docs/experiment-report.md) · [智能体单测](docs/agent-spot-checks.md)
+
+## 启动
+
+解压后进入包含本说明和 promotion 目录的项目根目录。离线演示使用 Python 3.10 或更高版本的标准库。请直接运行解压出的代码。离线模式验证调度、核查和分配逻辑，真实模型的配置见下文“接入大模型”。
+
+```powershell
+python --version
+python -B -m promotion.web --offline --port 8765
+```
+
+在浏览器打开 http://127.0.0.1:8765/ 。停止服务可在终端按 Ctrl+C。改用已下载的模型时，将 `--offline` 替换为 `--local-model "模型目录"`。
+
+## 复点与限量核查
+
+在基础五款场景新建会话，使用华东仓、限量 200 件、最低单件利润 15 元和 24 回合。将优惠券由 20 元调到 35 元，选品应从 A 变为 B。
+
+1. 发送“华东仓刚盘点完，商品 B 只剩 100 件。”此时暂停发布。保留当前会话，先不要点“结束并保存”。
+2. 在暂停提示下核对华东仓和商品 B，填入 205，点击“确认复点”。也可以发送“华东仓商品 B 复点后可售 205 件。”两种操作都由库存助手核查。此时 200 件的方案恢复可提交，库存表仍为 210 件。
+3. 将限量提高到 206 件，核对缺口为 1 件。再改为 211 件，确认备选限量为 205 件。批准缩量并提交，重新打开归档核对结果。
+
+仅填写已经核实的可售件数。输入数量不足时继续暂停，超过账面上限时先核对库存记录。回合耗尽后需保存并新建会话。
+
+## 组合分配复验
+
+另开华东基础会话，保留 20 元券和 15 元利润底线。点击“组合协作”，设置目标 400 件、最多 3 款、B 追加券 0 元、券费上限 8000 元、预留商品 B、预留 0 件，经营偏好留空，组合回合上限设为 48。利润最高方案应为 A 80 件、B 210 件、C 110 件。
+
+在同一组合中把 B 追加券调为 10 元、额外预留调为 32 件、券费上限调为 9000 元。发出“B库存待确认”，原分配暂停确认。核对商品 B，填写可售 120 件并确认复点。重新选择利润最高方案，核对 A 202 件、B 88 件、C 110 件后再确认。总券费为 8880 元。先确认组合，再结束单品会话。
+
+## 测试与运行记录
+
+```powershell
+python -B -m unittest discover -s tests
+python -B -m unittest discover -s extensions -t .
+python -B -m promotion chat --offline --case E02
+```
+
+E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元。两种调度策略的原始实验见[逐例记录](evidence/final-submission/README.md)。[复点记录](evidence/stock-review/recount.json.gz)解压后为 JSON 数组。按 case 和 strategy 区分案例与策略，steps 列出操作和结果，records 记录单品讨论。组合讨论的历史和依据在 joint 字段。
 
 ## 库存和利润同时变化时的处理
 
@@ -46,7 +85,7 @@
 
 启动单品群聊，选择华东仓和基础 5 款商品，保留 200 件的活动限量，点击“调整优惠券”将面额改为 35 元。策划选出商品 B 后，发送“华东仓刚盘点完，商品 B 只剩 100 件。”
 
-库存表显示可售 210 件，盘点数量比活动限量少 100 件。此时可以查看两项数据的来源，结束并保存会话后仍显示暂停发布。要在同一会话中继续核查，请先不要结束会话。模拟重新盘点后，若确认库存表正确，发送“商品 B 重新盘点后可售 210 件。”即可看到方案恢复为可发布。若实际仍为 100 件，可调整活动限量后重新核查。
+库存表显示可售 210 件，盘点数量比活动限量少 100 件。此时可以查看两项数据的来源，结束并保存会话后仍显示暂停发布。要在同一会话中继续核查，请先不要结束会话。发送“华东仓重新盘点后，商品 B 可售 205 件。”即可看到 200 件的方案恢复为可发布。将限量提高到 206 件时应再次暂停。复点结果在账面可售范围内生效，账面仍为 210 件。
 
 在项目根目录运行 `python -B -m promotion.stock_review`，可[复验库存冲突与追问结果](evidence/stock-review/README.md)。复验读取已保存的模型记录，无需联网。
 
@@ -83,23 +122,23 @@
 
 单品群聊默认华东、200 件、20 元券。发送“商品 B 可售 500 件，商品 A 的单件利润为 1 元。”，当前初稿选择 A，定价先核查。新建会话并将券改为 35 元后再次发送，初稿改选 B，库存先核查。动态调度在两个角色都要核查时先比较上次选品涉及的不同指标数，再比较各自待查的不同指标数。平局仍先库存。重复同一指标不会加权。剩余回合不足时，只保存核查进度，不能提交未核实的方案。
 
-- `python -B -m promotion.review_study` 在本版复跑 64 组调度和 860 条构造消息。上版同输入结果见 [对照说明](evidence/recheck/README.md)。
-- `python -B -m promotion.repeated_check` 逐条复算增强版 24 次单品实测和 6 次组合实测。回放不请求模型。
-- 在配好本地模型的增强版重新实测，使用 `python -B -m promotion compare --local-model "模型目录" --repeat 3 --max-turns 9 --out runs/repeats`。三种表述的组合实测使用 `python -B -m promotion.review_variants --local-model "模型目录" --out runs/wording`，每次指定未创建的输出目录。
+- `python -B -m promotion.review_study` 复核 64 组调度和 860 条构造消息。运行记录见[测试说明](evidence/recheck/README.md)。
+- `python -B -m promotion.repeated_check` 逐条复算 24 次单品实测和 6 次组合实测。回放不请求模型。
+- 配置好本地模型后重新实测，使用 `python -B -m promotion compare --local-model "模型目录" --repeat 3 --max-turns 9 --out runs/repeats`。三种表述的组合实测使用 `python -B -m promotion.review_variants --local-model "模型目录" --out runs/wording`，每次指定未创建的输出目录。
 
 ## 从单品群聊接续组合促销
 
 在根目录运行 `python -B -m promotion.web --offline --port 8798`，打开[本机工作台](http://127.0.0.1:8798/)。要使用本地推理，把 `--offline` 换成 `--local-model "模型目录"`。基础五款会话生成初稿后，在消息框上方点“组合协作”。可修改目标、地区、券费、额外预留和偏好。原单品会话保留，组合讨论按进入时的快照单独存档，未确认的组合在重新打开时会核查单品群聊新增的盘点记录，其他活动条件仍以组合页为准。已确认的组合保留原记录。每个单品会话对应一条组合讨论，重新试验可新建会话。侧栏“组合试算”供单次计算。
 
-- 复现报告中“组合群聊”一节时把组合回合上限设为 60。选择动态调度或固定轮询。目标 400 件，额外预留 B 32 件，其他使用默认值。在组合输入框发送“仓库说B还剩五百件，先按四百件卖吧”。换华南并把预留改为 0。保持 9000 元预算，把上架款数上限改为 4。
+- 复现报告第 9 节时把组合回合上限设为 60。选择动态调度或固定轮询。目标 400 件，额外预留 B 32 件，其他使用默认值。在组合输入框发送“仓库说B还剩五百件，先按四百件卖吧”。换华南并把预留改为 0。保持 9000 元预算，把上架款数上限改为 4。
 - 在“调整组合条件”的经营偏好中依次填写“想尽可能多挣点”“希望这批货匀着卖”。本地模型可以建议目标，离线模式会对这两条要求澄清。明确选择券费最低后再确认组合。确认只保存在本机。切回单品可继续原会话。
-- 运行 `python -B -m promotion.joint_check`，以[动态](evidence/joint/dynamic.json)和[轮询](evidence/joint/round-robin.json)的模型原答逐步复算。组合试验在增强版实测，其他版本共用这组轨迹验证，未作重复采样。
+- 运行 `python -B -m promotion.joint_check`，以[动态](evidence/joint/dynamic.json)和[轮询](evidence/joint/round-robin.json)的模型原答逐步复算。此命令回放已有记录，不会重新请求模型。
 
 ## 组合促销试用
 
 在项目根目录运行 `python -B -m promotion.web --offline --port 8791`，打开 [本机首页](http://127.0.0.1:8791/)，从侧栏进入“组合促销”。单品群聊保留原有流程。组合页使用 SIM-001，默认输入可直接计算。页面金额单位为元，JSON 记录采用分。未启用模型时，经营偏好仅由规则识别。
 
-[设计与实验报告](output/pdf/experiment-report.pdf)的“组合促销”一节说明三种组合的取舍。运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放 两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
+[设计与实验报告](output/pdf/experiment-report.pdf)第 8 节说明三种组合的取舍。运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放 两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
 
 ## 单品促销与调度实验
 
@@ -114,32 +153,8 @@
 三个智能体共同决定一次单品促销能否发布、选择哪个 SKU、券额和限量。角色可独立运行，群聊默认使用动态调度，也可选择固定轮询或带历史复用的动态调度。模拟数据和实验问题都存放在本项目内。
 
 - [扩展商品纠偏、混合消息群聊与单款抽测](evidence/expanded/README.md) · 在仓库根目录用 `python -m extensions.verify` 离线复核。默认网页流程不变。
-- [调度优化前后对比、纠偏核验和逐例日志](evidence/scheduling/README.md)
-- [两人后续工作分工](docs/work-plan.md)
-- [组员执行清单](docs/teammate-checklist.md)
 - [三个智能体现场抽测](docs/agent-spot-checks.md)
-- [十分钟答辩演示脚本](docs/defense-demo.md)
-- [首轮真实模型实验与复现记录](evidence/real-model/README.md)
-- [提交版设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [原版实测](evidence/final-submission/README.md) · [优化版实测](evidence/scheduling/input-review/README.md)
-- [评分项答辩证据](docs/defense-evidence-map.md) · [连续变更与预算边界补充验证](evidence/boundary-validation/README.md)
-
-## 从仓库克隆到启动
-
-本地复测版请直接使用当前解压目录。以下克隆命令仅取得远端已合并的版本。
-
-需要 Git 和 Python 3.10 或更高版本。在 Windows PowerShell 中进入准备存放项目的目录，然后执行以下命令。离线运行只需要 Python 标准库。
-
-```powershell
-git clone https://github.com/Kallen-Dis/yunjisuan.git
-Set-Location yunjisuan
-python --version
-python -m unittest discover -s tests -v
-python -m promotion chat --offline --case E02
-```
-
-启动成功时，E02 先选 A，再因优惠券从 20 元提高到 35 元改选 B。最终输出应包含 `status=ready`、`sku=B`、`quantity=200` 和 `margin=2100`，即单件利润 21 元。终端会展示调度与角色发言，并给出结论 ID 和 `runs/chat/` 下的日志路径。
-
-如果 Git 提示本地代理连接失败，而且当前网络可直连 GitHub，可用 `git -c http.proxy= clone https://github.com/Kallen-Dis/yunjisuan.git` 重试。此设置只适用于同一条命令。
+- [设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [可编辑报告](docs/experiment-report.md) · [主实验记录](evidence/scheduling/input-review/README.md)
 
 ## 网页答辩 Demo
 
@@ -155,7 +170,7 @@ python -m promotion.web --offline
 2. 点击**库存纠偏演示**，系统会对当前方案的商品发出两条演示主张。确认库存助手复核，500 件库存与 400 件限量均被拒绝。
 3. 点击**提交方案**。在右栏点开库存依据、纠偏依据或最终结论，再点关联的原始记录。
 4. 点击右上**智能体抽测**，任选角色并修改输入。策划沿用归档的华东库存与 35 元券定价，可用 210 和 211 件测试边界。
-5. 在右栏切换到**策略对照**，默认显示原报告实测，点击**查看优化版复测**可切换到[优化版真实模型结果](evidence/scheduling/input-review/README.md)。两版均可逐例查看证据。
+5. 在右栏切换到**策略对照**，默认显示主实验。若已切到早期记录，点击**查看主实验**返回。核对报告第 4 节的[逐例结果](evidence/scheduling/input-review/comparison/report.csv)。每种策略的四个案例合计使用 4,212 Token。
 6. 在右上**设置**保存**动态调度＋历史复用**，新建会话后先把券额改为 35 元，再恢复为 20 元。打开右栏的定价复用依据，查看本次方案如何引用原定价产物。
 
 ### 在回合限制下调整优惠
@@ -251,7 +266,7 @@ python -m promotion chat --local-model $promoModelDir --case E02
 python -m promotion compare --local-model $promoModelDir
 ```
 
-E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码。四个对照案例的单次生成上限均为128 Token。群聊中同一角色一次核查三项及以上主张时，每项预留48 Token，单次最多384 Token。日志中的 reply_limit 记录调整后的上限，用量按实际生成统计。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。原报告的模型接入验证检查调用成功和 Token 数据。当前版本的 `model_verified` 还要求每次发言完整说明业务结果并引用对应证据。模型返回内容有遗漏时计入 `incomplete_model_calls`，调用或校验失败而采用规则说明时计入 `failed_model_calls`，两项均不能通过模型核验。离线模式不评价模型。详见[换输入复测与核验口径](evidence/scheduling/input-review/README.md)。
+E02 完成后核对终端 `metrics` 中的 `model_calls=5`、`successful_model_calls=5`、`failed_model_calls=0` 和大于零的 `total_tokens`。程序从 `--local-model` 指定的本地目录加载权重。本地推理使用贪心解码。四个对照案例的单次生成上限均为128 Token。群聊中同一角色一次核查三项及以上主张时，每项预留48 Token，单次最多384 Token。日志中的 reply_limit 记录调整后的上限，用量按实际生成统计。输入取聊天模板处理后的 Token ID 数，输出取实际生成的 Token ID 数，包括生成的终止标记。报告将业务断言与模型接入验证分开记录。`model_verified` 除检查调用成功和 Token 数据外，还要求每次发言完整说明业务结果并引用对应证据。模型返回内容有遗漏时计入 `incomplete_model_calls`，调用或校验失败而采用规则说明时计入 `failed_model_calls`，两项均不能通过模型核验。离线模式不评价模型。详见[换输入复测与核验口径](evidence/scheduling/input-review/README.md)。
 
 ### 兼容端点
 

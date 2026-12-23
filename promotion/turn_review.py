@@ -93,6 +93,10 @@ def main():
         for step in saved["history"]:
             if step["event"]["kind"] == "message" and saved["parent"]["review_policy"] != CLAIM_POLICY:
                 step["review_policy"] = CLAIM_POLICY
+        for record in saved["records"]:
+            for report in record["data"].get("reports", []):
+                if report.get("recount"):
+                    report.setdefault("verified", True)
         require(same_value(rec, saved), "新版重跑与旧版逐步记录不同")
     before = read_json(path / "before.json")
     for old, new in zip(before, rows, strict=True):

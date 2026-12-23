@@ -35,7 +35,10 @@ def check(cat, case, strategy, after=True, *, revision=1):
         event = dict(kind=kind)
         if value is not None:
             event["value"] = value
-        m.step(event,ReplyTape(Model()))
+        # Use the parser of the archived experiment.
+        from unittest.mock import patch
+        with patch("promotion.joint.CLAIM_POLICY", 17):
+            m.step(event,ReplyTape(Model()))
     send("conditions",dict(quantity=400,held_sku="B",hold=32))
     errors = []
     for i,t in enumerate(events):

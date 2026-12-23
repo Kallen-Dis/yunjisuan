@@ -2,10 +2,11 @@
 import re
 
 from .claims import WIDTH
-from .dispute import qualify, _NAMED
+from .count_language import explicit_result
+from .dispute import qualify, _NAMED, pending_items
 
 
-def sources(records):
+def sources(records, *, scoped=False):
     """Keep the warehouse at message time, even when a later event changes it."""
     area = None
     result = []
@@ -24,7 +25,8 @@ def sources(records):
         reports = event.get("stock_reports", [])
         explicit = {row["region"] for row in reports}
         region = next(iter(explicit)) if len(explicit)==1 else area
-        if not reports:
+        notice = explicit_result(text) if scoped == 5 else text
+        if not reports and not (scoped and pending_items(notice, region, extended=min(scoped, 4) if scoped >= 3 else False)):
             compact = re.sub(r"[ \t]+", "", text.translate(WIDTH))
             if r["id"] in outside and re.search(r"库存|盘点|复点|可售|还剩|只剩",compact):
                 result.append(dict(event=r["id"],text=text,region=area,reports=[],claims=[],ignored=True))
@@ -58,7 +60,7 @@ def receive(m, rows, refs):
         unclear = []
         start = len(m.trace.records)
         decisions = qualify(row["text"], region, claims, reports, unclear, m.open_cases,
-                            m.trace, raw, stock, strict=True)
+                            m.trace, raw, stock, strict=True, scoped=m.parent.get("confirmed_only", 0) if m.parent.get("confirmed_only", 0) >= 2 else False)
         if reports:
             m.observations.append(dict(event=row["event"], reports=reports, claims=claims))
         for issue in unclear:

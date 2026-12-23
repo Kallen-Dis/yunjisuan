@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 17
+CLAIM_POLICY = 24
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -377,6 +377,25 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
     if policy >= 14:
         from .stock_alerts import count_headers
         source_text = text
+        if policy >= 24:
+            from .count_language import explicit_result
+            text = explicit_result(text)
+        if policy >= 22:
+            from .count_language import count_lists, count_sections, count_corrections
+            if policy >= 23:
+                text = count_sections(text)
+            text = count_lists(text, detailed=policy >= 23)
+            if policy >= 23:
+                text = count_corrections(text)
+        if policy >= 20:
+            from .count_language import recount_context
+            text = recount_context(text, subset=policy >= 21)
+        if policy >= 19:
+            from .count_language import scope_recount
+            text = scope_recount(text)
+        if policy >= 18:
+            from .count_language import normalize_recount
+            text = normalize_recount(text)
         if policy >= 17:
             from .count_language import spoken_feedback
             text = spoken_feedback(text)
@@ -415,6 +434,15 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
     pattern = NUMBERED_HEAD if any(re.fullmatch(r"[A-Z][0-9]{5}", k) for k in catalog.products) else HEAD
     for line, section, pending in section_lines(text, areas, region, pattern, policy):
         parse_line(line, section, areas, catalog, region, claims, unclear, pattern, policy, pending, quantity, reports)
+    if policy >= 18 and reports:
+        from .count_language import qualify_recounts
+        qualify_recounts(source_text, reports, unclear)
+        if policy >= 20 and unclear:
+            from .count_language import conflicting_stock
+            for entry in reports:
+                if entry["recount"] and conflicting_stock(entry, unclear):
+                    entry["recount"] = False
+                    entry.pop("verified", None)
     if policy >= 14 and rewritten_header:
         for item in unclear:
             if item["text"] not in source_text:

@@ -74,7 +74,7 @@
         <aside class="insights" aria-label="证据与对照">
             <div class="insight-tabs" aria-label="查看内容">
                 <button type="button" id="tab-evidence" aria-pressed="true">证据链</button>
-                <button type="button" id="tab-compare" aria-pressed="false">策略对照</button>
+                <button type="button" id="tab-compare" disabled aria-pressed="false">策略对照</button>
             </div>
             <div id="insight-content" class="insight-content"></div>
         </aside>
@@ -113,6 +113,17 @@
             <footer class="modal-footer">
                 <button class="outline-button" type="button" id="restore-defaults">填入初始条件</button>
                 <button class="primary-button" type="submit">确认调整</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog id="archive-dialog" aria-labelledby="archive-title" aria-describedby="archive-warning">
+        <form method="dialog" class="settings-form">
+            <header class="modal-header"><h2 id="archive-title">组合讨论尚未结束</h2></header>
+            <p id="archive-warning">继续归档单品会话后，组合讨论将变为只读，未确认的分配不会生效。如需继续调整或确认组合，请先取消，再进入“组合协作”。</p>
+            <footer class="modal-footer">
+                <button class="outline-button" value="cancel" autofocus>取消</button>
+                <button class="primary-button" id="archive-continue" value="archive">继续归档</button>
             </footer>
         </form>
     </dialog>

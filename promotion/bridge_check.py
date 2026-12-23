@@ -8,13 +8,20 @@ from .dispute_check import Catalog, Meeting, Model, ReplyTape, ancestry, parent,
 from .recount_check import benchmark
 
 
-def collect(cat, scenario, strategy, version):
+def collect(cat, scenario, strategy, version, recorded=None):
     key, _, initial, messages, pending, limits, *options = scenario
-    session = Session(cat,cat.defaults,Model(),strategy,48)
-    session.start()
-    for text in messages:
-        session.apply_event(dict(type="message",message=text))
-    original = session.trace.records
+    if recorded is None:
+        session = Session(cat,cat.defaults,Model(),strategy,48)
+        session.start()
+        for text in messages:
+            session.apply_event(dict(type="message",message=text))
+        original = session.trace.records
+    else:
+        from .audit import replay_chat
+        original = recorded
+        replay_chat(original, cat, finished=False)
+        assert [r["data"]["text"] for r in original if r["kind"]=="event"
+                and r["data"]["type"]=="message"] == messages
     if version==3:
         from .stock_bridge import sources
     else:
@@ -29,7 +36,10 @@ def collect(cat, scenario, strategy, version):
         event = {"kind":kind}
         if value is not None:
             event["value"] = value
-        m.step(event,ReplyTape(Model()))
+        # Use the parser of the archived experiment.
+        from unittest.mock import patch
+        with patch("promotion.joint.CLAIM_POLICY", 17):
+            m.step(event,ReplyTape(Model()))
     send("conditions",dict(quantity=400,held_sku="B",hold=32))
     for text in initial:
         send("message",text)
@@ -111,9 +121,11 @@ def run(folder,version,save=False):
     cases=json.loads((folder/"cases.json").read_text("utf8"))
     cat=Catalog()
     rows,logs=[],[]
+    archive = folder / ("before.jsonl" if version == 2 else "after.jsonl")
+    sources = [] if save else [json.loads(line)["source"] for line in archive.read_text("utf8").splitlines()]
     for case in cases:
         for mode in ("dynamic","round-robin"):
-            row,log=collect(cat,case,mode,version)
+            row,log=collect(cat,case,mode,version,None if save else sources[len(logs)])
             rows.append(row)
             logs.append(log)
     name="before" if version==2 else "after"

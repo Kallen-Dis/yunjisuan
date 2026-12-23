@@ -58,11 +58,92 @@ def observation(clause):
     return int(m[1]) if m else None
 
 
+def replaces_prior(report, claims, snapshot):
+    """Only one verified value can supersede earlier counts for this item.
+
+    Saved sessions before policy 18 only cleared at the catalog quantity,
+    except for a dispute explicitly resolved by the combination workflow.
+    """
+    count = report["count"]
+    if not report["recount"] or count > snapshot:
+        return False
+    if report.get("supersedes"):
+        return True
+    return (count == snapshot or report.get("verified", False)) and all(
+        c["claimed"] == count for c in claims
+        if c["sku"] == report["sku"] and c["metric"] == "stock")
+
+
+def pending_limits(records, region, stock):
+    """A pending status is not a measured quantity. Only a later verified recount clears it."""
+    waiting = {}
+    for row in records:
+        if row["kind"] != "event":
+            continue
+        data = row["data"]
+        for report in data.get("stock_reports", []):
+            sku = report["sku"]
+            if sku not in waiting or report["region"] != region:
+                continue
+            available = stock[sku]["available"]
+            if (available is not None and report.get("verified") and
+                    replaces_prior(report, data["claims"], available)):
+                del waiting[sku]
+        notice = data.get("pending_stock")
+        if notice and notice["region"] == region:
+            for sku in notice["skus"]:
+                if sku in stock and stock[sku]["available"] is not None:
+                    waiting[sku] = row["id"]
+    return waiting
+
+
+def offer_limits(records, region, stock):
+    """Respect caps on new offers while keeping older archived decisions replayable."""
+    from .capacity import observations, sources
+    events = [r for r in records if r["kind"] == "event"]
+    caps = observations(sources(events), region, stock) if any(
+        r["data"].get("stock_reports") and r["data"].get("claim_policy", 1) >= 19 for r in events) else {}
+    for sku, event in pending_limits(events, region, stock).items():
+        caps[sku] = dict(event=event, pending=True, count=0)  # zero allocatable, unknown stock
+    return caps
+
+
+def bounded_offer(plan, records, region):
+    """Only offer quantities that reselect the stated SKU under the same coupon."""
+    if not plan.get("alternative"):
+        return plan
+    rows = plan["candidates"]
+    caps = offer_limits(records, region, {r["sku"]: r for r in rows})
+    if not caps:
+        return plan
+    best = None
+    earlier = 0
+    for row in rows:
+        if not row["available"] or "pricing_ineligible" in row["reasons"]:
+            continue
+        sku = row["sku"]
+        amount = caps[sku]["count"] if sku in caps else row["available"]
+        # At a smaller quantity an earlier SKU wins the catalog screening,
+        # then its cap can block publication. Never promise a different SKU.
+        if amount > earlier:
+            best = dict(sku=sku, quantity=amount, requires_approval=True)
+        earlier = max(earlier, row["available"])
+    return dict(plan, alternative=best)
+
+
 def publication(plan, records, region, quantity):
     """Check the candidate without replacing, editing or inflating recorded stock."""
-    if not plan or plan.get("status") != "ready":
+    if not plan:
         return plan
+    if plan.get("status") != "ready":
+        return bounded_offer(plan, records, region)
     sku = plan["sku"]
+    pending = pending_limits(records, region, {sku: plan})
+    if sku in pending:
+        return dict(status="blocked", sku=None, reason="stock_conflict",
+                    judgments=plan["judgments"], pending_skus=plan.get("pending_skus", []),
+                    stock_conflict=dict(sku=sku, region=region, requested=quantity, pending=True,
+                                        snapshot=plan["available"], reports=[dict(event=pending[sku], count=None)]))
     open_reports = []
     for row in records:
         if row["kind"] != "event":
@@ -72,11 +153,9 @@ def publication(plan, records, region, quantity):
             if (report["region"], report["sku"]) != (region, sku):
                 continue
             count = report["count"]
-            if (count == plan["available"] and report["recount"]
-                    and all(x["claimed"] == count for x in data["claims"]
-                            if x["metric"] == "stock" and x["sku"] == sku)):
+            if replaces_prior(report, data["claims"], plan["available"]):
                 open_reports.clear()
-            elif count < plan["available"]:
+            if count < plan["available"]:
                 open_reports.append(dict(event=row["id"], count=count))
     if not open_reports or min(r["count"] for r in open_reports) >= quantity:
         return plan
@@ -92,7 +171,7 @@ def held_candidates(records):
     held = {}
     for row in records:
         data = row["data"]
-        if row["kind"] == "event" and data.get("stock_reports"):
+        if row["kind"] == "event" and (data.get("stock_reports") or data.get("pending_stock")):
             alerts.append(row)
         if alerts and row["kind"] == "artifact" and data.get("role") == "planner":
             plan = data["output"]

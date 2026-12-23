@@ -62,7 +62,22 @@ def explain_change(review, sku, result):
         refs.append(selection)
         sources.append(records[selection]["refs"][:2])
     note = "最近一次调整将" + "、".join(delta) + "。"
-    if old["sku"] != new["sku"]:
+    from promotion.stock_alerts import held_candidates
+    holds = held_candidates(records.values())
+    if previous["id"] in holds or current["id"] in holds:
+        for when, plan, out in (("调整前", previous, old), ("调整后", current, new)):
+            hold = holds.get(plan["id"])
+            if hold:
+                cap = min(hold["reports"], key=lambda r: r["count"])
+                refs.append(cap["event"])
+                if hold.get("pending"):
+                    note += f"{when}商品 {hold['sku']} 的库存待核实，暂停发布。"
+                    continue
+                note += (f"{when}商品 {hold['sku']} 的盘点上限为 {cap['count']} 件，"
+                         f"低于限量 {hold['requested']} 件，暂停发布。")
+            else:
+                note += when + ("选择" + out["sku"] if out["sku"] else "无法发布") + "。"
+    elif old["sku"] != new["sku"]:
         before = "选择" + old["sku"] if old["sku"] else "无法发布"
         after = "选择" + new["sku"] if new["sku"] else "无法发布"
         note += f"调整前{before}，调整后{after}。"
@@ -99,9 +114,9 @@ def explain_change(review, sku, result):
                 return "未知" if row["available"] is None else f"{row['available']}件"
 
             note += (
-                f"{focus}可售量由{show(left)}变为{show(right)}。"
+                f"{focus}账面可售量由{show(left)}变为{show(right)}。"
                 if show(left) != show(right)
-                else f"{focus}可售量仍为{show(right)}。"
+                else f"{focus}账面可售量仍为{show(right)}。"
             )
         elif left["margin"] != right["margin"]:
             note += (
@@ -118,15 +133,50 @@ def explain_change(review, sku, result):
                 if short > 0
                 else f"{focus}的券后价不大于零。"
             )
-        if "insufficient_stock" in item["reasons"]:
+        cap = review.limits.get(focus)
+        short_stock = cap and cap["count"] < review.c.quantity
+        waiting = review.waiting.get(focus)
+        same_limit = (previous["id"] in holds and
+                      old["constraints"]["region"] == review.c.region and
+                      old["constraints"]["quantity"] == review.c.quantity)
+        if waiting:
+            refs.append(waiting)
+            note += f"{focus}的库存仍待核实。"
+        elif short_stock and not same_limit:
+            refs.append(cap["event"])
+            note += f"{focus}盘点上限为 {cap['count']} 件，低于新方案要求的 {review.c.quantity} 件。"
+        elif not short_stock and "insufficient_stock" in item["reasons"]:
             note += f"{focus}可售{item['available']}件，低于新方案要求的{review.c.quantity}件。"
         if "stock_pending" in item["reasons"]:
             note += f"{focus}在当前地区缺少库存记录。"
-        if not item["reasons"]:
+        if not item["reasons"] and not short_stock and not waiting:
             note += f"{focus}仍符合条件，但{sku}优先级更高。"
         for active in sources[1]:
             refs.append(records[active]["data"]["output"]["rows"][focus]["fact_id"])
-    result["text"] += "\n" + note + "，".join(states) + "。"
+    note += "，".join(states) + "。"
+    # A later recount can unblock the same candidate without changing any conditions.
+    if current["id"] in holds and review.result["status"] == "ready":
+        from promotion.stock_alerts import replaces_prior
+        winner = review.result["sku"]
+        available = review.result["available"]
+        for row in reversed(list(records.values())):
+            if row["seq"] <= current["seq"]:
+                break
+            data = row["data"]
+            if row["kind"] == "event" and any(
+                r["sku"] == winner and r["region"] == review.c.region
+                and replaces_prior(r, data["claims"], available)
+                for r in data.get("stock_reports", [])
+            ):
+                refs.append(row["id"])
+                break
+        cap = review.limits.get(winner)
+        if cap:
+            refs.append(cap["event"])
+            available = cap["count"]
+        note += (f"随后复点确认商品 {winner} 可售 {available} 件，"
+                 f"满足限量 {review.c.quantity} 件，已解除暂停，最终方案已提交。")
+    result["text"] += "\n" + note
     result["refs"] = list(dict.fromkeys([*refs, *result["refs"]]))
 
 
@@ -248,7 +298,7 @@ class Scenarios:
                 "refs": [],
             }
         if re.fullmatch(
-            r"(?:(?:为什么|为何|为啥)(?:没|没有|又|改|重新)?选(?:择)?了?(?:这款(?:商品)?|它)?|为什么(?:换了商品|要改选|没选上)|选品(?:发生了什么变化|为什么变了))[?。]?",
+            r"(?:(?:为什么|为何|为啥)(?:没|没有|又|改|重新)?选(?:择)?了?(?:这款(?:商品)?|这个商品|这件商品|该商品|它)?|为什么(?:换了商品|要改选|没选上)|选品(?:发生了什么变化|为什么变了))[?。]?",
             text,
         ):
             text = "选品理由是什么？"
@@ -272,7 +322,10 @@ class Scenarios:
         text = {"可售库存": "现有库存有多少？", "单件利润": "单件利润是多少？",
                 "选品理由": "选品理由是什么？", "可售量": "现有库存有多少？",
                 "库存": "现有库存有多少？", "利润": "单件利润是多少？",
-                "入选理由": "选品理由是什么？"}.get(topic, text)
+                "入选理由": "选品理由是什么？", "入选原因": "选品理由是什么？",
+                "选品原因": "选品理由是什么？"}.get(topic, text)
+        if re.fullmatch(r"(?:如果|假如|假设)?(?:订单量?|销量|活动数量|(?:活动)?限量|需求量?)翻倍(?:后)?[,，]?(?:库存|现货)?还?够(?:用)?吗?", topic):
+            text = "订单翻倍库存够吗？" if "订单" in topic else "库存够用吗，数量翻倍后够吗？"
         decision = classify(text, self.router if local else None)
         if local and self.router is None and decision["via"] == "unavailable":
             try:
@@ -299,8 +352,6 @@ class Scenarios:
             explain_change(review, sku, result)
         if decision["role"] == "clarify":
             result["text"] = result["text"].replace("请回到原会话", "请新建会话")
-        from promotion.capacity import explain_limit
-        explain_limit(review, sku, decision["role"], text, result)
         return dict(
             result, run=review.run, sku=sku, role=decision["role"], via=decision["via"]
         )

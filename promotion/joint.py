@@ -2,10 +2,10 @@
 
 from dataclasses import asdict, replace
 from pathlib import Path
-import json, re, os, tempfile
+import json, re, os
 from . import capacity, coordination
 from .agents import Agents, ROLES
-from .data import Constraints, same_value, read_json
+from .data import Constraints, same_value, read_json, staging_directory
 from .claims import CLAIM_POLICY, parse_message
 from .trace import Trace
 from .portfolio import (
@@ -133,6 +133,21 @@ class Meeting:
             return {}
         return {sku:item for (area,sku),item in sorted(self.open_cases.items()) if area==self.req.region}
 
+    def excluded(self):
+        # Earlier archives retained disputed items as unconfirmable previews.
+        return set(self.unresolved()) if self.parent.get("confirmed_only") else set()
+
+    def describe_limits(self, caps):
+        excluded = self.excluded()
+        text = capacity.describe({k: c for k, c in caps.items() if k not in excluded})
+        if excluded:
+            text += "商品 " + "、".join(sorted(excluded)) + " 的库存待核实，暂不参与分配。"
+        return text
+
+    def confirmed_rows(self, rows):
+        excluded = self.excluded()
+        return {k: dict(row, free=0) if k in excluded else row for k, row in rows.items()}
+
     def dispatch(self, role, why, refs):
         # The baseline visits the same three roles, including idle visits.
         while True:
@@ -235,14 +250,17 @@ class Meeting:
         self.caps = capacity.apply_limits(q, self.stock, self.observations)
         if self.caps:
             self.rows = capacity.limited_rows(self.rows, self.caps)
-            self.capacity_ref = self.say("inventory", capacity.describe(self.caps), self.caps,
+            self.capacity_ref = self.say("inventory", self.describe_limits(self.caps), self.caps,
                                          [self.active["inventory"], self.capacity_ref, self.scope])
 
     def negotiate(self, tape, delta, extra_refs):
         q = self.req
         prev = self.selected
         self.resources(tape, delta)
+        self.rows = self.confirmed_rows(self.rows)
         support = [*self.active.values(), *extra_refs]
+        if self.excluded():
+            support.extend(r["ref"] for r in self.unresolved().values())
         if self.parent.get("trace_version"):
             support.append("rules")
         if self.caps:
@@ -254,7 +272,7 @@ class Meeting:
             if prev and prev["quantity"] == q.quantity
             else solve(
                 replace(q, budget=10**11),
-                {k: dict(r, free=r["available"]) for k, r in self.rows.items()},
+                {k: dict(r, free=0 if k in self.excluded() else r["available"]) for k, r in self.rows.items()},
             )
         )
         text = (
@@ -267,6 +285,8 @@ class Meeting:
                 text = ("按新条件复查上次分配" if prev is draft else "先按账面库存拟定分配方案") + "，" + amounts(draft) + "。请核对预留量和券费。"
             else:
                 text = "按当前库存、上架款数和利润底线，无法达到活动目标。"
+        if self.excluded():
+            text = "商品 " + "、".join(sorted(self.excluded())) + " 的库存待核实，本轮不参与分配。" + text
         review = [
             self.say("planner", text, draft, [d, *([self.last] if draft and prev is draft else [])])
         ]
@@ -509,14 +529,19 @@ class Meeting:
         return cursor - self.cursor
 
     def hold_if_short(self, claims, reports, unclear, order):
-        if not reports or not self.options:
+        if not reports:
             return False
         caps = capacity.apply_limits(self.req, self.stock, self.observations)
         units = (self.selected or {}).get("units", {})
         excess = {k: units[k] - row["free"] for k, row in caps.items()
                   if units.get(k, 0) > row["free"]}
-        if not excess and not any(o["units"].get(k, 0) > row["free"]
-                                  for o in self.options.values() for k, row in caps.items()):
+        # Even a non-binding decrease changes the available quantities and
+        # outage estimates. Preserve it if a full review cannot be scheduled.
+        tighter = any(row["free"] < self.caps.get(k, self.stock[k])["free"]
+                      for k, row in caps.items())
+        if not excess and not tighter and not any(
+                o["units"].get(k, 0) > row["free"]
+                for o in self.options.values() for k, row in caps.items()):
             return False
         roles = ["inventory"]
         if any(c["metric"] == "margin" for c in claims):
@@ -534,7 +559,7 @@ class Meeting:
             # No active allocation is invalid, but stale alternatives must not
             # remain selectable. Apply the cap without inventing agent turns.
             self.caps = caps
-            note = capacity.describe(caps) + why + "本轮未完成角色复核。"
+            note = self.describe_limits(caps) + why + "本轮未完成角色复核。"
             note += self.reassess()
             self.last = self.capacity_ref = self.trace.add(
                 "review_deferred", dict(text=note, claims=claims, reports=reports,
@@ -547,7 +572,7 @@ class Meeting:
         details = "".join(
             f"商品 {k} 原分配 {self.selected['units'][k]} 件，超出 {gap} 件。"
             for k, gap in excess.items())
-        note = (capacity.describe(caps) + details + why +
+        note = (self.describe_limits(caps) + details + why +
                 "本次盘点尚未完成角色复核，原方案未获确认。请新建会话并重新核查库存。")
         self.caps = caps
         check = self.trace.add("review_limit", dict(
@@ -569,11 +594,13 @@ class Meeting:
         reports = []
         claims, unclear = parse_message(text, self.cat, q.region, policy=policy,
                                         reports=reports if self.guard else None)
+        before = self.excluded()
         decisions = []
         if self.parent.get("dispute_version"):
             from .dispute import qualify
             decisions = qualify(text,q.region,claims,reports,unclear,self.open_cases,self.trace,self.event,self.stock,
-                                strict=self.parent["dispute_version"] >= 2)
+                                strict=self.parent["dispute_version"] >= 2, scoped=self.parent.get("confirmed_only", 0) if self.parent.get("confirmed_only", 0) >= 2 else False)
+        changed = before != self.excluded()
         if reports:
             self.observations.append(dict(event=self.event, reports=reports, claims=claims))
         interpretation = None
@@ -661,6 +688,9 @@ class Meeting:
                     note = "。".join(reason.rstrip("。") for reason in reasons[:3]) + "。"
                 else:
                     note = "未识别到可核对的库存、拟售数量或利润信息。"
+                if changed:
+                    self.caps = capacity.apply_limits(q, self.stock, self.observations)
+                    note += self.reassess()
                 self.last = self.say(
                     "planner", note + "活动条件保持不变。",
                     dict(status="not_applied", reasons=unclear),
@@ -704,6 +734,8 @@ class Meeting:
                     value = self.stock[k]["available"]
                 elif field == "quantity" and limits is not None:
                     value = limits[k]["free"] if k in limits else self.stock[k]["free"]
+                if field == "quantity" and k in self.excluded():
+                    value = None
                 ok = (
                     c["claimed"] <= value
                     if field == "quantity" and value is not None
@@ -765,11 +797,11 @@ class Meeting:
                 note = "以下信息未用于计算。" + "。".join(reasons[:3]) + "。"
             fixes.append(self.say("planner", note, unclear, [memo]))
         d = self.dispatch("planner", "核对方案是否受影响", [self.last, *fixes])
-        if reports:
+        if reports or changed:
             prior = self.caps
             self.caps = capacity.apply_limits(q, self.stock, self.observations)
-            if self.caps != prior:
-                explanation = capacity.describe(self.caps)
+            if self.caps != prior or changed:
+                explanation = self.describe_limits(self.caps)
                 if set(prior) - set(self.caps):
                     cleared = "、".join(sorted(set(prior) - set(self.caps)))
                     explanation += f"商品 {cleared} 的复点结果与库存表一致，已解除对应限制。"
@@ -811,6 +843,7 @@ class Meeting:
         require(self.req and not self.pending_sources, "盘点同步顺序不正确")
         self.pending_sources = rows
         refs = [self.capacity_ref, self.last, *self.active.values()]
+        before = self.excluded()
         if self.linked_review:
             refs, note = stock_bridge.receive(self,rows,refs)
         else:
@@ -820,8 +853,8 @@ class Meeting:
         old = self.caps
         self.caps = capacity.apply_limits(self.req, self.stock, self.observations)
         explanation = ("单品会话新增了库存信息。" if self.linked_review else "单品会话新增了盘点记录。") + note
-        if old != self.caps:
-            explanation += capacity.describe(self.caps)
+        if old != self.caps or before != self.excluded():
+            explanation += self.describe_limits(self.caps)
             cleared = sorted(set(old) - set(self.caps))
             if cleared:
                 explanation += "商品 " + "、".join(cleared) + " 的复点结果与库存表一致。"
@@ -995,12 +1028,17 @@ def process(w, payload):
                 "无法定位来源会话",
             )
             anchor_index = next(i for i, r in enumerate(view["records"]) if r["id"] == p["anchor"])
-            get_sources = stock_bridge.sources if p.get("dispute_version")==3 else capacity.sources
+            def get_sources(records):
+                if p.get("dispute_version") == 3:
+                    return stock_bridge.sources(records, scoped=p.get("confirmed_only", 0) if p.get("confirmed_only", 0) >= 2 else False)
+                return capacity.sources(records)
             if "stock_sources" in p or p.get("capacity_version"):
                 require(same_value(p.get("stock_sources", []), get_sources(view["records"][:anchor_index+1])),
                         "来源会话的盘点记录不一致")
             if "dispute_version" in p:
                 require(any(same_value(p["dispute_version"], n) for n in (1, 2, 3)), "无法识别库存复核记录版本")
+            if "confirmed_only" in p:
+                require(any(same_value(p["confirmed_only"], n) for n in (1, 2, 3, 4, 5)), "无法识别库存筛选版本")
             if "coordination_version" in p:
                 require(same_value(p["coordination_version"], 1), "无法识别协作记录版本")
             if "trace_version" in p:
@@ -1072,11 +1110,12 @@ def process(w, payload):
         )
         parent["review_policy"] = CLAIM_POLICY
         parent["capacity_version"] = 1
+        parent["confirmed_only"] = 5
         parent["comparison_version"] = 1
         parent["trace_version"] = 1
         parent["coordination_version"] = 1
         parent["dispute_version"] = 3
-        rows = stock_bridge.sources(view["records"])
+        rows = stock_bridge.sources(view["records"], scoped=5)
         if rows:
             parent["stock_sources"] = rows
         meeting = Meeting(w.catalog, parent)
@@ -1086,7 +1125,7 @@ def process(w, payload):
     meeting.step(payload["event"], ReplyTape(w.model))
     reply = meeting.dump()
     path.parent.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+    with staging_directory(path.parent) as tmp:
         stage = Path(tmp) / path.name
         stage.write_text(json.dumps(reply, ensure_ascii=False, indent=2), encoding="utf8")
         w.check_saved(key)

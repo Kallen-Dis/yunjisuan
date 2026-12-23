@@ -27,6 +27,23 @@ class TurnReview(unittest.TestCase):
             event["value"] = value
         return process(self.w, dict(self.args, revision=rev, event=event))
 
+    def test_last_turn_keeps_exactly_sufficient_stock(self):
+        for strategy, initial in (("dynamic", 7), ("round-robin", 9)):
+            for count in (131, 132, 133):
+                with self.subTest(strategy=strategy, count=count):
+                    self.start(strategy, initial)
+                    v = self.act(1, "message", f"B复点{count}件")
+                    self.assertEqual(v["turns"], initial)
+                    self.assertEqual(v["stock_limits"]["B"]["free"], count - 32)
+                    if count < 132:
+                        self.assertTrue(v["closed"])
+                        self.assertFalse(v["records"][-1]["data"]["approved"])
+                    else:
+                        self.assertEqual(v["records"][-1]["kind"], "review_deferred")
+                        self.assertEqual(v["selected"]["units"]["B"], 100)
+                        v = self.act(2, "finish")
+                    self.assertEqual(v, process(self.w, self.args))
+
     def test_stale_approval_and_archive(self):
         for strategy, initial in [("dynamic", 7), ("round-robin", 9)]:
             self.start(strategy, initial)

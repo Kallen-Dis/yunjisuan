@@ -1,3 +1,5 @@
+from contextlib import contextmanager, suppress
+from tempfile import TemporaryDirectory
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -7,6 +9,18 @@ from pathlib import Path
 
 
 FIXTURES = Path(__file__).with_name("fixtures")
+
+
+@contextmanager
+def staging_directory(parent):
+    """A cleanup error after replacement cannot undo a committed write."""
+    stage = TemporaryDirectory(dir=parent)
+    try:
+        yield stage.name
+    finally:
+        # Only cleanup is best effort. The write and replacement must propagate errors.
+        with suppress(OSError):
+            stage.cleanup()
 
 
 def unique_fields(pairs):

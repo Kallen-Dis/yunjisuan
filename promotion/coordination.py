@@ -20,6 +20,7 @@ def propose(meeting, caps, gaps, refs):
     q = meeting.req
     rows = capacity.limited_rows(
         {k: dict(**meeting.stock[k], **meeting.prices[k]) for k in meeting.cat.priority}, caps)
+    rows = meeting.confirmed_rows(rows)
     # An inventory-only allocation tries to spread the load. The pricing
     # reviewer checks subsidies and margins independently from source rows.
     physical = {k: dict(row, eligible=True, margin=0, coupon=0) for k, row in rows.items()}

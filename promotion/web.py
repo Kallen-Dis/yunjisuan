@@ -2,7 +2,6 @@
 
 import argparse
 from hashlib import sha256
-from tempfile import TemporaryDirectory
 from copy import copy, deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -17,7 +16,7 @@ from extensions.workbench import SIZES, Scenarios
 from .agents import ROLE_NAMES, ROLES
 from .audit import (check_lineage, check_evidence, check_plan, check_rows, check_turn, replay_chat, require)
 from .brief import explain, session_review, yuan
-from .data import Catalog, Constraints, money, read_json, same_value, unique_fields
+from .data import Catalog, Constraints, money, read_json, same_value, unique_fields, staging_directory
 from .engine import CLAIM_ROLES, SESSION_STRATEGIES, Session, STRATEGIES, trace_metrics
 from .evaluation import load_cases, score_records
 from .independent import checked_rows, run_independent
@@ -139,7 +138,9 @@ def read_archive(file, catalog, *, view=None):
         view = read_json(file)
     require(view["id"] == file.stem and view["kind"] in ("chat", "spot")
             and isinstance(view["title"], str) and view["records"], file.name, "历史记录不完整")
-    datetime.fromisoformat(view["updated"])
+    # An archive must be safe to serialize back to the browser, including metadata.
+    json.dumps(view, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    view["updated"] = datetime.fromisoformat(view["updated"]).isoformat()
     rows = view["records"]
     index = {}
     for seq, row in enumerate(rows, 1):
@@ -229,9 +230,31 @@ class Workspace:
             except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError) as exc:
                 self.archive_errors[file.name] = str(exc)
                 continue
-            if (self.directory / "joint" / (saved["id"] + ".json")).is_file():
-                saved["hasCombination"] = True
             self.views[saved["id"]] = saved
+        self._review_combinations()
+
+    def _review_combinations(self):
+        """Check saved discussions independently so a broken one never hides its parent."""
+        from .joint import process
+        for key, view in self.views.items():
+            path = self.directory / "joint" / (key + ".json")
+            expected = view.pop("hasCombination", False)
+            view.pop("combination_error", None)
+            view.pop("combination_status", None)
+            if not expected and not path.is_file():
+                continue
+            try:
+                result = process(self, {"session": key})
+                if result is None:
+                    raise ValueError("找不到组合记录")
+                json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError,
+                    RecursionError, ArithmeticError) as exc:
+                self.archive_errors["joint/" + path.name] = str(exc)
+                view["combination_error"] = "组合记录未通过核验" if path.is_file() else "组合记录缺失"
+            else:
+                view["hasCombination"] = True
+                view["combination_status"] = result["history"][-1]["event"]["kind"] if result["closed"] else "open"
 
     def planner_inputs(self):
         params = {}
@@ -306,7 +329,7 @@ class Workspace:
         file = self.directory / (view["id"] + ".json")
         raw = json.dumps(view, ensure_ascii=False, allow_nan=False).encode("utf-8")
         # Keep the temporary file on the same volume as the destination.
-        with TemporaryDirectory(dir=self.directory) as staging:
+        with staging_directory(self.directory) as staging:
             temporary = Path(staging) / file.name
             temporary.write_bytes(raw)
             self.scenarios.catalog(view.get("scenario", "standard")).check_source()
@@ -323,7 +346,9 @@ class Workspace:
         fields = ("id", "title", "kind", "updated", "editable")
         with self.lock:
             recent = sorted(self.views.values(), key=lambda view: view["updated"], reverse=True)
-            return [{key: view[key] for key in fields} for view in recent]
+            return [{**{key: view[key] for key in fields},
+                     **({"combination_error": view["combination_error"]} if view.get("combination_error") else {})}
+                    for view in recent]
 
     def view(self, session_id):
         with self.lock:
@@ -399,6 +424,19 @@ class Workspace:
             self.sessions[session.trace.run_id] = session
             return view
 
+    def check_combination_before_finish(self, key, payload):
+        """An unfinished allocation becomes read-only when its parent is archived."""
+        from .joint import process
+        path = self.directory / "joint" / (key + ".json")
+        meeting = process(self, {"session": key}) if path.exists() else None
+        expected = payload.get("archive_joint_revision")
+        if meeting and not meeting["closed"]:
+            if (type(expected) is not int or expected != meeting["revision"]
+                    or payload.get("last") != self.views[key]["records"][-1]["id"]):
+                raise SessionChanged("组合讨论尚未结束或已更新，请核对最新记录后再决定是否归档。")
+        elif expected is not None:
+            raise SessionChanged("组合讨论状态已变化，请核对后再操作。")
+
     def apply(self, session_id, payload, *, preview=False):
         with self.lock:
             view = self.views[session_id]
@@ -442,6 +480,7 @@ class Workspace:
                     raise ValueError(f"调整需要 {estimate['turns']} 回合，只剩 {estimate['remaining']} 回合，已保留原方案。")
                 session.apply_event({"type": "update", "changes": changes, "message": label})
             elif action == "finish":
+                self.check_combination_before_finish(session_id, payload)
                 plan = session.artifacts.get("planner")
                 if plan and session.candidate()["status"] == "ready":
                     session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
@@ -626,6 +665,8 @@ def handler_for(workspace):
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] == "questions":
                     self.reply(workspace.ask(parts[2], payload))
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 4 and parts[3] in ("events", "preview"):
+                    if parts[3] == "events" and not payload.get("last"):
+                        raise SessionChanged("缺少会话版本，请刷新后再操作。")
                     self.reply(workspace.apply(parts[2], payload, preview=parts[3] == "preview"))
                 else:
                     self.reply({"error": "未找到该操作。"}, 404)

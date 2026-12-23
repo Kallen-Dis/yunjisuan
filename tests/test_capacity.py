@@ -57,6 +57,20 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(m.options["profit"]["units"]["B"],100)
         self.replay(m)
 
+    def test_recount_below_catalog_with_reserve(self):
+        for strategy in ("dynamic", "round-robin"):
+            m = self.start(strategy)
+            for msg, free in (("B只剩100件", 68), ("B复点到205件", 173),
+                              ("B复点到32件", 0), ("B复点到80件", 48)):
+                self.step(m, "message", msg)
+                self.assertEqual(m.caps["B"]["free"], free)
+                for plan in m.options.values():
+                    self.assertLessEqual(plan["units"].get("B", 0), free)
+            self.step(m, "choose", "profit")
+            self.step(m, "finish")
+            self.assertEqual(m.selected["units"]["B"], 48)
+            self.replay(m)
+
     def test_infeasible(self):
         m = self.start()
         for k in "ABCD":

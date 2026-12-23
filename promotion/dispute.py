@@ -1,7 +1,7 @@
 """Quarantine incompatible observations per region and SKU before computing limits."""
 import re
 from .claims import WIDTH
-from .count_language import _FEEDBACK, _SKU
+from .count_language import _FEEDBACK, _SKU, pending_items, explicit_result
 from .speech import cn
 
 _COUNT = re.compile(rf"({_SKU})(?:的)?(?:库存|可售库存|现货|可售量|可售|有)(?:有|是|为)?"
@@ -41,7 +41,7 @@ _NAMED = re.compile(
 _WAIT = {"未核实","没核实","未经核实","待核实","没确认","待确认","未确认","不确定","有疑问"}
 
 
-def qualify(text, region, claims, reports, unclear, open_cases, trace, source, prior, *, strict=False):
+def qualify(text, region, claims, reports, unclear, open_cases, trace, source, prior, *, strict=False, scoped=False):
     """An unresolved pair never supplies a numerical cap or overwrites another item."""
     continued(text,region,claims,reports)
     values = {}
@@ -71,6 +71,12 @@ def qualify(text, region, claims, reports, unclear, open_cases, trace, source, p
             values.setdefault(match[1].upper(),skipped.get(match[1].upper(),set()))
         if match and area == region and match[1].upper() in values:
             named[match[1].upper()] = match[2]
+    if scoped:
+        notice = explicit_result(text) if scoped == 5 else text
+        for sku in sorted(pending_items(notice, region, extended=min(scoped, 4) if scoped >= 3 else False)):
+            if sku in prior:
+                values.setdefault(sku, skipped.get(sku, set()))
+                named[sku] = "待确认"
     for claim in claims:
         if claim["metric"]=="stock" and claim["sku"] in values:
             values[claim["sku"]].add(claim["claimed"])

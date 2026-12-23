@@ -37,6 +37,8 @@ modal.innerHTML=`<form id="j-form"><header><h2>组合促销条件</h2><button ty
 document.body.append(modal);
 const form=$("j-form"),field=k=>form.elements.namedItem(k);
 let current=null, busy=false, rev=0;
+const jointDrafts=new Map();
+modal.addEventListener("cancel",event=>{if(busy)event.preventDefault();});
 const money=n=>(n/100).toFixed(2)+" 元";
 const units=o=>Object.entries(o.units).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+" "+v+" 件").join("、");
 const el=(tag,text,cls="")=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;};
@@ -44,6 +46,11 @@ const panel=document.createElement("div");
 panel.id="joint-proof";panel.hidden=true;
 document.querySelector(".insights").append(panel);
 function close(){
+    if(current && !current.closed && state.view?.editable){
+        const id=current.parent.session;
+        if($("j-input").value)jointDrafts.set(id,$("j-input").value);
+        else jointDrafts.delete(id);
+    }
     rev++; current=null;root.hidden=true;sections.hidden=false;panel.hidden=true;
     document.body.classList.remove("joint-on");
     if(modal.open)modal.close();
@@ -56,6 +63,7 @@ function disputed(s,plan){
 function sync(){
     start.disabled=state.busy||busy||!state.view||(!!state.view.output?.stock_conflict&&!state.view.hasCombination);
     for(const e of root.querySelectorAll("button,input,textarea"))e.disabled=busy;
+    if(!busy)for(const form of log.querySelectorAll(".recount-form"))form.refreshStatus();
     $("j-download").disabled=busy||!current;
     $("j-ok").disabled=busy||!current?.selected||disputed(current,current?.selected).length>0||current?.route==="suggestion"||!state.view?.editable;
     for(const e of log.querySelectorAll(".j-choice"))e.disabled=busy||e.dataset.limited==="true"||(!state.view?.editable&&!!e.closest(".j-options"));
@@ -115,7 +123,7 @@ function show(previous=0){
     sections.hidden=true;root.hidden=false;panel.hidden=false;
     document.body.classList.add("joint-on");
     $("view-title").textContent="组合促销讨论";
-    $("view-status").textContent=s.closed?"已归档":(!state.view.editable?"只读记录":"第 "+s.revision+" 次操作");
+    $("view-status").textContent=s.closed?(s.records.at(-1).data.approved?"组合已确认":"已结束 · 未采纳"):(!state.view.editable?"未确认 · 只读":"第 "+s.revision+" 次操作");
     $("chat-scroll").scrollTop=0;
     log.replaceChildren();
     const origin=el("div","","j-origin");
@@ -183,10 +191,21 @@ function show(previous=0){
     const list=el("div","","j-options");
     for(const [sku,issue] of Object.entries(s.stock_disputes||{})){
         const note=el("div","","j-origin");
+        const exhausted=s.turns>=s.parent.budget || s.revision>=63;
         const stateText=s.closed?"该商品未计入最终分配。":
+            !state.view.editable?"单品会话为只读，组合讨论仅供查看。":
+            exhausted?"本次讨论已达上限，无法继续复点。":
+            s.parent.confirmed_only ? "本轮试算已排除该商品。请补充仓库、商品和复点后的可售件数。" :
             "请说明仓库、商品和重新盘点后的件数，或选择不含该商品的方案。";
         note.append(el("p",issue.region+"仓商品 "+sku+" 的库存仍待核实。"+stateText),
             choice("查看库存依据 "+issue.ref,()=>{proof(issue.ref);document.body.dataset.insights="true";}));
+        const inventory=s.records.find(r=>r.id===s.active.inventory);
+        const snapshot=inventory?.data.value?.[sku]?.available;
+        if(!s.closed && !exhausted && state.view.editable && Number.isInteger(snapshot)){
+            note.append(recountForm(issue.region,sku,snapshot,text=>{
+                if(current===s && !busy && state.view.editable)return send({kind:"message",value:text},true);
+            }));
+        }
         log.append(note);
     }
     if(!s.closed){
@@ -225,28 +244,49 @@ function show(previous=0){
     }
     log.append(list);
     for(const k of ["j-ok","j-end","j-edit","j-talk"])$(k).hidden=s.closed||!state.view.editable;
-    if(!s.closed&&!state.view.editable)list.append(el("p","单品会话已归档。组合讨论仅供查看，不能继续提交。"));
+    if(!s.closed&&!state.view.editable)list.append(el("p","组合尚未确认。此历史记录仅供查看，继续操作请新建会话。"));
     $("j-hint").textContent="组合讨论已用 "+s.turns+" / "+s.parent.budget+" 回合 · 单品会话单独保存";
     proof(s.conclusion);
     requestAnimationFrame(()=>{if(current===s)$("chat-scroll").scrollTop=Math.max(0,latest.offsetTop-log.offsetTop-12);});
 }
-async function send(event){
+async function send(event,keepDraft=false){
     if(busy||state.busy)return;
     const view=state.view;
     if(!view||view.kind!=="chat"||(view.scenario&&view.scenario!=="standard"))return showError("组合讨论适用于基础五款会话。");
     const token=rev;
-    busy=true;sync();
+    busy=true;
+    state.busy=true;
+    updateControls();
+    sync();
+    const locked=modal.open?[...form.elements].filter(e=>!e.disabled):[];
+    for(const field of locked)field.disabled=true;
     const payload={session:view.id,anchor:view.records.at(-1).id,revision:current?.revision||0};
     if(event)Object.assign(payload,{event,budget:Number(field("limit").value),strategy:field("strategy").value});
     $("j-hint").textContent="正在复核条件和原始依据…";
     try{
-        const result=await request("/api/joint",payload);
+        let result;
+        try {
+            result=await request("/api/joint",payload);
+        } catch (error) {
+            if (!event || error.code!=="reply_missing" || token!==rev || state.view!==view) throw error;
+            result=await request("/api/joint",{session:view.id}).catch(()=>null);
+            if (!result || result.revision<=payload.revision) throw error;
+            if (token!==rev || state.view!==view) return;
+            const saved=result.history[payload.revision]?.event;
+            if (saved?.kind!==event.kind || saved.value!==event.value) keepDraft=true;
+            showError("回复中断，已重新载入组合记录。请核对结果，系统未重复提交。");
+        }
         if(token!==rev||state.view!==view)return;
         if(!result){
             if(!view.editable)return showError("此归档没有组合讨论，请新建单品会话。");
             edit();return;
         }
-        if(event?.kind==="message")$("j-input").value="";
+        if(!keepDraft&&event?.kind==="message")$("j-input").value="";
+        if(!current){
+            $("j-input").value=result.closed||!view.editable?"":jointDrafts.get(view.id)||"";
+            jointDrafts.delete(view.id);
+        }
+        if(result.closed)$("j-input").value="";
         current=result;
         state.view.hasCombination=true;
         if(modal.open)modal.close();
@@ -257,7 +297,13 @@ async function send(event){
             else showError(e.message);
             $("j-hint").textContent=e.message;
         }
-    }finally{busy=false;sync();form.querySelector('[type=submit]').disabled=false;}
+    }finally{
+        for(const field of locked)field.disabled=false;
+        busy=false;
+        state.busy=false;
+        updateControls();
+        sync();
+    }
 }
 start.onclick=()=>send();
 $("j-close").onclick=()=>modal.close();
@@ -275,7 +321,7 @@ form.onsubmit=e=>{
     for(const k of ["quantity","slots","hold"])value[k]=Number(field(k).value);
     for(const k of ["coupon","extra","budget","floor"])value[k]=Math.round(Number(field(k).value)*100);
     for(const k of ["preference","region","held_sku"])value[k]=field(k).value.trim();
-    form.querySelector('[type=submit]').disabled=true;
+    if(busy||state.busy)return;
     $("j-info").textContent="正在复核本次条件…";
     send({kind:"conditions",value});
 };

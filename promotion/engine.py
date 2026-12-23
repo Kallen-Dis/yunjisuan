@@ -85,7 +85,7 @@ class Session:
         approval = None
         if kind == "approve_limit":
             plan = self.artifacts.get("planner")
-            alternative = plan.output.get("alternative") if plan else None
+            alternative = self.candidate().get("alternative") if plan else None
             if (not alternative or plan.id != event.get("plan_id")
                     or event.get("sku") != alternative["sku"]
                     or type(event.get("quantity")) is not int
@@ -134,9 +134,15 @@ class Session:
                                             quantity=self.constraints.quantity, reports=reports)
                     if current != (claims, unclear):
                         reports.clear()
+                from .count_language import pending_notices
+                region = self.constraints.region
+                pending = pending_notices(data["text"], region, reports, claims) & set(self.catalog.priority)
+                if pending:
+                    data["pending_stock"] = dict(region=region, skus=sorted(pending))
                 if reports:
                     data["stock_reports"] = reports
-                for policy in range(14 if reports else 1, CLAIM_POLICY + 1):
+                # Policy 19 also binds fallback offers to current stock limits.
+                for policy in range(19 if reports else 1, CLAIM_POLICY + 1):
                     if policy >= 14:
                         prior_reports = []
                         parse_message(data["text"], self.catalog, self.constraints.region,
