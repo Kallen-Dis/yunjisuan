@@ -33,6 +33,8 @@ class WebWorkspaceTests(unittest.TestCase):
 
         restarted = Workspace(Catalog(), Model(), self.directory.name)
         self.assertEqual(restarted.history()[0]["id"], session_id)
+        self.assertEqual(restarted.history()[0]["coupon"], 3500)
+        self.assertEqual(restarted.history()[0]["sku"], "B")
         self.assertEqual(restarted.view(session_id)["final_id"], final["final_id"])
         self.assertFalse(restarted.view(session_id)["editable"])
 
@@ -51,6 +53,21 @@ class WebWorkspaceTests(unittest.TestCase):
                 self.assertTrue(verify(result["output"]))
                 self.assertEqual([r["data"]["role"] for r in result["records"] if r["kind"] == "dispatch"],
                                  [payload["role"]])
+
+    def test_documented_demo_presets_deliver_boundary_results(self):
+        inventory = self.workspace.spot({"role": "inventory", "sku": "B", "region": "华南"})
+        self.assertEqual(inventory["output"]["rows"]["B"]["available"], 150)
+        self.assertEqual(inventory["output"]["rows"]["B"]["warehouse"], "SC")
+
+        pricing = self.workspace.spot({"role": "pricing", "sku": "D", "coupon": "20.01", "min_margin": "15"})
+        row = pricing["output"]["rows"]["D"]
+        self.assertEqual((row["margin"], row["eligible"], row["max_coupon"]), (1499, False, 2000))
+
+        planner = self.workspace.spot({"role": "planner", "quantity": 211})
+        self.assertEqual(planner["output"]["status"], "blocked")
+        self.assertEqual(planner["output"]["alternative"],
+                         {"sku": "B", "quantity": 210, "requires_approval": True})
+        self.assertEqual(planner["output"]["pending_skus"], ["E"])
 
     def test_report_review_recalculates_messages_without_changing_source(self):
         old = self.workspace.reviewed_comparisons()

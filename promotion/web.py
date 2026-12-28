@@ -31,6 +31,7 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/products.jpg": ("products.jpg", "image/jpeg"),
 }
 
 
@@ -239,7 +240,14 @@ class Workspace:
         fields = ("id", "title", "kind", "updated", "editable")
         with self.lock:
             recent = sorted(self.views.values(), key=lambda view: view["updated"], reverse=True)
-            return [{key: view[key] for key in fields} for view in recent]
+            items = []
+            for view in recent:
+                item = {key: view[key] for key in fields}
+                if view["kind"] == "chat":
+                    item["coupon"] = view["constraints"]["coupon"]
+                    item["sku"] = (view.get("output") or {}).get("sku")
+                items.append(item)
+            return items
 
     def view(self, session_id):
         with self.lock:

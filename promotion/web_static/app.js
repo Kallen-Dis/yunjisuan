@@ -1,7 +1,46 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
-const roleIcons = { inventory: "库", pricing: "价", planner: "策" };
+const paths = {
+    inventory: "M12 2 3 7v10l9 5 9-5V7L12 2Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5",
+    pricing: "M3 4a1 1 0 0 1 1-1h8l9 9a1.6 1.6 0 0 1 0 2.2L14.2 21a1.6 1.6 0 0 1-2.2 0l-9-9ZM8 6.8a1.2 1.2 0 1 0 .01 2.4A1.2 1.2 0 0 0 8 6.8",
+    planner: "M9.5 4C8 10 7 11 2 12.5c5 1.5 6 2.5 7.5 8.5 1.5-6 2.5-7 7.5-8.5C12 11 11 10 9.5 4Zm9-2v6m-3-3h6M19 17v4m-2-2h4",
+    monitor: "M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM8 21h8m-4-3v3",
+    plus: "M5 12h14M12 5v14", close: "M6 6l12 12M18 6 6 18",
+    sidebar: "M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16",
+    panel: "M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Zm10 0v16",
+    chat: "M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3 20.5l1.4-5.2A8.5 8.5 0 1 1 20.5 11.5Z",
+    test: "M9 3h6m-5 0v6L4 19q-.9 2 1.5 2h13q2.4 0 1.5-2L14 9V3M7.6 13h8.8",
+    settings: "M10 3h4l.6 2.1 2.1 1.2 2.2-.5 2 3.5-1.5 1.6v2.3l1.5 1.6-2 3.5-2.2-.5-2.1 1.2-.6 2h-4l-.6-2-2.1-1.2-2.2.5-2-3.5 1.5-1.6v-2.3L3.1 9.3l2-3.5 2.2.5 2.1-1.2L10 3Zm5.2 9a3.2 3.2 0 1 0-6.4 0 3.2 3.2 0 0 0 6.4 0Z",
+    search: "M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 5 5",
+    coupon: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM9 9h.01M15 15h.01M9 15l6-6",
+    shield: "m12 2 8 3v6q0 7-8 11-8-4-8-11V5Zm-3.5 10 2.5 2.5 5-5",
+    sliders: "M3 6h5m4 0h9M3 18h9m4 0h5M8 4v4h4V4ZM12 16v4h4v-4Z",
+    check: "m5 12 4 4L19 6", send: "M12 19V5m-7 7 7-7 7 7",
+    link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8",
+    compare: "M4 20v-8h3v8ZM11 20V4h3v16ZM18 20V8h3v12Z",
+    file: "M6 3h8l5 5v13H5V3Zm8 0v6h5M9 13h6m-6 4h5",
+    right: "m9 6 6 6-6 6", down: "m6 9 6 6 6-6", back: "M20 12H4m6-6-6 6 6 6",
+    user: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2",
+    system: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8.5 12l2.5 2.5 5-5",
+};
+
+function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "icon");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", paths[name]);
+    svg.append(path);
+    return svg;
+}
+
+for (const element of document.querySelectorAll("[data-icon]")) {
+    element.prepend(icon(element.dataset.icon));
+}
+const roleOrder = ["inventory", "pricing", "planner"];
 const strategyNames = { dynamic: "动态调度", reuse: "动态调度＋历史复用", "round-robin": "固定轮询" };
 const actionNames = { produce: "生成产物", verify: "复核主张", independent: "独立运行", no_work: "无需调用" };
 const metricNames = { stock: "库存主张", quantity: "限量主张", margin: "利润主张" };
@@ -10,6 +49,9 @@ const state = { meta: null, view: null, history: [], report: null, retest: false
     tab: "evidence", proof: null, strategy: localStorage.getItem("promo-strategy") || "dynamic" };
 // Unsent drafts belong to one chat in this tab only.
 const drafts = new Map();
+const compactHistory = matchMedia("(max-width: 760px)");
+const compactInsights = matchMedia("(max-width: 1050px)");
+const spotParents = new Map(JSON.parse(sessionStorage.getItem("promo-spot-parents") || "[]"));
 let noticeTimer;
 
 function node(tag, className = "", text = "") {
@@ -44,6 +86,40 @@ function productName(sku) {
     return state.meta?.products.find((product) => product.sku === sku)?.name || sku;
 }
 
+function demoState(view = state.view) {
+    const hasSpot = [...spotParents.values()].includes(view?.id);
+    const result = {hasSpot, couponChanged: false, reuseCount: 0,
+        changed: false, correctionCount: 0, finished: Boolean(view?.final_id)};
+    if (!view || view.kind !== "chat") return result;
+    result.couponChanged = view.records.some((record) => record.kind === "event" &&
+        record.data.type === "update" && Object.hasOwn(record.data.changes || {}, "coupon"));
+    result.reuseCount = view.records.filter((record) => record.kind === "reuse").length;
+    result.changed = view.strategy === "reuse" ? result.reuseCount > 0 : result.couponChanged;
+    result.correctionCount = view.records.filter((record) => record.kind === "resolution" &&
+        ["stock", "quantity"].includes(record.data.metric) &&
+        (view.active_checks == null || view.active_checks.includes(record.id))).length;
+    return result;
+}
+
+function demoNext(view = state.view) {
+    const progress = demoState(view);
+    if (!view || view.kind !== "chat") return null;
+    if (progress.finished) return state.tab === "compare" ? null : "tab-compare";
+    if (!view.editable) return null;
+    if (view.remaining === 0) return "finish-chat";
+    if (!progress.hasSpot && !progress.changed && !progress.correctionCount) return "open-spot";
+    if (!progress.changed) return "open-coupon";
+    if (!progress.correctionCount) return "stock-demo";
+    return "finish-chat";
+}
+
+function markDemoNext() {
+    const next = state.busy ? null : demoNext();
+    for (const id of ["open-spot", "open-coupon", "stock-demo", "finish-chat", "tab-compare"]) {
+        byId(id).classList.toggle("is-next", id === next);
+    }
+}
+
 function shortTime(iso) {
     return new Intl.DateTimeFormat("zh-CN", {
         month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
@@ -71,10 +147,16 @@ function showError(message) {
 function updateControls() {
     const exhausted = state.view?.remaining === 0;
     const editable = state.view?.editable && !state.busy && !exhausted;
+    const readonly = Boolean(state.view && !state.view.editable);
     byId("conditions").hidden = state.view?.strategy !== "reuse";
     byId("finish-chat").disabled = !state.view?.editable || state.busy;
-    byId("finish-chat").textContent = state.view?.output?.status === "ready" ? "提交方案" : "结束并保存";
+    byId("finish-chat").querySelector("span").textContent = state.view?.output?.status === "ready" ? "提交方案" : "结束并保存";
     byId("chat-actions").hidden = !state.view?.editable;
+    byId("composer-area").classList.toggle("readonly", readonly);
+    byId("composer-area").classList.toggle("ready", readonly && Boolean(state.view?.final_id) &&
+        state.view.output?.status === "ready");
+    byId("composer").hidden = readonly;
+    byId("composer-caption").hidden = readonly;
     for (const id of ["message", "open-coupon", "stock-demo", "conditions"]) {
         byId(id).disabled = !editable;
     }
@@ -82,9 +164,22 @@ function updateControls() {
     for (const id of ["new-chat", "open-spot", "open-settings"]) {
         byId(id).disabled = state.busy || !state.meta;
     }
-    byId("composer-status").textContent = state.busy ? "正在执行，请稍候…" :
-        exhausted && state.view.editable ? "回合已用完，请保存当前结果。" :
-        editable ? "可输入 A 有300件，C 限量200件，B 单件利润21元。消息只用于核实。" : "当前记录可回看。";
+    for (const control of document.querySelectorAll(".agent-shortcut")) control.disabled = state.busy;
+    byId("return-chat").disabled = state.busy;
+    let status;
+    if (state.busy) status = "正在执行，请稍候…";
+    else if (readonly && state.view.kind === "spot") status = "独立抽测已完成。右侧可直接查看产物与证据。";
+    else if (readonly && state.view.final_id) status = state.view.output?.status === "ready" ?
+        "方案已提交。右侧可继续回查证据，或按顶部导览重新演练。" :
+        "结论已保存，当前不可发布。右侧可查看阻塞原因与依据。";
+    else if (readonly) status = "历史会话已归档。右侧可查看当前产物与证据。";
+    else if (exhausted) status = "回合已用完，请保存当前结果。";
+    else status = "消息用于核实，调整券额请用上方按钮";
+    if (readonly && byId("show-insights").getAttribute("aria-expanded") === "false") {
+        status = status.replace("右侧", "点右上角侧栏按钮");
+    }
+    byId("composer-status").textContent = status;
+    markDemoNext();
 }
 
 async function refreshChangedSession() {
@@ -119,19 +214,22 @@ function renderHistory() {
     const history = byId("history");
     history.replaceChildren();
     byId("history-count").textContent = state.history.length || "";
+    const query = byId("history-search").value.trim().toLowerCase();
     for (const entry of state.history) {
+        const tag = entry.kind === "chat" && entry.coupon != null ? " · " + (entry.sku || "待定") + " / " + money(entry.coupon) + "券" : "";
+        const detail = shortTime(entry.updated) + tag;
+        if (query && !(entry.title + " " + detail).toLowerCase().includes(query)) continue;
         const item = button("", "history-item", () => task(async () => {
             setView(await request("/api/sessions/" + entry.id));
-            document.body.dataset.history = "false";
+            closeDrawers();
         }));
         const label = node("div");
-        label.append(node("strong", "", entry.title), node("small", "", shortTime(entry.updated)));
-        const icon = node("span", "history-icon", entry.kind === "spot" ? "◇" : "▤");
-        icon.setAttribute("aria-hidden", "true");
-        item.append(icon, label);
+        label.append(node("strong", "", entry.title), node("small", "", detail));
+        item.append(icon(entry.kind === "spot" ? "test" : "chat"), label);
         if (state.view?.id === entry.id) item.setAttribute("aria-current", "true");
         history.append(item);
     }
+    if (query && !history.childElementCount) history.append(node("p", "section-note", "没有匹配的会话"));
 }
 
 function setView(view, scroll = "end") {
@@ -144,6 +242,7 @@ function setView(view, scroll = "end") {
         drafts.delete(view.id);
     }
     state.view = view;
+    byId("return-chat").hidden = !spotParents.has(view.id);
     state.proof = null;
     state.tab = "evidence";
     sessionStorage.setItem("promo-current", view.id);
@@ -154,10 +253,11 @@ function setView(view, scroll = "end") {
         view.editable ? strategyNames[view.strategy] : view.status !== "finished" ? "历史会话" :
         view.output?.status === "ready" ? "已提交" : "已保存，未发布";
     status.className = "status " + (view.editable ? "neutral" : view.output?.status === "blocked" ? "warn" : "");
+    updateControls();
+    resizeMessage();
     renderHistory();
     renderMessages(scroll);
     renderInsights();
-    updateControls();
 }
 
 async function refreshHistory() {
@@ -187,19 +287,72 @@ function eventText(record, view) {
         (c.metric === "margin" ? money(c.claimed) : c.claimed + " 件")).join("、");
 }
 
-function message(text, role, record, subtitle, content) {
+function roleAvatar(role) {
+    const avatar = node("span", "avatar " + role);
+    avatar.append(icon(role));
+    return avatar;
+}
+
+function message(text, role, record, subtitle, content, dispatch) {
     const isUser = role === "user";
-    const item = node("article", "message" + (isUser ? " user" : ""));
-    const avatar = node("span", "avatar " + (isUser ? "user-avatar" : role), isUser ? "我" : roleIcons[role] || "✓");
-    avatar.setAttribute("aria-hidden", "true");
+    const item = node("article", "message " + role);
+    const avatar = roleAvatar(role);
     const bubble = node("div", "bubble");
-    const heading = node("div", "speaker", isUser ? "你" : roleName(role));
-    if (subtitle) heading.append(node("span", "speaker-tag", subtitle));
-    bubble.append(heading, node("p", "", text));
+    if (!isUser) {
+        const heading = node("div", "speaker", roleName(role));
+        if (dispatch) {
+            const {turn, action} = dispatch.data;
+            const title = (turn ? "回合 " + turn + " · " : "") + actionNames[action];
+            const explanation = button(title, "turn-link", () => openProof(state.view, dispatch.id));
+            explanation.title = "查看调度依据";
+            explanation.append(icon("right"));
+            heading.append(explanation);
+        } else if (subtitle) heading.append(node("span", "speaker-tag", subtitle));
+        if (record) {
+            const link = button("查看证据", "message-link", () => openProof(state.view, record));
+            link.prepend(icon("file"));
+            link.title = "查看产物与证据";
+            heading.append(link);
+        }
+        bubble.append(heading);
+    }
+    if (text) bubble.append(node("p", "", text));
     if (content) bubble.append(content);
-    if (record) bubble.append(button("查看产物与证据", "message-link", () => openProof(state.view, record)));
     item.append(...(isUser ? [bubble, avatar] : [avatar, bubble]));
     return item;
+}
+
+function productResults(view, role, output) {
+    const stock = role === "inventory";
+    const grid = node("div", "product-results");
+    for (const [sku, row] of Object.entries(output.rows)) {
+        const value = stock ? (row.available == null ? "待核实" : row.available + " 件") : money(row.margin);
+        const cell = button("", "product-result", () => openProof(view, row.fact_id));
+        cell.title = sku + " · " + productName(sku) + "，查看" + (stock ? "库存" : "利润") + "依据";
+        cell.append(node("span", "result-sku", sku), node("strong", "", value));
+        if (stock && row.available == null) cell.classList.add("unknown");
+        if (!stock && !row.eligible) {
+            cell.classList.add("ineligible");
+            cell.append(node("span", "sr-only", "未达标"));
+        }
+        grid.append(cell);
+    }
+    return grid;
+}
+
+function verificationRows(view, resolutions) {
+    const list = node("div", "verification-rows");
+    const labels = {stock: "库存", quantity: "限量", margin: "单件利润"};
+    for (const check of resolutions) {
+        const amount = value => check.metric === "margin" ? money(value) : value + " 件";
+        const row = button("", "verification-row", () => openProof(view, check.id));
+        const reference = check.metric === "quantity" ? "可售上限 " : "核实值 ";
+        const note = check.verified == null ? "缺少核实依据" : reference + amount(check.verified);
+        row.append(node("span", "", check.sku + " " + labels[check.metric] + " " + amount(check.claimed)),
+            node("span", "verified-value", note), node("span", "verdict " + check.status, resolutionStatus(check)), icon("right"));
+        list.append(row);
+    }
+    return list;
 }
 
 function resultTable(view) {
@@ -224,25 +377,130 @@ function resultTable(view) {
     return table;
 }
 
+function demoHint(view, progress, next) {
+    if (next === "tab-compare") {
+        return view.output?.status === "ready" ?
+            "方案已提交，可对比两种策略的调度回合和用量。" :
+            "当前条件无法发布。结论已保存，可继续查看对照。";
+    }
+    if (next === "open-spot") return "点击「独立抽测」，选一个智能体验证结果。";
+    if (view.remaining === 0) return "调度回合已用完，请结束并保存当前结果。";
+    if (view.strategy === "reuse" && next === "open-coupon") {
+        return progress.couponChanged ? "恢复到初始券额，观察是否复用定价结果。" :
+            "将券额改为 35 元再恢复到 20 元，查看定价复用记录。";
+    }
+    if (next === "open-coupon") return "将优惠券改为 35 元，观察定价和选品如何变化。";
+    if (next === "stock-demo") return "点击「库存纠偏」，查看智能体如何核实错误消息。";
+    if (next === "finish-chat") return view.output?.status === "ready" ?
+        "提交当前方案，沿证据链回查决策依据。" : "当前无法发布。可调整条件，或结束并保存。";
+    if (progress.finished && state.tab === "compare") return "选择案例，查看不同调度策略的实际运行记录。";
+    return "当前记录可回看，也可以新建会话重新演练。";
+}
+
+function demoGuide(view) {
+    if (view.kind !== "chat") return null;
+    const progress = demoState(view);
+    const next = demoNext(view);
+    const aside = node("aside", "demo-guide");
+    aside.setAttribute("aria-label", "答辩演示主线");
+    const track = node("div", "guide-track");
+    const help = button("答辩主线", "guide-title", () => {
+        aside.classList.toggle("collapsed");
+        help.setAttribute("aria-expanded", String(!aside.classList.contains("collapsed")));
+        localStorage.setItem("promo-guide-folded", String(aside.classList.contains("collapsed")));
+    });
+    help.append(icon("down"));
+    const folded = localStorage.getItem("promo-guide-folded") === "true";
+    aside.classList.toggle("collapsed", folded);
+    help.setAttribute("aria-expanded", String(!folded));
+    help.title = "展开或收起操作提示";
+    track.append(help);
+    const steps = node("ol", "guide-steps");
+    const items = [
+        {done: progress.hasSpot, label: "独立抽测", target: "open-spot"},
+        {done: progress.changed, label: view.strategy === "reuse" ? "改券试复用" : "改券重调度", target: "open-coupon"},
+        {done: progress.correctionCount > 0, label: "库存纠偏", target: "stock-demo"},
+        {done: progress.finished, label: "提交并回查", target: "finish-chat"},
+    ];
+    items.forEach((item, index) => {
+        const current = item.target === next;
+        const line = node("li", "guide-step" + (item.done ? " done" : "") + (current ? " current" : ""));
+        const mark = node("span", "guide-number", item.done ? "" : String(index + 1));
+        if (item.done) mark.append(icon("check"));
+        mark.setAttribute("aria-hidden", "true");
+        const step = button("", "step-action", () => {
+            if (state.busy) return;
+            if (item.done && item.target === "finish-chat") openProof(view, view.final_id);
+            else byId(item.target).click();
+        });
+        if (current) step.setAttribute("aria-current", "step");
+        step.disabled = item.target !== "open-spot" && !(item.done && item.target === "finish-chat") &&
+            (!view.editable || (view.remaining === 0 && item.target !== "finish-chat"));
+        if (item.target === "finish-chat" && view.editable && !current) {
+            step.disabled = true;
+            step.title = "完成前面的步骤，或直接用下方按钮提交方案";
+        }
+        step.append(mark, node("span", "", item.label));
+        line.append(step);
+        if (item.done) line.setAttribute("aria-label", item.label + "，已完成");
+        else if (current) line.setAttribute("aria-label", item.label + "，当前步骤");
+        steps.append(line);
+    });
+    track.append(steps);
+    if (progress.finished) {
+        const again = button("重新演练", "guide-restart", () => task(newChat));
+        again.title = "新建一个当前策略的空白会话";
+        track.append(again);
+    }
+    const tip = node("p", "guide-next");
+    tip.append(node("span", "", demoHint(view, progress, next)));
+    if (next === "tab-compare") {
+        const compare = button("查看对照", "guide-restart", () => {
+            showInsights();
+            byId("tab-compare").click();
+        });
+        tip.append(compare);
+    }
+    aside.append(track, tip);
+    return aside;
+}
+
+function renderDemoGuide(view) {
+    const slot = byId("demo-guide-slot");
+    slot.replaceChildren();
+    const guide = demoGuide(view);
+    slot.hidden = !guide;
+    if (guide) slot.append(guide);
+}
+
+let followLatest = true;
+function updateChatFade() {
+    const viewport = byId("chat-scroll");
+    viewport.classList.toggle("is-scrolled", viewport.scrollTop > 3);
+    const remaining = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    followLatest = remaining <= 5;
+    byId("jump-latest").hidden = remaining < 100;
+}
+
 function renderMessages(scroll) {
     const list = byId("messages");
     list.replaceChildren();
     const view = state.view;
+    renderDemoGuide(view);
     if (!view) {
         list.append(node("p", "section-note", "新建会话即可开始促销决策。"));
         return;
     }
-    const intro = node("section", "thread-intro");
-    intro.append(node("h2", "", view.kind === "spot" ? "独立任务验证" : "促销方案讨论"));
-    intro.append(node("p", "", view.kind === "spot" ?
-        "本次仅执行选中的角色。结果可回查输入和所引用的资料。" :
-        `华东与华南模拟库存 · ${strategyNames[view.strategy]} · ${view.metrics.turns} 个调度回合`));
+    const intro = node("p", "thread-intro");
     const model = view.records.find(r => r.kind === "session")?.data.model_name ||
         view.records.find(r => r.kind === "model_call")?.data.model;
     const mode = view.mode === "offline" ? "离线规则" : view.mode === "local-llm" ? "本地模型" : "在线模型";
-    intro.append(node("p", "section-note", "本次记录 · " + mode + (model ? " · " + model : "")));
+    const modeLine = mode + (model && view.mode !== "offline" ? " · " + model : "");
+    intro.textContent = view.kind === "spot" ? "独立抽测 · " + modeLine :
+        `${view.metrics.turns} 个调度回合 · ${modeLine}`;
     list.append(intro);
     const byRecord = new Map(view.records.map(r => [r.id, r]));
+    let dispatch;
     for (const record of view.records) {
         const data = record.data;
         if (record.kind === "event" && eventText(record, view)) {
@@ -281,6 +539,10 @@ function renderMessages(scroll) {
             line.append(button(label, "message-link", () => openProof(view, record.id)));
             list.append(line);
         } else if (record.kind === "dispatch") {
+            if (data.action !== "no_work") {
+                dispatch = record;
+                continue;
+            }
             const line = node("div", "dispatch");
             const label = `${data.turn ? "回合 " + data.turn + " · " : ""}${roleName(data.role)} · ${actionNames[data.action]}`;
             line.append(button(label, "message-link", () => openProof(view, record.id)));
@@ -294,28 +556,33 @@ function renderMessages(scroll) {
                 info.append(button("模型引用不完整，查看未采用的说明", "message-link", () => openProof(view, call.id)));
                 list.append(info);
             }
+            const checks = output?.resolutions?.length ? verificationRows(view, output.resolutions) : null;
             if (data.origin === "llm" && (view.kind === "chat" || gaps?.length) && output) {
                 const details = node("details");
                 details.append(node("summary", "", gaps?.length ?
                     "模型原文 · 未完整说明 " + gaps.join("、") : "模型原文（不参与决策）"), node("p", "", data.text));
-                const states = { pending: "待核实", verified: "已核实", rejected: "已拒绝" };
-                const result = (output.resolutions || []).map(r => {
-                    const value = r.metric === "margin" ? money(r.verified) : r.verified + " 件";
-                    const proposed = r.metric === "margin" ? money(r.claimed) : r.claimed + " 件";
-                    const fact = r.metric === "quantity" ? "可售上限" : "核实值";
-                    const note = r.verified == null ? "" : `，${fact} ${value}`;
-                    const verdict = r.metric === "quantity" && r.status === "verified" ? "库存足够" : states[r.status];
-                    return `${r.sku} · ${metricNames[r.metric]} ${proposed} · ${verdict}${note}`;
-                }).join("\n");
                 const content = node("div");
-                if (!result) content.append(resultTable({role: data.speaker, output}));
+                content.append(checks || resultTable({role: data.speaker, output}));
                 content.append(details);
-                list.append(message(result, data.speaker, record.refs[0], "结构化结果", content));
+                list.append(message("", data.speaker, record.refs[0], "结构化结果", content, dispatch));
+            } else if (checks) {
+                list.append(message("", data.speaker, record.refs[0], "核验结果", checks, dispatch));
+            } else if (data.origin === "offline" && view.kind === "chat" && output?.rows) {
+                const stock = data.speaker === "inventory";
+                const eligible = Object.values(output.rows).filter(row => row.eligible).length;
+                const text = stock ? `已核对${output.region}仓，各商品可售库存如下。` :
+                    `用券 ${money(output.coupon)} 后，${eligible} 款商品的单件利润不低于 ${money(output.min_margin)}。`;
+                list.append(message(text, data.speaker, record.refs[0], "核验结果",
+                    productResults(view, data.speaker, output), dispatch));
+            } else if (data.origin === "offline" && view.kind === "chat" && output?.status === "ready" && output.sku) {
+                const text = `选择 ${output.sku} · ${productName(output.sku)}，限量 ${output.quantity} 件，单件利润 ${money(output.margin)}。`;
+                list.append(message(text, data.speaker, record.refs[0], "核验结果", null, dispatch));
             } else {
                 list.append(message(data.text, data.speaker, record.refs[0],
                     data.origin === "llm" ? "模型说明" : "核验结果",
-                    view.kind === "spot" ? resultTable(view) : null));
+                    view.kind === "spot" ? resultTable(view) : null, dispatch));
             }
+            dispatch = null;
         } else if (record.kind === "final") {
             const result = data.status === "ready" ? `已提交 ${data.sku} · 限量 ${data.quantity} 件` :
                 data.reason === "turn_budget_exhausted" ? "调度回合已用完，评估未完成，未提交方案。" : "当前条件下方案无法发布。";
@@ -324,15 +591,40 @@ function renderMessages(scroll) {
     }
     const viewport = byId("chat-scroll");
     viewport.scrollTop = scroll === "end" ? viewport.scrollHeight : 0;
+    updateChatFade();
+    if (scroll === "end") {
+        // Scrollbars can change text wrapping after the first layout pass.
+        requestAnimationFrame(() => {
+            viewport.scrollTop = viewport.scrollHeight;
+            updateChatFade();
+        });
+    }
 }
 
 function planCard(output, view) {
-    const card = node("section", "summary-card");
+    const card = node("section", "summary-card plan-card");
     const header = node("div", "summary-header");
     const unfinished = output.reason === "turn_budget_exhausted";
-    const heading = unfinished ? "评估未完成" : output.sku ? `${output.sku} · ${productName(output.sku)}` : "当前条件无法发布";
-    header.append(node("h3", "", heading), node("span", output.status === "ready" ? "status" : "status warn",
-        output.status === "ready" ? "可发布" : "待处理"));
+    const heading = unfinished ? "评估未完成" : output.sku ? productName(output.sku) : "当前条件无法发布";
+    const description = node("div", "product-info");
+    const name = node("h3", "", heading);
+    if (output.sku) {
+        name.append(node("span", "sku-label", "商品 " + output.sku));
+        const photo = node("span", "product-photo");
+        photo.dataset.sku = output.sku;
+        photo.setAttribute("aria-hidden", "true");
+        header.append(photo);
+    }
+    description.append(name);
+    if (output.pay_price != null) {
+        const price = node("p", "after-coupon", "券后价 ");
+        price.append(node("strong", "", money(output.pay_price)));
+        description.append(price);
+    }
+    header.append(description);
+    if (!view || !output.sku) {
+        header.append(node("span", output.sku ? "status" : "status warn", output.sku ? "可发布" : "待处理"));
+    }
     card.append(header);
     if (unfinished) {
         card.append(node("p", "section-note", "调度回合已用完，旧方案已失效。"));
@@ -361,19 +653,17 @@ function planCard(output, view) {
     } else if (output.alternative) {
         card.append(node("p", "section-note", `备选 ${output.alternative.sku}，${output.alternative.quantity} 件，需批准`));
     }
-    if (output.pending_skus?.length) {
-        const note = node("p", "section-note", `库存尚待核实 · ${output.pending_skus.join("、")}`);
-        note.style.marginTop = "7px";
-        card.append(note);
-    }
+    if (output.pending_skus?.length) card.append(node("p", "stock-pending",
+        `商品 ${output.pending_skus.join("、")} 库存待核实`));
     return card;
 }
 
 function openProof(source, id) {
     const previous = state.proof?.source === source ? [...state.proof.previous, state.proof.id].slice(-32) : [];
-    state.proof = { source, id, previous };
+    const scroll = state.proof?.scroll ?? byId("insight-content").scrollTop;
+    state.proof = { source, id, previous, scroll };
     state.tab = "evidence";
-    document.body.dataset.insights = "true";
+    showInsights();
     renderInsights();
 }
 
@@ -568,10 +858,11 @@ function proofCard(proof) {
         state.tab = archived ? "compare" : "evidence";
         state.proof = null;
         renderInsights();
+        byId("insight-content").scrollTop = proof.scroll;
     }));
     if (proof.previous.length) {
         header.prepend(button("上一级", "evidence-link", () => {
-            state.proof = {source, id: proof.previous.at(-1), previous: proof.previous.slice(0, -1)};
+            state.proof = {...proof, id: proof.previous.at(-1), previous: proof.previous.slice(0, -1)};
             renderInsights();
         }));
     }
@@ -606,7 +897,8 @@ function proofCard(proof) {
     if (origins.length) {
         card.append(node("h3", "", "可回查的原始记录"));
         const links = node("div", "proof-buttons");
-        for (const item of origins) links.append(button(item.id, "chip-button", () => openProof(source, item.id)));
+        for (const item of origins) links.append(button(proofLabel(item) + " · " + item.id,
+            "chip-button", () => openProof(source, item.id)));
         card.append(links);
     }
     return card;
@@ -734,19 +1026,92 @@ function conditionComparison(view) {
     return section;
 }
 
+function sessionHighlights(view, output) {
+    if (view.kind !== "chat") return null;
+    const byRecord = new Map(view.records.map((record) => [record.id, record]));
+    const initial = view.records.find((record) => record.kind === "event" && record.data.type === "initial")?.data.constraints;
+    const draft = view.draft_artifact_ids || {};
+    const current = view.artifact_ids || {};
+    const draftSku = byRecord.get(draft.planner)?.data.output?.sku || null;
+    const currentSku = output?.sku || null;
+    const labels = {region: "地区", quantity: "限量", coupon: "券额", min_margin: "利润底线"};
+    const format = (key, value) => key === "region" ? value : key === "quantity" ? value + " 件" : money(value);
+    const changed = initial ? Object.keys(labels).filter((key) => initial[key] !== view.constraints[key]) : [];
+    const reused = roleOrder.filter((role) => draft[role] && draft[role] === current[role]);
+    const refreshed = roleOrder.filter((role) => draft[role] && current[role] && draft[role] !== current[role]);
+    const reuse = view.records.filter((record) => record.kind === "reuse");
+    const active = new Set(view.active_checks || []);
+    const checks = view.records.filter((record) => record.kind === "resolution" &&
+        record.data.metric && active.has(record.id));
+    if (!changed.length && !reuse.length && !checks.length && !view.final_id) return null;
+
+    const card = node("section", "story-card");
+    const head = node("div", "story-head");
+    head.append(node("span", "story-eyebrow", "本轮看点"));
+    const ready = output?.status === "ready";
+    card.append(head);
+
+    let headline;
+    if (!draft.planner || !output) headline = "等待形成方案";
+    else if (changed.length || reuse.length) {
+        const movement = draftSku && currentSku ? (draftSku === currentSku ? `仍选 ${currentSku}` : `${draftSku} → ${currentSku}`) :
+            currentSku ? `当前 ${currentSku}` : "方案待重新形成";
+        headline = movement;
+    } else if (view.final_id) {
+        headline = ready ? `初稿已提交：${currentSku} · ${output.quantity} 件` : "初稿已保存，当前无法发布";
+    } else headline = `初稿：${draftSku || "—"}${ready ? " · 可发布" : " · 待处理"}`;
+    head.append(node("span", "story-headline", headline));
+
+    const points = [];
+    const roleShorts = {inventory: "库存", pricing: "定价", planner: "策划"};
+    if (changed.length && initial) {
+        points.push("条件变化：" + changed.map((key) => `${labels[key]} ${format(key, initial[key])} → ${format(key, view.constraints[key])}`).join("；"));
+    }
+    if (changed.length || reuse.length) {
+        if (reused.length) points.push("沿用：" + reused.map((role) => `${roleShorts[role]} ${draft[role]}`).join("、"));
+        if (refreshed.length) points.push("更新：" + refreshed.map((role) => `${roleShorts[role]} ${current[role]}`).join("、"));
+    }
+    if (reuse.length) {
+        const origins = [...new Set(reuse.map((record) => record.data.from).filter(Boolean))];
+        points.push(`历史复用 ${reuse.length} 次` + (origins.length ? `：${origins.join("、")}` : ""));
+    }
+    if (checks.length) {
+        const count = (status) => checks.filter((record) => record.data.status === status).length;
+        const verdicts = [];
+        if (count("rejected")) verdicts.push("已拒绝 " + count("rejected"));
+        if (count("verified")) verdicts.push("已核实 " + count("verified"));
+        if (count("pending")) verdicts.push("仍待核实 " + count("pending"));
+        points.push(`纠偏记录 ${checks.length} 条` + (verdicts.length ? "：" + verdicts.join("、") : ""));
+    }
+    if (!changed.length && !reuse.length && !checks.length && view.final_id) points.push("业务条件已核对，结论已写入证据日志。");
+    if (points.length) {
+        const list = node("ul", "story-points");
+        for (const text of points) list.append(node("li", "", text));
+        card.append(list);
+    }
+    return card;
+}
+
 function renderEvidence(container) {
     const view = state.view;
     if (state.proof) {
         container.append(node("h2", "section-title", "证据追溯"), proofCard(state.proof));
         return;
     }
-    container.append(node("h2", "section-title", view?.kind === "spot" ? "抽测产物" : "当前方案"));
+    const title = node("h2", "section-title", view?.kind === "spot" ? "抽测产物" : "当前方案");
+    container.append(title);
     if (!view?.output && view?.remaining !== 0) {
         container.append(node("p", "section-note", "生成产物后，这里会显示可回查的依据。"));
         return;
     }
     const output = view.output || {reason: "turn_budget_exhausted"};
+    const highlights = sessionHighlights(view, output);
+    if (output.sku) {
+        const verdict = view.final_id ? "已提交" : view.editable ? "可发布" : "符合条件";
+        title.append(node("span", "status", verdict));
+    }
     if (output.status || !view.output) container.append(planCard(output, view));
+    if (highlights) container.append(highlights);
     if (view.metrics?.model_calls) {
         const m = view.metrics;
         const usage = m.total_tokens == null ? "Token 用量不完整" :
@@ -764,7 +1129,7 @@ function renderEvidence(container) {
     }
     if (view.kind === "chat") {
         const c = view.constraints;
-        container.append(node("p", "section-note",
+        if (!output.sku) container.append(node("p", "section-note",
             `${c.region} · 限量 ${c.quantity} 件 · 券额 ${money(c.coupon)} · 利润底线 ${money(c.min_margin)}`));
         const alt = output.alternative;
         if (alt?.requires_approval && view.editable && view.remaining > 0 && view.strategy === "reuse") {
@@ -786,15 +1151,27 @@ function renderEvidence(container) {
                 "evidence-link", () => openProof(view, review.resolution)));
         }
     }
-    const links = node("div", "proof-buttons");
+    const links = node("div", "proof-list");
+    const symbols = {stock: "inventory", margin: "pricing", selection: "planner", correction: "shield"};
+    const summaries = {
+        stock: output.available == null ? "" : "可售 " + output.available + " 件",
+        margin: output.margin == null ? "" : "利润 " + money(output.margin),
+        selection: output.sku ? "选中 " + output.sku : "",
+    };
+    function proofRow(label, id, symbol, text) {
+        const row = button("", "proof-row", () => openProof(view, id));
+        const badge = node("span", "proof-icon " + symbol);
+        badge.append(icon(symbol));
+        row.append(badge, node("span", "", label), node("small", "", text || id), icon("right"));
+        return row;
+    }
     for (const [key, id] of Object.entries(output.judgments || {})) {
-        links.append(button(judgmentNames[key], "chip-button", () => openProof(view, id)));
+        links.append(proofRow(judgmentNames[key], id, symbols[key], summaries[key]));
     }
     if (view.final_id || view.artifact_id) {
-        links.append(button(view.final_id ? "最终结论" : "产物记录", "chip-button",
-            () => openProof(view, view.final_id || view.artifact_id)));
+        links.append(proofRow(view.final_id ? "最终结论" : "产物记录", view.final_id || view.artifact_id, "file"));
     }
-    container.append(links);
+    if (links.childElementCount) container.append(node("h3", "subheading", "决策依据"), links);
     if (view.review && view.review.plan === view.artifact_id) container.append(decisionReview(view));
     if (view.impact) container.append(conditionComparison(view));
     const cards = node("section", "detail-card");
@@ -847,22 +1224,23 @@ function renderCompare(container) {
     if (!state.report) {
         if (state.reportError) {
             container.append(node("p", "section-note", state.reportError),
-                button("重新加载原报告", "evidence-link", () => loadComparison(false)));
+                button("重新加载当前对照", "evidence-link", () => loadComparison(state.retest)));
             if (state.meta.has_retest) {
-                container.append(button("查看优化版复测", "evidence-link", () => loadComparison(true)));
+                container.append(button(state.retest ? "查看首轮归档（原版）" : "查看提交版复测（优化版）",
+                    "evidence-link", () => loadComparison(!state.retest)));
             }
             return;
         }
         container.append(node("p", "section-note", "正在加载归档结果。"));
         return;
     }
-    const source = state.retest ? "优化版复测" : "原报告实测";
+    const source = state.retest ? "提交版复测（优化版）" : "首轮归档（原版）";
     const cases = new Set(state.report.map(row => row.case));
     const models = new Set(state.report.map(row => row.model_name || row.model_mode));
-    container.append(node("p", "section-note", `${source} · ${[...models].join("、")} · ${cases.size} 个案例`));
-    container.append(node("p", "section-note", "两版均按当前标准复核原始发言。模型须完整说明业务结果、引用对应证据并记录用量。漏答和规则回退分开统计。"));
+    container.append(node("p", "section-note", `${source} · ${cases.size} 个案例`),
+        node("p", "model-name", [...models].join("、")));
     if (state.meta.has_retest) {
-        container.append(button(state.retest ? "查看原报告实测" : "查看优化版复测", "evidence-link",
+        container.append(button(state.retest ? "切回首轮归档（原版）" : "查看提交版复测（优化版）", "compare-toggle",
             () => task(async () => {
                 const next = !state.retest;
                 const report = await request(next ? "/api/retests" : "/api/comparisons");
@@ -872,21 +1250,69 @@ function renderCompare(container) {
             })));
     }
     const overview = node("div", "compare-overview");
+    const summaries = new Map();
+    const longest = Math.max(1, ...Object.keys(strategyNames).map(key => state.report
+        .filter(row => row.strategy === key).reduce((sum, row) => sum + row.turns, 0)));
     for (const [key, label] of Object.entries(strategyNames)) {
         const runs = state.report.filter((row) => row.strategy === key);
         if (!runs.length) continue;
         const sum = metric => runs.every(row => Number.isSafeInteger(row[metric]) && row[metric] >= 0)
             ? runs.reduce((total, row) => total + row[metric], 0) : null;
+        const summary = {runs: runs.length, passed: runs.filter((row) => row.passed).length,
+            turns: sum("turns"), calls: sum("model_calls"), tokens: sum("total_tokens"),
+            noops: sum("noop_turns"), complete: sum("complete_model_calls"),
+            evidenceValid: sum("evidence_valid"), evidenceTotal: sum("evidence_total")};
+        summaries.set(key, summary);
         const card = node("section", "summary-card");
-        card.append(node("strong", "", label), node("p", "", `${number(sum("turns"))} 回合 · ${number(sum("model_calls"))} 次调用`),
-            node("p", "", sum("total_tokens") == null ? "Token 用量不完整" : `${number(sum("total_tokens"))} Token`));
+        const bar = node("div", "turn-bar");
+        bar.style.setProperty("--turns", (100 * summary.turns / longest) + "%");
+        const turns = node("p", "compare-primary", " 回合");
+        turns.prepend(node("strong", "", number(summary.turns)));
+        card.append(node("strong", "", label), turns, bar,
+            node("p", "", `${number(summary.calls)} 次调用`),
+            node("p", "", summary.tokens == null ? "Token 用量不完整" : `${number(summary.tokens)} Token`),
+            node("p", "", `业务 ${summary.passed}/${summary.runs} · 证据 ${number(summary.evidenceValid)}/${number(summary.evidenceTotal)}`));
         overview.append(card);
     }
     container.append(overview);
+    const dynamic = summaries.get("dynamic");
+    const polling = summaries.get("round-robin");
+    if (dynamic && polling) {
+        const box = node("details", "compare-insight");
+        box.append(node("summary", "", "答辩口径 · 只比较同一版本"));
+        const turnDifference = polling.turns - dynamic.turns;
+        let turns = `同版本实测：动态 ${number(dynamic.turns)} 回合，固定轮询 ${number(polling.turns)} 回合。`;
+        if (turnDifference > 0) turns += `动态少 ${turnDifference} 回合` + (polling.noops === turnDifference ? `，轮询多出的回合正好都是空转。` : "。");
+        else if (turnDifference < 0) turns += `动态多 ${-turnDifference} 回合。`;
+        else turns += "两者回合数相同。";
+        const sameCost = dynamic.calls != null && polling.calls != null &&
+            dynamic.calls === polling.calls && dynamic.tokens != null && polling.tokens === dynamic.tokens;
+        let cost;
+        if (sameCost) cost = `两种策略各调用模型 ${number(dynamic.calls)} 次、各用 ${number(dynamic.tokens)} Token。动态调度减少的是空转回合，不是模型调用或 Token。`;
+        else if (dynamic.tokens == null || polling.tokens == null) cost = "至少一组的 Token 用量不完整，不能据此比较成本。";
+        else cost = `模型调用：动态 ${number(dynamic.calls)} 次、轮询 ${number(polling.calls)} 次；Token：动态 ${number(dynamic.tokens)}、轮询 ${number(polling.tokens)}。`;
+        box.append(node("p", "", cost));
+        const complete = dynamic.complete == null || polling.complete == null ? "当前归档没有完整的模型说明计数。" :
+            `模型说明完整：动态 ${dynamic.complete}/${dynamic.calls}、轮询 ${polling.complete}/${polling.calls}。`;
+        box.append(node("p", "", `业务通过：动态 ${dynamic.passed}/${dynamic.runs}、轮询 ${polling.passed}/${polling.runs}；` + complete));
+        box.append(node("p", "", state.retest ?
+            "当前是提交版复测。与首轮归档相比的 Token 降幅属于跨版本差异，不能算作动态调度相对轮询的收益。" :
+            "当前是首轮归档。按现行标准，部分旧模型说明不完整；答辩建议先展示提交版复测。"));
+        box.append(node("p", "", "两版按当前标准复核原始发言，检查说明完整性、证据引用和用量记录。"));
+        container.append(node("p", "compare-key", turns), box);
+    }
     for (const caseId of cases) {
         const runs = state.report.filter((row) => row.case === caseId);
-        const card = node("section", "case-card");
-        card.append(node("h3", "", `${caseId} · ${runs[0].name}`));
+        const card = node("details", "case-card");
+        const heading = node("summary");
+        heading.append(node("span", "case-id", caseId), node("span", "", runs[0].name), icon("down"));
+        card.append(heading);
+        card.dataset.case = caseId;
+        card.open = caseId === state.openCase;
+        card.addEventListener("toggle", () => {
+            if (card.open) state.openCase = caseId;
+            else if (state.openCase === caseId) state.openCase = null;
+        });
         for (const run of runs) {
             const row = node("div", "compare-row");
             const label = `${strategyNames[run.strategy]} · ${number(run.turns)} 回合 · 业务${run.passed ? "通过" : "未通过"}`;
@@ -924,6 +1350,7 @@ function renderInsights() {
     byId("tab-compare").setAttribute("aria-pressed", String(state.tab === "compare"));
     if (state.tab === "compare") renderCompare(panel);
     else renderEvidence(panel);
+    if (state.view?.final_id) renderDemoGuide(state.view);
     panel.scrollTop = 0;
 }
 
@@ -964,20 +1391,21 @@ function renderSpotFields() {
     fields.replaceChildren();
     if (role !== "planner") {
         fields.append(selectField("sku", "商品", state.meta.products.map((p) => [p.sku, p.sku + " · " + p.name]),
-            role === "pricing" ? "D" : "A"));
+            role === "pricing" ? "D" : "B"));
     }
     if (role === "inventory") {
         fields.append(selectField("region", "区域", state.meta.regions.map((name) => [name, name]), "华南"));
-        hint.textContent = "可对比同一商品在华东和华南的可售量，或选择 E 检查库存缺失时的处理。";
+        hint.textContent = "推荐边界样例已预填：B、华南，可售 150 件（SC 仓）。也可换商品或地区，或选择 E 查看库存缺失时的处理。";
     } else if (role === "pricing") {
-        fields.append(numberField("coupon", "券额（元）", 21, 0, 0.01),
-            numberField("min_margin", "最低利润（元）", 15, 0, 0.01));
-        hint.textContent = "可固定商品和最低利润，只调整券额，比较单件利润及达标结果。";
+        const floor = state.meta.defaults.min_margin / 100;
+        fields.append(numberField("coupon", "券额（元）", 20.01, 0, 0.01),
+            numberField("min_margin", "最低利润（元）", floor, 0, 0.01));
+        hint.textContent = "推荐边界样例已预填：D、券额 20.01 元。单件利润将比 " + money(state.meta.defaults.min_margin) + " 底线少 0.01 元。";
     } else {
-        fields.append(numberField("quantity", "活动数量（件）", 210, 1, 1));
+        fields.append(numberField("quantity", "活动数量（件）", 211, 1, 1));
         const inputs = state.meta.planner_inputs;
         hint.textContent = inputs ?
-            `使用${inputs.region}库存与 ${money(inputs.coupon)} 券归档定价，最低单件利润 ${money(inputs.min_margin)}。可比较不同活动数量下的选品结果。` :
+            `使用${inputs.region}库存与 ${money(inputs.coupon)} 券归档定价，最低单件利润 ${money(inputs.min_margin)}。预填 211 件会阻塞并给出 B 的 210 件备选；改为 210 件可观察通过。` :
             state.meta.planner_error;
     }
 }
@@ -1008,15 +1436,41 @@ async function sendAction(payload) {
 
 async function newChat() {
     const view = await request("/api/sessions", { strategy: state.strategy });
+    clearSearch();
     setView(view);
-    document.body.dataset.history = "false";
+    closeDrawers();
     await refreshHistory();
 }
 
 byId("new-chat").addEventListener("click", () => task(newChat));
-byId("open-spot").addEventListener("click", () => {
+function openSpot(role) {
+    closeDrawers();
+    if (role) byId("spot-role").value = role;
     renderSpotFields();
     byId("spot-dialog").showModal();
+    byId("spot-role").focus();
+}
+byId("open-spot").addEventListener("click", () => openSpot());
+byId("return-chat").addEventListener("click", () => task(async () => {
+    const origin = spotParents.get(state.view.id);
+    if (origin) setView(await request("/api/sessions/" + origin));
+}));
+byId("history-search").addEventListener("input", renderHistory);
+function clearSearch() {
+    byId("history-search").value = "";
+    byId("history-search").hidden = true;
+    byId("find-history").setAttribute("aria-expanded", "false");
+}
+byId("find-history").addEventListener("click", () => {
+    const search = byId("history-search");
+    if (search.hidden) {
+        search.hidden = false;
+        byId("find-history").setAttribute("aria-expanded", "true");
+        search.focus();
+    } else {
+        clearSearch();
+        renderHistory();
+    }
 });
 byId("spot-role").addEventListener("change", renderSpotFields);
 byId("spot-form").addEventListener("submit", (event) => {
@@ -1025,9 +1479,11 @@ byId("spot-form").addEventListener("submit", (event) => {
     if (payload.quantity !== undefined) payload.quantity = Number(payload.quantity);
     const dialog = byId("spot-dialog");
     const controls = [...event.target.elements];
+    const submit = event.target.querySelector('[type="submit"]');
     task(async () => {
         const hint = byId("spot-hint");
         hint.textContent = "正在核对输入并运行抽测…";
+        submit.textContent = "正在运行…";
         controls.forEach(control => { control.disabled = true; });
         let view;
         try {
@@ -1038,6 +1494,7 @@ byId("spot-form").addEventListener("submit", (event) => {
             return;
         } finally {
             controls.forEach(control => { control.disabled = false; });
+            submit.textContent = "运行抽测";
         }
         if (dialog.open) dialog.close();
         if (view.role === "planner") {
@@ -1045,6 +1502,12 @@ byId("spot-form").addEventListener("submit", (event) => {
             state.meta.planner_inputs = {region, coupon, min_margin};
             state.meta.planner_error = null;
         }
+        const origin = state.view?.kind === "chat" ? state.view.id : spotParents.get(state.view?.id);
+        if (origin) {
+            spotParents.set(view.id, origin);
+            sessionStorage.setItem("promo-spot-parents", JSON.stringify([...spotParents]));
+        }
+        clearSearch();
         setView(view);
         await refreshHistory();
     });
@@ -1104,6 +1567,7 @@ function fillConditions(c) {
 byId("conditions").addEventListener("click", () => {
     fillConditions(state.view.constraints);
     byId("conditions-dialog").showModal();
+    byId("conditions-form").elements.region.focus();
 });
 byId("restore-defaults").addEventListener("click", () => fillConditions(state.meta.defaults));
 byId("open-coupon").addEventListener("click", () => {
@@ -1111,6 +1575,8 @@ byId("open-coupon").addEventListener("click", () => {
     byId("coupon-amount").value = current === 35 ? 20 : 35;
     byId("coupon-dialog").showModal();
     previewAdjustment(byId("coupon-form"));
+    byId("coupon-amount").focus();
+    byId("coupon-amount").select();
 });
 for (const id of ["conditions-form", "coupon-form"]) {
     const form = byId(id);
@@ -1125,7 +1591,27 @@ for (const id of ["conditions-form", "coupon-form"]) {
 }
 byId("stock-demo").addEventListener("click", () => sendAction({ action: "stock-demo" }));
 byId("finish-chat").addEventListener("click", () => sendAction({ action: "finish" }));
-byId("message").addEventListener("input", updateControls);
+function resizeMessage() {
+    const field = byId("message");
+    field.style.height = "auto";
+    if (field.value && field.scrollHeight) field.style.height = field.scrollHeight + "px";
+}
+byId("message").addEventListener("input", () => {
+    resizeMessage();
+    updateControls();
+});
+byId("chat-scroll").addEventListener("scroll", updateChatFade, {passive: true});
+byId("jump-latest").addEventListener("click", () => {
+    const viewport = byId("chat-scroll");
+    viewport.scrollTop = viewport.scrollHeight;
+    viewport.focus({preventScroll: true});
+});
+// Keep the latest turn visible when the panel width or the composer height changes.
+new ResizeObserver(() => {
+    const viewport = byId("chat-scroll");
+    if (followLatest) viewport.scrollTop = viewport.scrollHeight;
+    updateChatFade();
+}).observe(byId("chat-scroll"));
 byId("message").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -1139,13 +1625,16 @@ byId("composer").addEventListener("submit", (event) => {
 });
 byId("tab-evidence").addEventListener("click", () => {
     state.tab = "evidence";
+    state.proof = null;
     renderInsights();
+    updateControls();
 });
 byId("tab-compare").addEventListener("click", async () => {
     state.tab = "compare";
     state.proof = null;
     renderInsights();
-    if (!state.report) await loadComparison(false);
+    updateControls();
+    if (!state.report) await loadComparison(Boolean(state.meta?.has_retest));
 });
 
 async function loadComparison(retest) {
@@ -1166,6 +1655,7 @@ async function loadComparison(retest) {
 byId("open-settings").addEventListener("click", () => {
     byId("strategy").value = state.strategy;
     byId("settings-dialog").showModal();
+    byId("strategy").focus();
 });
 byId("settings-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1176,14 +1666,63 @@ byId("settings-form").addEventListener("submit", (event) => {
 for (const control of document.querySelectorAll("[data-close]")) {
     control.addEventListener("click", () => byId(control.dataset.close).close());
 }
-byId("show-insights").addEventListener("click", () => {
-    document.body.dataset.history = "false";
-    document.body.dataset.insights = String(document.body.dataset.insights !== "true");
+function syncPanels() {
+    const drawer = document.body.dataset.drawer;
+    const historyOpen = compactHistory.matches ? drawer === "history" : !document.body.classList.contains("hide-history");
+    const insightsOpen = compactInsights.matches ? drawer === "insights" : !document.body.classList.contains("hide-insights");
+    byId("show-history").setAttribute("aria-expanded", String(historyOpen));
+    byId("show-insights").setAttribute("aria-expanded", String(insightsOpen));
+    byId("scrim").hidden = !drawer;
+    byId("sidebar").inert = Boolean(drawer && drawer !== "history");
+    byId("insights").inert = Boolean(drawer && drawer !== "insights");
+    document.querySelector(".conversation").inert = Boolean(drawer);
+    document.querySelector(".topbar").inert = Boolean(drawer);
+    if (state.view && !state.view.editable) updateControls();
+}
+
+function closeDrawers() {
+    const drawer = document.body.dataset.drawer;
+    delete document.body.dataset.drawer;
+    syncPanels();
+    if (drawer) byId("show-" + drawer).focus();
+}
+
+function showDrawer(name) {
+    document.body.dataset.drawer = name;
+    syncPanels();
+    byId("close-" + name).focus();
+}
+
+function showInsights() {
+    if (compactInsights.matches) showDrawer("insights");
+    else {
+        document.body.classList.remove("hide-insights");
+        syncPanels();
+    }
+}
+
+for (const [name, query] of [["history", compactHistory], ["insights", compactInsights]]) {
+    byId("show-" + name).addEventListener("click", () => {
+        if (query.matches) showDrawer(name);
+        else {
+            document.body.classList.toggle("hide-" + name);
+            syncPanels();
+        }
+    });
+    byId("close-" + name).addEventListener("click", closeDrawers);
+    query.addEventListener("change", closeDrawers);
+}
+byId("scrim").addEventListener("click", closeDrawers);
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        if (document.activeElement === byId("history-search")) {
+            clearSearch();
+            renderHistory();
+            byId("find-history").focus();
+        } else closeDrawers();
+    }
 });
-byId("show-history").addEventListener("click", () => {
-    document.body.dataset.insights = "false";
-    document.body.dataset.history = String(document.body.dataset.history !== "true");
-});
+syncPanels();
 
 task(async () => {
     const [meta, history] = await Promise.all([request("/api/meta"), request("/api/sessions")]);
@@ -1200,7 +1739,14 @@ task(async () => {
     byId("model-label").textContent = offline ? "离线演示" : "真实模型";
     byId("model-details").textContent = offline ? "本地规则与模拟数据" : meta.model.name;
     byId("settings-model").textContent = offline ? "服务当前使用离线规则说明。" : `服务当前使用 ${meta.model.name}。`;
-    for (const [id, name] of Object.entries(meta.roles)) byId("spot-role").add(new Option(name, id));
+    for (const id of roleOrder) {
+        const name = meta.roles[id];
+        byId("spot-role").add(new Option(name, id));
+        const shortcut = button(name, "agent-shortcut", () => openSpot(id));
+        shortcut.prepend(roleAvatar(id));
+        shortcut.append(icon("right"));
+        byId("agent-shortcuts").append(shortcut);
+    }
     const previous = state.history.find((entry) => entry.id === sessionStorage.getItem("promo-current"))
         || state.history.find((entry) => entry.id === localStorage.getItem("promo-current")) || state.history[0];
     if (previous) setView(await request("/api/sessions/" + previous.id));

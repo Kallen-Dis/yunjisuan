@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#131d33">
+    <meta name="theme-color" content="#f6f7fc">
     <link rel="icon" href="data:,">
     <title>促销决策工作台</title>
     <link rel="stylesheet" href="/styles.css">
@@ -11,61 +11,75 @@
 </head>
 <body>
     <div class="workspace">
-        <aside class="sidebar" aria-label="会话记录">
+        <aside class="sidebar" id="sidebar" aria-label="会话记录">
             <div class="brand">
                 <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-                <div><strong>促销决策</strong><span>多智能体答辩工作台</span></div>
+                <strong>促销决策</strong>
+                <button class="icon-button drawer-close" id="close-history" type="button" aria-label="关闭会话记录" data-icon="close"></button>
             </div>
-            <button class="new-session" id="new-chat" type="button"><span aria-hidden="true">＋</span>新建会话</button>
-            <div class="history-header"><h2>会话记录</h2><span id="history-count"></span></div>
+            <button class="new-session" id="new-chat" type="button" data-icon="plus">新建会话</button>
+            <div class="history-header">
+                <h2>会话记录</h2><span id="history-count"></span>
+                <button class="icon-button" id="find-history" type="button" aria-label="搜索会话" title="搜索会话" data-icon="search" aria-expanded="false"></button>
+            </div>
+            <input id="history-search" type="search" aria-label="搜索会话记录" placeholder="搜索标题、日期或券额" hidden>
             <nav id="history" class="history"></nav>
+            <section class="agents" aria-label="快捷抽测">
+                <h2>快捷抽测</h2>
+                <div id="agent-shortcuts"></div>
+            </section>
             <div class="sidebar-footer">
-                <span class="indicator"></span>
+                <span class="mode-symbol" data-icon="monitor"></span>
                 <div><strong id="model-label">正在连接</strong><span id="model-details"></span></div>
+                <span class="indicator"></span>
             </div>
         </aside>
 
         <header class="topbar">
-            <button id="show-history" class="icon-button mobile-history" aria-label="显示会话记录" type="button">☰</button>
+            <button id="show-history" class="icon-button" aria-label="切换会话记录" title="切换会话记录" aria-controls="sidebar" type="button" data-icon="sidebar"></button>
             <div class="conversation-heading">
                 <h1 id="view-title">促销决策工作台</h1>
                 <span id="view-status" class="status neutral">正在连接</span>
             </div>
             <div class="top-actions">
-                <button class="outline-button" id="open-spot" type="button"><span aria-hidden="true">◇</span> 智能体抽测</button>
-                <button class="icon-button" id="open-settings" type="button" aria-label="设置" title="设置">⚙</button>
-                <button class="icon-button mobile-insights" id="show-insights" aria-label="显示证据与对照" type="button">▤</button>
+                <button class="outline-button" id="open-spot" type="button" data-icon="test">智能体抽测</button>
+                <button class="icon-button" id="open-settings" type="button" aria-label="设置" title="设置" data-icon="settings"></button>
+                <button class="icon-button" id="show-insights" aria-label="切换证据与对照" title="切换证据与对照" aria-controls="insights" type="button" data-icon="panel"></button>
             </div>
         </header>
 
         <main class="conversation" aria-label="对话">
+            <div id="demo-guide-slot" class="demo-guide-slot" hidden></div>
             <div id="chat-scroll" class="chat-scroll" tabindex="0">
                 <div id="messages" class="messages" aria-live="polite"></div>
             </div>
-            <div class="composer-area">
+            <div id="composer-area" class="composer-area">
+                <button id="jump-latest" type="button" data-icon="down" title="回到最新消息" aria-label="回到最新消息" hidden></button>
                 <div id="chat-actions" class="chat-actions">
-                    <button class="chip-button" id="open-coupon" type="button"><span aria-hidden="true">¥</span> 改券重调度</button>
-                    <button class="chip-button" id="conditions" type="button" hidden>调整活动条件</button>
-                    <button class="chip-button" id="stock-demo" type="button"><span aria-hidden="true">✓</span> 库存纠偏</button>
-                    <button class="chip-button submit-plan" id="finish-chat" type="button">提交方案</button>
+                    <button class="chip-button" id="open-coupon" type="button" data-icon="coupon">改券重调度</button>
+                    <button class="chip-button" id="conditions" type="button" data-icon="sliders" hidden>调整活动条件</button>
+                    <button class="chip-button" id="stock-demo" type="button" data-icon="shield">库存纠偏</button>
+                    <button class="chip-button submit-plan" id="finish-chat" type="button" data-icon="check"><span>提交方案</span></button>
                 </div>
                 <form id="composer" class="composer">
                     <label for="message" class="sr-only">对话消息</label>
-                    <textarea id="message" rows="2" maxlength="500" placeholder="输入消息，或使用上方按钮演示条件变更"></textarea>
-                    <button id="send" class="primary-button" type="submit">发送</button>
+                    <textarea id="message" rows="1" maxlength="500" placeholder="核实消息，如 B 有 500 件"></textarea>
+                    <button id="send" class="primary-button" type="submit" aria-label="发送" title="发送" data-icon="send"></button>
                 </form>
-                <div class="composer-note"><span id="composer-status" role="status">正在启动工作台</span><span id="composer-caption">Enter 发送 · Shift+Enter 换行</span></div>
+                <div class="composer-note"><span id="composer-status" role="status">正在启动工作台</span><span id="composer-caption">Enter 发送 · Shift + Enter 换行</span><button type="button" class="return-chat" id="return-chat" data-icon="back" hidden>返回刚才的群聊</button></div>
             </div>
         </main>
 
-        <aside class="insights" aria-label="证据与对照">
+        <aside class="insights" id="insights" aria-label="证据与对照">
             <div class="insight-tabs" aria-label="查看内容">
-                <button type="button" id="tab-evidence" aria-pressed="true">证据链</button>
-                <button type="button" id="tab-compare" aria-pressed="false">策略对照</button>
+                <button type="button" id="tab-evidence" data-icon="link" aria-pressed="true">证据链</button>
+                <button type="button" id="tab-compare" data-icon="compare" aria-pressed="false">策略对照</button>
+                <button type="button" class="icon-button drawer-close" id="close-insights" aria-label="关闭证据与对照" data-icon="close"></button>
             </div>
             <div id="insight-content" class="insight-content"></div>
         </aside>
     </div>
+    <div id="scrim" hidden></div>
     <div id="notice" class="notice" role="alert" hidden></div>
 
     <dialog id="spot-dialog">
