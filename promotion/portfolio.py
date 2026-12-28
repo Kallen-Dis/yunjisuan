@@ -202,17 +202,109 @@ def recovery_paths(cat, req, rows):
     return paths
 
 
-def outage_review(cat, req, rows, selected):
+def backup_limits(req, *, version=28):
+    """Use the very same tests as confirmation for count and spending limits."""
+    if not req.preference:
+        return None
+    def allowed(size, spend):
+        return not assortment_warning(req.preference, dict(units=range(size), spend=spend),
+                                      budget=req.budget, version=version)
+    sizes = [n for n in range(1, req.slots + 1) if allowed(n, 0)]
+    if not sizes:
+        return (), -1
+    ceiling = req.budget
+    if not allowed(sizes[0], ceiling):
+        ceiling = ceiling - 1 if allowed(sizes[0], 1) else 0
+    restrictions = voucher_rules(req.preference) if version >= 28 else set()
+    if len(sizes) != req.slots or ceiling != req.budget or restrictions:
+        return sizes, ceiling, restrictions
+    return None
+
+
+def exact_spend(req, rows, group, maximum, other):
+    """Return the greatest feasible quantity and any forced allocation to B."""
+    if "B" not in group or not req.extra:
+        return (maximum, None) if maximum * req.coupon == req.budget else (0, None)
+    # For a fixed number of B, the remaining budget buys only ordinary units.
+    # With positive base coupons the smallest feasible B maximizes total units.
+    for b in range(1, min(maximum, rows["B"]["free"]) + 1):
+        rest = req.budget - b * (req.coupon + req.extra)
+        if rest < 0:
+            break
+        if req.coupon:
+            n, remainder = divmod(rest, req.coupon)
+        else:
+            n, remainder = min(maximum - b, other), rest
+        if not remainder and len(group) - 1 <= n <= other and b + n <= maximum:
+            return b + n, b
+    return 0, None
+
+
+def constrained_backup(req, rows, limits):
+    # Only B carries an extra charge. Reserve one unit per required SKU,
+    # maximize units first, then fill by decreasing margin at that quantity.
+    sizes, budget = limits[:2]
+    restrictions = limits[2] if len(limits) > 2 else set()
+    if "base" in restrictions and req.coupon:
+        return None
+    live = [k for k, row in rows.items() if row["eligible"] and row["free"]
+            and not (k == "B" and req.extra and "extra" in restrictions)]
+    best = rank = None
+    for size in sizes:
+        for group in combinations(live, size):
+            base = size * req.coupon + (req.extra if "B" in group else 0)
+            if base > budget or size > req.quantity:
+                continue
+            other = sum(rows[k]["free"] for k in group if k != "B")
+            units = min(req.quantity, other + (rows["B"]["free"] if "B" in group else 0))
+            if req.coupon:
+                units = min(units, size + (budget - base) // req.coupon)
+            if "B" in group and req.coupon + req.extra:
+                units = min(units, other + max(0, budget - other * req.coupon) // (req.coupon + req.extra))
+            fixed = None
+            if "full" in restrictions:
+                if budget != req.budget:
+                    continue
+                units, fixed = exact_spend(req, rows, group, units, other)
+            if units < size:
+                continue
+            take = dict.fromkeys(group, 1)
+            if fixed:
+                take["B"] = fixed
+            left = units - sum(take.values())
+            for k in sorted(group, key=lambda k: (-rows[k]["margin"], rows[k]["coupon"])):
+                if k == "B" and fixed:
+                    continue
+                cap = rows[k]["free"]
+                if k == "B" and req.extra:
+                    cap = min(cap, (budget - units * req.coupon) // req.extra)
+                add = min(left, cap - 1)
+                take[k] += add
+                left -= add
+            plan = offer(take, rows)
+            if left or assortment_warning(req.preference, plan, budget=req.budget):
+                raise ValueError("替代分配未满足原活动条件。")
+            score = (units, plan["profit"], -plan["spend"], -size)
+            if best is None or score > rank:
+                best, rank = plan, score
+    return best
+
+
+def outage_review(cat, req, rows, selected, *, enforce=True, version=28):
     """Try each single outage separately, including tied allocations."""
     cases = []
+    limits = backup_limits(req, version=version) if enforce else None
     for sku, loss in selected["units"].items():
         reduced = dict(rows)
         reduced[sku] = dict(rows[sku], free=0)
-        cap = maximum(req, reduced)
-        fallback = None
+        if limits is not None:
+            fallback = constrained_backup(req, reduced, limits)
+            cap = fallback["quantity"] if fallback else 0
+        else:
+            cap = maximum(req, reduced)
+            fallback = solve(replace(req, quantity=cap), reduced) if cap else None
         if cap:
             target = replace(req, quantity=cap)
-            fallback = solve(target, reduced)
             if not fallback or sku in fallback["units"]:
                 raise ValueError("断供商品未正确排除。")
             verify(cat, target, fallback)
@@ -294,7 +386,7 @@ _ADVISORY = {
 
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 25
+PREFERENCE_VERSION = 28
 
 
 def stated_ranking(text):
@@ -708,7 +800,15 @@ def ranking_guard(q):
     return None
 
 
-def _size_mismatch(q, size):
+def _requires_all_products(text):
+    # “一款都不能少” refers to an entire set, never to exactly one slot.
+    return bool(re.search(
+        r"(?:一|1)(?:款|种|个)(?:商品|产品)?(?:都|也)不能(?:少|缺|漏)"
+        r"|(?:每|任何)(?:一|1)(?:款|种|个商品)(?:商品|产品)?都(?:要|得|必须)(?:有|上架|参加|参与)",
+        text))
+
+
+def _size_mismatch(q, size, *, extended=False):
     """Compare requested product counts with the actual number of allocated SKUs."""
     digits = r"(?:\d+|[零一两二三四五六七八九十])"
     negate = r"(?:不(?:得|能|要|可|允许|应该|应|可以)?|别)"
@@ -719,13 +819,20 @@ def _size_mismatch(q, size):
     exact = r"只允许|只能|仅限|仅|只|恰好|刚好|正好|必须|限定|凑齐|上满|用满|选满|上架|选用|使用|安排"
     verb = r"使用|选择|安排|上架|用到|采用|保留|上满|用满|选用|选|用|上|卖|做|是|有|要"
     unit = r"(?:个)?(?:款|种)(?!颜色|尺寸|规格|券|优惠|折扣|搭配|方案|组合|支付|配送)|个(?:商品|品种)"
+    if extended:
+        exact += r"|一定要|一定得|务必|恰好要|正好要"
+        verb += r"|需要|得有|要有|应有"
+    ending = r"及?以上|及?以下|以内|起步?|封顶|为限|都(?:要|得|必须)(?:有|上架|参加|参与)"
+    if extended:
+        ending += r"|缺一不可|一个都不能少|都不能少"
     pattern = (
         rf"(?:(?P<min>{minimum})|(?P<max>{maximum})(?:只能|只可|只允许|只)?"
         rf"|(?P<more>{above})|(?P<less>{below})"
         rf"|(?P<exclude>不能|不要|不得|别)(?=选择|上架|选用|选|用|卖)|(?P<exact>{exact}))?"
         rf"(?:得|可|能|要|允许)?(?:{verb})?"
         rf"(?:(?P<first>{digits})(?:款|种)?(?:至|到|或|-|~|～|—))?(?P<n>{digits})(?:{unit})"
-        r"(?:商品|产品)?(?P<end>及?以上|及?以下|以内|起步?|封顶|为限|都(?:要|得|必须)(?:有|上架|参加|参与))?"
+        + (r"(?:不同的?|不同类型的?)?" if extended else "")
+        + rf"(?:商品|产品)?(?P<end>{ending})?"
     )
 
     def number(raw):
@@ -755,15 +862,99 @@ def _size_mismatch(q, size):
     return None
 
 
-def assortment_warning(text, plan, *, version=PREFERENCE_VERSION):
+def _spending_warning(text, plan, budget):
+    """Compare hard payment instructions with the actual voucher bill, in cents."""
+    for clause in re.split(r"[，,。；;！!]|但是|不过|但(?=不|要|必须)", text):
+        if not clause or re.search(r"不要求|不强求|不必|无需|不需要|不是说|并非|并不是|假如|如果|假设|要是|[?？]|吗$", clause):
+            continue
+        hard = r"不能|不得|不准|不许|禁止|不允许|必须|务必|一分(?:钱)?(?:都|也)不"
+        if re.search(r"尽量|尽可能|希望|最好|争取|能否|能不能", clause) and not re.search(hard, clause):
+            continue
+        if re.search(r"(?:不能|不得|不要|不允许|别|禁止)不(?:发|花|用|付)|(?:也可以|也行|都行|不行|可不可以|怎么办|会怎样)$", clause):
+            continue
+        spent = plan["spend"]
+        if spent and re.search(
+                r"(?:不能|不得|不准|不许|禁止|不允许|不要|别|不)(?:再)?(?:发放?|使用|投放|用)(?:任何)?(?:优惠)?券(?!费|上限|预算|成本|数量|也|都|可|的|不)"
+                r"|(?:一分钱?|一毛钱?)(?:也|都)?(?:不能|不许|不准|不得|不允许|不)(?:花|出|付|补贴|贴|给)(?!多)"
+                r"|(?:不能|不得|不准|不许|不允许|不要|别|不)(?:再)?(?:花|付|出|贴)(?:一分钱?|一毛钱?|任何(?:券费|补贴)|钱(?=$|发券|补贴|买券|贴补))"
+                r"|(?:不能|不得|不准|不许|禁止|不允许)(?:有|产生|支付|花费|支出|花|给)(?:任何|一分|一点)?(?:券费|补贴)"
+                r"|(?:不花|不出|不付|不用)(?:任何|一点|一分)?(?:券费|补贴)(?!预算)", clause):
+            return (f"该方案需要 {spent/100:.2f} 元券费，与不支出券费的要求不符。"
+                    "请核对通用券和追加券金额，或选择券费为零的方案。")
+        if budget is not None and spent >= budget and re.search(
+                r"(?:不能|不要|不得|不许|不允许|别)(?:把|将)?(?:全部|所有|券费|发券|活动|的)*预算(?:全部|全都|都|全)?(?:花光|用光|用完|花完|耗尽)"
+                r"|预算(?:不能|不可|不许|别|不要|不得|不允许)(?:全部|全都|都|全)?(?:花光|用光|用完|花完|耗尽)"
+                r"|预算(?:必须|一定要|要|得|需)(?:留|剩|余)(?:一点|点|一些|部分|下部分|下点|下一点)"
+                r"|预算(?:务必|必须|一定|要|得|需|应|还)*(?:有结余|有剩余|留有余量|留有余额|留有结余|留有余地)"
+                r"|(?:留出|留点|保留)(?:一些|一点|部分)?(?:券费)?预算", clause):
+            return (f"该方案将用完 {budget/100:.2f} 元券费预算，无法保留余额。"
+                    "请调整活动条件或选择有结余的方案。")
+    return None
+
+
+def _voucher_clauses(text):
+    import unicodedata
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    return re.split(r"[,。;!]|但是|不过|但(?=不|要|必须)|并且|而且|且|同时|也(?=不(?:能|要|发|用|使|得))", text)
+
+
+def voucher_rules(text):
+    """Only explicit prohibitions apply. Do not turn a wish or question into a ban."""
+    rules = set()
+    for clause in _voucher_clauses(text):
+        clause = re.sub(r"^(?:请|麻烦|务必|一定(?!要)|本次活动|这次活动|这场活动|本次|这次|本场)+|了$", "", clause)
+        clause = clause.replace("优惠券预算", "券费预算")
+        if re.search(r"希望|尽量|最好|能否|能不能|如果|假设|不要求|不必|不是|并非|是否|[？?]|吗$", clause):
+            continue
+        if re.fullmatch(
+                    r"(?:请|一定要|要|需|必须|务必)?(?:把|将)?(?:券费)?预算(?:一定要|必须|务必|要|需)?(?:全部|都|全)?(?:花光|花完|用完|用满|用光|一分(?:钱)?不能剩)"
+                    r"|(?:请|一定要|要|需|必须|务必)?(?:全部)?(?:用尽|用完|用满|用光|花光|花完)(?:全部|所有)?(?:券费)?预算", clause):
+            rules.add("full")
+        ban = r"(?:不能|不要|不得|禁止|不允许|不许|不准|别|不可|不)(?!不)(?:再)?"
+        pair = r"(?:通用(?:优惠)?券(?:和|及|与|、)(?:额外|追加)(?:优惠)?券|(?:额外|追加)(?:优惠)?券(?:和|及|与|、)通用(?:优惠)?券)"
+        action = r"(?:发放?|使用|用)"
+        if re.fullmatch(rf"{ban}{action}{pair}|{pair}(?:都|均)?{ban}{action}", clause):
+            rules.update(("base", "extra"))
+        if re.fullmatch(
+                r"(?:只能|仅可|只|仅)(?:允许)?(?:发放?|使用|用|保留)通用(?:优惠)?券"
+                rf"|{ban}(?:(?:发放?|使用|用|叠加)(?:任何)?(?:额外|追加)的?(?:优惠)?券"
+                r"|(?:额外|追加|加发|加)(?:发放?|使用|用)?(?:任何)?的?(?:优惠)?券"
+                r"|额外补贴|追加补贴)"
+                rf"|(?:额外|追加)(?:的)?(?:优惠)?券{ban}(?:发放?|用|使用|叠加)", clause):
+            rules.add("extra")
+        if re.fullmatch(rf"{ban}(?:发放?|使用|用)通用(?:优惠)?券|通用(?:优惠)?券{ban}(?:发放?|使用|用)", clause):
+            rules.add("base")
+    return rules
+
+
+def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, terms=None):
     """Check the actual allocation, independent of the maximum allowed slots."""
     import unicodedata
     q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     size = len(plan["units"])
+    if version >= 26 and _requires_all_products(q):
+        return None  # The terms guard requests clarification for every option.
+    if version >= 28 and terms is not None:
+        rules = voucher_rules(q)
+        if "full" in rules and plan["spend"] != terms.budget:
+            return (f"该方案券费为 {plan['spend']/100:.2f} 元，未用完 {terms.budget/100:.2f} 元预算。"
+                    "请改选符合要求的方案，或调整券费条件。")
+        if "base" in rules and terms.coupon:
+            return "该方案使用了通用券。请先将通用券金额调为零。"
+        if "extra" in rules and terms.extra and "B" in plan["units"]:
+            return "商品 B 使用了追加券。请将追加券金额调为零，或选择不含商品 B 的组合。"
+    if version >= 26 and "spend" in plan:
+        warning = _spending_warning(balance_clause(q) if version >= 27 else q, plan, budget)
+        if warning:
+            return warning
+    if version >= 26 and size == 1 and re.search(
+            r"(?:不能|不得|禁止|不许|不允许)(?:把(?:所有|全部)?(?:销量|件数|数量|订单))?"
+            r"(?:全部|都|全|只)(?:分给|给|分到|分配给|分配到|压在|放在|集中在)(?:同)?(?:一|1)(?:款|种)", q):
+        return "该方案只分配给一款商品。请改选包含多款商品的方案，或调整组合条件。"
     original = q
     q = re.sub(r"((?:只|仅|只能|仅限|最多)(?:选择|选用|使用|采用|上架|选|用|要|卖|做)?)单(?:品|款)(?!利润|价格|成本|库存|限量|毛利)", r"\g<1>一款", q)
     if version >= 24:
-        mismatch = _size_mismatch(q, size)
+        mismatch = _size_mismatch(q, size, extended=version >= 26)
         if not mismatch:
             return None
         start, end = mismatch
@@ -829,12 +1020,46 @@ def _requires_exact_distribution(text):
     return False
 
 
+def balance_clause(text):
+    return re.sub(
+        r"(^|[，,。；;！!])(?:(?:券费)?预算(?:必须|务必|要|需|须)(?:保留|留有|留|有)(?:一点|部分|一些)?(?:余额|结余|余量|剩余)"
+        r"|(?:不能|不准|禁止|不得|别|不要)(?:用完|耗尽|花光|花完|用光)(?:全部|所有)?(?:券费)?预算)(?=$|[，,。；;！!])",
+        r"\1预算不能用完", text)
+
+
+def _budget_terms(text):
+    # Only a whole clause with no amount is equivalent to a positive balance.
+    # Keep unrelated conditions and explicit amounts for the general guard.
+    return re.sub(
+        r"(^|[，,。；;！!])(?:(?:券费)?预算(?:必须|务必)有(?:结余|剩余)"
+        r"|(?:必须|务必)留出部分(?:券费)?预算)(?=$|[，,。；;！!])",
+        r"\1预算不能用完", text)
+
+
 def preference_guard(text, *, version=PREFERENCE_VERSION):
     """Distinguish requests for figures and extra conditions from a ranking."""
     import unicodedata
+    if version >= 28:
+        # These complete clauses are checked against the actual allocation.
+        # Keep all other clauses for the generic unsupported-terms check.
+        if voucher_rules(text):
+            text = "，".join(c for c in _voucher_clauses(text) if not voucher_rules(c))
+        # A minimized peak does not guarantee equal shares.
+        for clause in re.split(r"[，,。；;！!]", re.sub(r"\s+", "", text)):
+            if re.search(r"[?？]|吗$|能否|尽量|希望|不必|不用|无需|不要求|不需要|不要|不许|不能|不得|禁止|别|不想", clause):
+                continue
+            if re.fullmatch(
+                    r"(?:两|[二三四五2-5])(?:种|款)(?:商品)?(?:的)?(?:数量|件数|分配量)?(?:必须|一定要|要)?(?:一样多|相同|相等|均分)", clause):
+                return "terms"
+    if version >= 27 and "预算" in text:
+        text = balance_clause(re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)))
+    if version >= 26 and ("必须" in text or "务必" in text):
+        text = _budget_terms(re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)))
     q = re.sub(r"[\s，。、！!,；;]", "", unicodedata.normalize("NFKC", text))
     if not q:
         return None
+    if version >= 26 and _requires_all_products(q):
+        return "terms"
     if version >= 25 and _requires_exact_distribution(text):
         return "terms"
     if version >= 24 and re.search(
@@ -1079,11 +1304,22 @@ def unconfirmed_goal(text):
     return not interpret(q)[0]
 
 
+def check_allocation(req, options, decision, *, version):
+    """A goal, even a manually selected one, cannot waive a hard condition."""
+    choice = options.get(decision["goal"])
+    if version >= 26 and choice:
+        warning = assortment_warning(req.preference, choice, version=version, budget=req.budget, terms=req)
+        if warning:
+            return dict(decision, goal=None, route="ambiguous", constraint=warning)
+    return decision
+
+
 def unique_decision(req, options, *, version=PREFERENCE_VERSION):
     """Equal rankings do not prove that an unmodelled slot request was met."""
     if not options:
         return dict(route="blocked", goal=None)
-    if version >= 22 and assortment_warning(req.preference, options["profit"], version=version):
+    if version >= 22 and assortment_warning(
+            req.preference, options["profit"], version=version, budget=getattr(req, "budget", None), terms=req):
         return dict(route="ambiguous", goal=None)
     if version >= 14 and "比较" in req.preference and pending_choice(req.preference):
         return dict(route="ambiguous", goal=None)
@@ -1255,9 +1491,11 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         if options and len({tuple(sorted(o["units"].items())) for o in options.values()}) > 1
         else unique_decision(req, options, version=preference_version)
     )
+    decision = check_allocation(req, options, decision, version=preference_version)
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.
     selected = options.get(decision["goal"])
+    outages = outage_review(cat, req, rows, selected, enforce=preference_version >= 27, version=preference_version) if selected else []
     stress = None
     if selected:
         verify(cat, req, selected)
@@ -1271,16 +1509,12 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         else:
             units = selected["units"]
             sku = max(units, key=units.get)
-            reduced = dict(rows)
-            reduced[sku] = dict(rows[sku], free=0)
-            stress = dict(
-                role="inventory", sku=sku, loss=units[sku], capacity_without=maximum(req, reduced)
-            )
+            case = next(c for c in outages if c["sku"] == sku)
+            stress = dict(role="inventory", sku=sku, loss=units[sku], capacity_without=case["capacity_without"])
             support = stocks
         refs = [trace.add("stress", stress, [reason, revision, *support])]
     else:
         refs = [reason]
-    outages = outage_review(cat, req, rows, selected) if selected else []
     if outages:
         refs.append(
             trace.add("single_outages", dict(cases=outages), [revision, reason, *stocks, *prices])

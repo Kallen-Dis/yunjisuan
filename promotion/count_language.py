@@ -1515,7 +1515,11 @@ _OUTAGE_QUESTION = re.compile(
 )
 
 
-def _status_holds(text, region, *, extended=False):
+_OUTAGE_TIME = re.compile(r"^(?:目前|现在|当前|今天|今日|刚刚|刚才|刚|已经确认|已确认|仓库确认){1,3}[:：]?")
+_OUTAGE_MODIFIER = re.compile(r"^(?:突然|临时|刚刚|刚才|已经|已|目前|现在|暂时|刚|也){1,4}")
+
+
+def _status_holds(text, region, *, extended=False, modifiers=False):
     """Exclude named unavailable stock without inventing a physical count."""
     from .claims import WIDTH
     # Preserve existing numerical reports. The fallback handles named status
@@ -1532,6 +1536,8 @@ def _status_holds(text, region, *, extended=False):
             continue
         if sentence.endswith(("?", "？")):
             parts = re.split("[，,]", sentence[:-1])
+            if modifiers:
+                parts[-1] = re.sub(r"^(?:所以|现在|那么|接下来|接着){1,3}", "", parts[-1])
             if (not extended or len(parts) < 2 or not _OUTAGE_QUESTION.match(parts[-1])
                     or re.search(r"核实|确认|真假|属实|查证|消息|可靠|作废|撤回|是否真", parts[-1])
                     or re.search(r"如果|假如|假设|万一|要是|可能|听说|据说", sentence)):
@@ -1542,16 +1548,24 @@ def _status_holds(text, region, *, extended=False):
         # A final qualification can apply to every SKU in the list.
         uncertain = bool(_STATUS_UNCERTAIN.match(items[-1]))
         for i, item in enumerate(items):
+            if modifiers:
+                item = _OUTAGE_TIME.sub("", item)
             where = _STATUS_AREA.match(item)
             if where:
                 area = where[1]
                 item = item[where.end():]
             if uncertain or area != region or not item:
                 continue
+            if modifiers:
+                item = _OUTAGE_TIME.sub("", item)
+                if item.startswith("确认") and item.endswith("了"):
+                    item = item[2:]
             match = _STATUS_ITEMS.fullmatch(item)
             if not match:
                 continue
             state = match["state"]
+            if modifiers:
+                state = _OUTAGE_MODIFIER.sub("", state)
             zero = match["field"] not in ("", "的") and _ZERO_STOCK.fullmatch(state)
             if not (zero or _UNAVAILABLE.fullmatch(state) or (extended and _OUT_OF_STOCK.fullmatch(state))):
                 continue
@@ -1563,12 +1577,128 @@ def _status_holds(text, region, *, extended=False):
     return result
 
 
+
+# Keep exact counts, bounds and hypothetical statements distinct. An upper
+# bound cannot establish the actual stock or resolve an earlier dispute.
+_COUNT_SOURCE = r"(?:(?:本仓|仓库|仓管|仓库人员)(?:确认|反馈|核实|核对|报告)|(?:刚刚|刚|重新|已|再次)?(?:盘点|复点|清点|盘库|复核)(?:后|完|确认|结果显示|显示|发现|完毕)?)"
+_SALE_REPORT = re.compile(
+    rf"(?P<before>{_COUNT_SOURCE})?(?:商品)?(?P<sku>[a-zA-Z](?:\d{{5}})?)(?:的)?"
+    rf"(?P<after>{_COUNT_SOURCE})?(?:目前|现在|当前)?"
+    r"(?P<limit>最多|至多|不到|不足|不超过|少于|低于|不满|小于|不高于|约|大约|至少|不少于|超过|多于|仅有|只有|仅剩|只剩|仅|只)?"
+    r"(?P<metric>可售库存|可售数量|可售量|可售件数|可售|能卖|可卖|现有|库存|现货)?"
+    r"(?:已|已经)?(?:降至|降到|降为|变为|变成|减至|减少到|剩下|调整为|为|是|有)?"
+    r"(?P<bound>最多|至多|不到|不足|不超过|少于|低于|不满|小于|不高于|约|大约|至少|不少于|超过|多于|仅有|只有|仅剩|只剩|仅|只)?"
+    rf"(?:为|有)?(?P<count>{_QUANTITY})件(?P<tail>可售|可卖|能卖|左右|上下|以内|以下|以上)?(?:了)?"
+)
+
+
+_NON_CURRENT = re.compile(
+    r"^(?:如果|假如|假定|假设|假使|万一|若是|要是|预计|预测|明天|此前|先前|昨日|昨天|原计划|不是说|并非|并不是)"
+)
+_DISCLAIMER = re.compile(
+    r"^(?:这条消息|这条数据|这条|这个数字|这次|消息|数据|数字|以上|上述|刚才|刚刚|我刚才|数量|库存)*"
+    r"(?:仅为假设|只是假设|是假设|已?撤回|已?作废|说错了?|报错了?|写错了?|尚?未(?:确认|核实)|待核实|不属实|不是真的|还没确认|是否属实|是真的吗)"
+)
+
+
+def sale_reports(text, region, *, contextual=False):
+    from .claims import WIDTH
+    # Join a separated subject only when one named product immediately
+    # follows the recount verb and the next clause states its own availability.
+    text = re.sub(
+        rf"(^|[。；;！!\n])([ \t]*(?:{_AREA})?[ \t]*)(?:仓库|仓管)?(?:刚刚|刚|已|重新)?"
+        rf"(?:盘点|复点|清点|盘库)(?:了|完|过)?[ \t]*({_SKU})[ \t]*[，,：:][ \t]*"
+        r"(?:目前|现在|当前)?(?=(?:仅|只|最多|至多|不足|不超过|约)?可售)",
+        r"\1\2\3复点后", text)
+    parts = re.split(r"([，,；;。！？!?\n])", text)
+    area, header, holds = region, "", set()
+    for i in range(0, len(parts), 2):
+        if i and parts[i-1] in "。！？!?\n":
+            area = region
+        raw = re.sub(r"[ \t]", "", parts[i].translate(WIDTH))
+        prefix = re.match(r"(华东|华南|华中|华北|东北|西北|西南)(?:仓库|仓)?[：:]?", raw)
+        if prefix:
+            area = prefix[1]
+            raw = raw[prefix.end():]
+            header = ""
+        previous, header = header, ""
+        if area != region or (i+1 < len(parts) and parts[i+1] in "？?"):
+            continue
+        if re.fullmatch(_COUNT_SOURCE, raw) and i+1 < len(parts) and parts[i+1] in ",，":
+            header = raw
+            continue
+        if contextual:
+            # A question about C must not suppress a stock alert on B.
+            prior = parts[i-2].strip() if i and parts[i-1] in "，," else ""
+            following = parts[i+2].strip() if i+2 < len(parts) and parts[i+1] in "，," else ""
+            if _NON_CURRENT.match(prior) or _DISCLAIMER.match(following):
+                continue
+        match = _SALE_REPORT.fullmatch(raw)
+        if not match or not (match["metric"] or match["tail"] in ("能卖", "可售", "可卖")):
+            continue
+        source = match["before"] or match["after"] or previous
+        sku = match["sku"].upper()
+        if not source and not (match["metric"] or "").startswith("可售"):
+            continue
+        # Lower bounds alone cannot contradict the current allocation.
+        if (match["bound"] or match["limit"]) in ("至少", "不少于", "超过", "多于") or match["tail"] == "以上":
+            continue
+        if (any(word and word not in ("仅有","只有","只剩","仅剩","仅","只")
+                for word in (match["limit"], match["bound"])) or
+                match["tail"] in ("左右","上下","以下","以内","以上")):
+            # Do not turn a question, a forecast or a retracted number into a hold.
+            if contextual or not re.search(r"假如|假设|如果|若|预计|预测|撤回|作废|[?？]|是否", text):
+                holds.add(sku)
+            continue
+        if not source:
+            continue
+        # Reuse the usual parser, including its regional, tentative and
+        # multi-clause checks. A warehouse message alone is not a recount.
+        if match["metric"] in ("库存", "现货") and not (match["tail"] or match["limit"] or match["bound"]):
+            continue
+        if not (source.startswith(("仓库", "仓管", "本仓")) or match["limit"] or match["bound"] or match["tail"]
+                or re.search("降|减至|减少到|变为|变成|调整为|现有|数量|件数", raw)):
+            continue
+        if source == previous:
+            parts[i] = sku + "可售" + match["count"] + "件"
+        else:
+            intro = "复点后可售" if re.search("盘点|复点|复核|盘库|清点", source) else "只剩"
+            parts[i] = (prefix[0] if prefix else "") + sku + intro + match["count"] + "件"
+    return "".join(parts), holds
+
+
+def unresolved_recounts(text, unclear, *, contextual=False):
+    """Quarantine, never infer, a named recount the parser could not use."""
+    from .claims import WIDTH
+    if not unclear or not re.search(r"复点|盘点|盘库|清点|仓库确认|仓库核实|仓库反馈", text):
+        return set()
+    waiting = set()
+    def items(raw):
+        return {s.upper() for s in re.findall(r"(?<![A-Za-z0-9])([a-zA-Z](?:\d{5})?)(?![A-Za-z0-9])",
+                                              raw.translate(WIDTH))}
+    for row in unclear:
+        part = row["text"]
+        if contextual and (_NON_CURRENT.match(part.strip()) or _DISCLAIMER.match(part.strip())):
+            continue
+        if (not row["reason"].startswith("无法确认可售数量") or not re.search(r"可售|库存", part)
+                or not re.search(_QUANTITY + r"\s*件", part)
+                or re.search(r"不少于|至少|以上|不低于|超过了|预计|明天|昨日|昨天|到货|假如|如果|假设|撤回|作废|尚未核实|未确认|[？?]", part)):
+            continue
+        named = items(part) or items(text)
+        if len(named) == 1:
+            waiting.update(named)
+    return waiting
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
-    status_holds = _status_holds(text, region, extended=details >= 11) if details >= 9 and not separate_only else set()
+    status_holds = _status_holds(text, region, extended=details >= 11, modifiers=details >= 12) if details >= 9 and not separate_only else set()
     if "件" not in text:
         return text, status_holds
+    if details >= 14 and not separate_only:
+        text, waiting = sale_reports(text, region, contextual=details >= 15)
+        status_holds.update(waiting)
     original = text
     if details >= 8 and not separate_only:
         # Both the claim parser and the independent stock hold must identify

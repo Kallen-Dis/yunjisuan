@@ -728,3 +728,365 @@ class ReviewControls(unittest.TestCase):
             self.assertTrue(all("B" not in p["units"] for p in s.options.values()))
             with self.assertRaises(ValueError):
                 s.step(dict(kind="finish"), ReplyTape(Model()))
+
+    def test_confirmed_outage_with_modifiers(self):
+        from promotion.count_language import partial_counts
+        for q in ("现在商品B断货了，怎么办？", "B突然没货了，所以怎么办？", "当前华东仓B临时断供",
+                  "华东仓现在B已经缺货了", "确认B断货了。", "仓库确认B暂时停供"):
+            self.assertEqual(partial_counts(q, "华东", details=12)[1], {"B"}, q)
+        for q in ("如果B突然断货，还够吗？", "B突然断货了吗？", "听说B断货了",
+                  "现在B没有断货", "当前华南仓B临时断供", "B临时缺货，尚未核实", "现在B可能断货"):
+            self.assertEqual(partial_counts(q, "华东", details=12)[1], set(), q)
+
+    def test_named_outage_uses_only_that_product(self):
+        from copy import deepcopy
+        from promotion.joint import ReplyTape
+        from unittest.mock import Mock
+        model = Mock(mode="local-llm")
+        model.name = "test"
+        model.request.return_value = dict(choices=[dict(message=dict(content="库存"))],
+                                          usage=dict(prompt_tokens=50, completion_tokens=1))
+        for strategy in ("dynamic", "round-robin"):
+            s = self._question_session(strategy)
+            original = deepcopy((s.selected, s.options, s.caps, s.issue, s.probe))
+            for sku, lost in (("B", "1045.00"), ("C", "1755.00")):
+                q = f"假如商品 {sku} 临时断货，利润会少多少？"
+                s.step(dict(kind="message", value=q), ReplyTape(model))
+                msg = s.trace.index[s.last]["data"]["text"]
+                self.assertIn(lost, msg)
+                self.assertIn("6380.00" if sku == "B" else "8480.00", msg)
+                row = next(r for r in reversed(s.trace.records) if r["kind"] == "outage_trials")
+                self.assertEqual([c["sku"] for c in row["data"]["trials"]], [sku])
+                self.assertNotIn(sku, row["data"]["trials"][0]["backup"]["units"])
+                self.assertEqual(original, (s.selected, s.options, s.caps, s.issue, s.probe))
+            for q in ("假如商品C和B都断货会怎样？", "如果C断货，A能替代吗？", "如果C停供，华南会怎样？"):
+                n = len(s.trace.records)
+                s.step(dict(kind="message", value=q), ReplyTape(model))
+                self.assertFalse(any(r["kind"] == "question_route" for r in s.trace.records[n:]))
+            s.step(dict(kind="finish"), ReplyTape(model))
+            self.assertEqual(s.trace.records[-1]["data"]["plan"], original[0])
+
+    def test_truncated_vote_requires_independent_complete_review(self):
+        from promotion.joint import Meeting, ReplyTape
+        from unittest.mock import Mock
+        cutoff = dict(choices=[dict(message=dict(content="财务"), finish_reason="length")],
+                      usage=dict(prompt_tokens=95, completion_tokens=10))
+        complete = dict(choices=[dict(message=dict(content="仓库"), finish_reason="stop")],
+                        usage=dict(prompt_tokens=100, completion_tokens=1))
+        for replies, expected in (([cutoff, complete], "inventory"), ([cutoff, cutoff], None),
+                                  ([RuntimeError("offline")], None)):
+            s = self._question_session("dynamic")
+            model = Mock(mode="local-llm")
+            model.name = "test"
+            model.request.side_effect = replies
+            t = ReplyTape(model)
+            s.step(dict(kind="message", value="一款断货对券费和利润影响有多大？"), t)
+            self.assertEqual(len(t.log), len(replies))
+            if len(replies) == 2:
+                self.assertTrue(t.log[0]["truncated"])
+                self.assertNotIn("reply", t.log[0])
+                self.assertEqual(t.log[0]["inputs"] + t.log[0]["outputs"], 105)
+            self.assertEqual(s.trace.index[s.last]["data"]["value"]["reviewer"], expected)
+            restored = Meeting(self.cat, s.parent)
+            for row in s.history:
+                restored.step(row["event"], ReplyTape(None, row))
+            self.assertEqual(restored.dump(), s.dump())
+
+    def test_payment_limit_follows_chosen_goods_and_new_terms(self):
+        from promotion.joint import Meeting, ReplyTape
+        for strategy in ("dynamic", "round-robin"):
+            s = self._question_session(strategy)
+            for coupon, expected in ((2000, set()), (0, {"saving"}), (1, set())):
+                s.step(dict(kind="conditions", value=dict(
+                    preference="利润优先，本次不发券", coupon=coupon)), ReplyTape(Model()))
+                for goal in s.options:
+                    if goal not in expected:
+                        previous = s.dump()
+                        with self.assertRaisesRegex(ValueError, "券费"):
+                            s.step(dict(kind="choose", value=goal), ReplyTape(Model()))
+                        self.assertEqual(previous, s.dump())
+                if expected:
+                    s.step(dict(kind="choose", value="saving"), ReplyTape(Model()))
+                    self.assertEqual(s.selected["spend"], 0)
+                else:
+                    self.assertIsNone(s.selected)
+                    with self.assertRaises(ValueError):
+                        s.step(dict(kind="finish"), ReplyTape(Model()))
+            restored = Meeting(self.cat, s.parent)
+            for row in s.history:
+                restored.step(row["event"], ReplyTape(None, row))
+            self.assertEqual(s.dump(), restored.dump())
+
+    def test_required_balance_does_not_mean_budget_cap(self):
+        from promotion.joint import ReplyTape
+        from promotion.portfolio import preference_guard
+        for q in ("三款商品缺一不可，预算必须有结余", "必须留出部分预算，最多两款"):
+            self.assertIsNone(preference_guard(q))
+            self.assertEqual(preference_guard(q, version=25), "terms")
+        for q in ("预算必须有结余，必须包邮", "必须留出部分预算，必须到店领取", "预算必须有结余100元"):
+            self.assertEqual(preference_guard(q), "terms")
+        from promotion.portfolio import assortment_warning, check_allocation
+        for strategy in ("dynamic", "round-robin"):
+            s = self._question_session(strategy)
+            for budget in (847000, 847001):
+                s.step(dict(kind="conditions", value=dict(
+                    preference="总利润最高，预算不能花完", budget=budget)), ReplyTape(Model()))
+                forced = check_allocation(s.req, s.options, dict(goal="profit"), version=26)
+                if budget == 847000:
+                    self.assertIsNone(forced["goal"])
+                    with self.assertRaisesRegex(ValueError, "保留余额"):
+                        s.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                    s.step(dict(kind="choose", value="balance"), ReplyTape(Model()))
+                else:
+                    self.assertEqual(forced["goal"], "profit")
+                    s.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                    s.step(dict(kind="finish"), ReplyTape(Model()))
+            plan = s.options["profit"]
+            for q in ("预算不能超", "尽量不发券", "不发券也可以", "不能不发券", "尽量省钱", "不必留出预算"):
+                self.assertIsNone(assortment_warning(q, plan, budget=847000), q)
+            self.assertIsNone(assortment_warning("本次不发券", plan, version=25, budget=847000))
+
+    def test_required_products_use_positive_allocations_not_slots(self):
+        from promotion.joint import ReplyTape
+        from promotion.portfolio import assortment_warning, preference_guard
+        for q in ("一款都不能少", "一个都不能少", "每一款都要有"):
+            self.assertEqual(preference_guard(q), "terms")
+            self.assertIsNone(assortment_warning(q, {"units": {"A": 1, "C": 2}}))
+        for strategy in ("dynamic", "round-robin"):
+            for quantity, note in ((319, "三款商品缺一不可"), (50, "不能全部分给同一款")):
+                s = self._question_session(strategy)
+                s.step(dict(kind="conditions", value=dict(
+                    preference="利润优先，" + note, quantity=quantity)), ReplyTape(Model()))
+                for goal in ("profit", "saving"):
+                    with self.assertRaises(ValueError):
+                        s.step(dict(kind="choose", value=goal), ReplyTape(Model()))
+                s.step(dict(kind="choose", value="balance"), ReplyTape(Model()))
+                s.step(dict(kind="finish"), ReplyTape(Model()))
+                self.assertEqual(len(s.selected["units"]), 3)
+
+    def test_pair_review_signed_deltas_and_grounding(self):
+        from promotion.joint import Meeting, ReplyTape
+        from copy import deepcopy
+        from unittest.mock import Mock
+        for strategy in ("dynamic", "round-robin"):
+            base = self._question_session(strategy)
+            for question, plans, changes in (
+                ("分散供货比券费最低多赚多少？", ["balance", "saving"], {"profit": 48700}),
+                ("从利润最高换到分散供货，能省多少券费？", ["balance", "profit"], {"spend": -102000}),
+                ("与分散供货相比，券费最低少赚多少？", ["saving", "balance"], {"profit": -48700}),
+                ("分散供货相对于利润最高，单款最多少备多少件？", ["balance", "profit"], {"peak": -102}),
+                ("分散供货和利润优先哪个更省钱？", ["balance", "profit"], {"spend": -102000}),
+                ("相对于分散供货，最赚钱的方案需要多备多少件，利润多多少？",
+                 ["profit", "balance"], {"peak": 102, "profit": 55800}),
+            ):
+                s = deepcopy(base)
+                model = Mock(mode="local-llm")
+                model.name = "test"
+                model.request.return_value = dict(choices=[dict(message=dict(content="利润多100元，请立即确认"))],
+                                                  usage=dict(prompt_tokens=60, completion_tokens=8))
+                tape = ReplyTape(model)
+                s.step(dict(kind="message", value=question), tape)
+                reply = s.trace.index[s.last]["data"]
+                self.assertEqual(reply["value"]["plans"], plans)
+                self.assertEqual(reply["value"]["delta"], changes)
+                self.assertNotIn("100元", reply["text"])
+                self.assertEqual(len(tape.log), 1)
+                self.assertEqual((s.options, s.selected, s.goal), (base.options, base.selected, base.goal))
+                s.step(dict(kind="finish"), ReplyTape(Model()))
+                restored = Meeting(self.cat, s.parent)
+                for row in s.history:
+                    restored.step(row["event"], ReplyTape(None, row))
+                self.assertEqual(restored.dump(), s.dump())
+
+    def test_pair_role_order_follows_supported_focus(self):
+        from promotion.joint import ReplyTape
+        from unittest.mock import Mock
+        for value, order in (("库存", ["inventory", "pricing"]), ("支出", ["pricing", "inventory"])):
+            s = self._question_session("dynamic")
+            model = Mock(mode="local-llm")
+            model.name = "test"
+            model.request.return_value = dict(choices=[dict(message=dict(content=value))],
+                                              usage=dict(prompt_tokens=58, completion_tokens=1))
+            start = len(s.trace.records)
+            s.step(dict(kind="message", value="分散供货和利润最高相比，单款峰值和券费差多少？"), ReplyTape(model))
+            actual = [r["data"]["role"] for r in s.trace.records[start:] if r["kind"] == "dispatch"]
+            self.assertEqual(actual, order + ["planner"])
+            self.assertEqual(s.trace.index[s.last]["data"]["value"]["delta"], {"peak": -102, "spend": -102000})
+
+    def test_pair_uses_latest_choice_and_only_reserves_available_turns(self):
+        from promotion.joint import ReplyTape
+        s = self._question_session("dynamic")
+        q = dict(kind="message", value="分散供货跟当前方案比，利润差多少？")
+        for goal, diff in (("profit", -55800), ("saving", 48700), ("balance", 0)):
+            s.step(dict(kind="choose", value=goal), ReplyTape(Model()))
+            s.step(q, ReplyTape(Model()))
+            self.assertEqual(s.trace.index[s.last]["data"]["value"]["delta"], {"profit": diff})
+        s.parent["budget"] = s.turns + 2
+        tape = ReplyTape(Model())
+        s.step(q, tape)
+        self.assertIn("剩余回合不足", s.trace.index[s.last]["data"]["text"])
+        self.assertFalse(tape.log)
+        s.step(dict(kind="finish"), ReplyTape(Model()))
+        self.assertTrue(s.closed)
+
+    def test_recount_caps_and_qualified_ranges(self):
+        from copy import deepcopy
+        from promotion.joint import Meeting, ReplyTape
+        for strategy in ("dynamic", "round-robin"):
+            start = self._question_session(strategy)
+            start.step(dict(kind="conditions", value=dict(quantity=400, budget=900000,
+                                                         held_sku="B", hold=32)), ReplyTape(Model()))
+            self.assertEqual(start.selected["units"]["B"], 100)
+            for text, count in [
+                ("华东仓商品B复点后仅可售80件。", 80),
+                ("仓库刚复点了商品B，目前仅可售80件", 80),
+                ("华东仓复点后，B仅可售80件。", 80),
+                ("华东仓商品B复点后可售数量已降为80件。", 80),
+                ("仓库确认B只剩八件可卖", 8),
+                ("华东仓商品B复点后最多可售80件。", None),
+                ("仓库确认B可售不超过80件", None),
+            ]:
+                s = deepcopy(start)
+                s.step(dict(kind="message", value=text), ReplyTape(Model()))
+                if count is None:
+                    self.assertIn("B", s.unresolved(), text)
+                else:
+                    self.assertEqual(s.caps["B"]["free"], max(0, count-32), text)
+                with self.assertRaises(ValueError, msg=text):
+                    s.step(dict(kind="finish"), ReplyTape(Model()))
+                s.step(dict(kind="message", value="华东仓B复点后可售205件。"), ReplyTape(Model()))
+                s.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                self.assertEqual(s.selected["units"]["B"], 100)
+                s.step(dict(kind="finish"), ReplyTape(Model()))
+                replay = Meeting(self.cat, s.parent)
+                for turn in s.history:
+                    replay.step(turn["event"], ReplyTape(None, turn))
+                self.assertEqual(s.dump(), replay.dump())
+            for text in ("华南仓B复点后仅可售80件。", "如果B复点后仅可售80件呢？",
+                         "B复点后仅可售80件吗？", "华东仓商品B盘点后可售不少于200件。"):
+                s = deepcopy(start)
+                s.step(dict(kind="message", value=text), ReplyTape(Model()))
+                self.assertEqual(s.selected, start.selected, text)
+                self.assertFalse(s.unresolved(), text)
+
+    def test_backup_obeys_business_terms_and_replays(self):
+        from promotion.joint import Meeting, ReplyTape
+        from promotion.portfolio import assortment_warning
+
+        class Vote:
+            mode, name = "local-llm", "test"
+            def request(self, payload):
+                return dict(choices=[dict(message=dict(content=answer))],
+                            usage=dict(prompt_tokens=10, completion_tokens=2))
+
+        for strategy in ("dynamic", "round-robin"):
+            for pref, budget, floor, goal, sku, n in [
+                ("至少三款", 1000000, 1600, "balance", "B", 0),
+                ("三款缺一不可", 1000000, 1500, "balance", "B", 319),
+                ("预算不能花完", 657000, 1600, "saving", "C", 318),
+                ("券费预算必须保留余额", 657001, 1600, "saving", "C", 319),
+            ]:
+                s = self._question_session(strategy)
+                s.parent["comparison_version"] = 1
+                s.step(dict(kind="conditions", value=dict(preference=pref, budget=budget,
+                                                          floor=floor)), ReplyTape(Model()))
+                s.step(dict(kind="choose", value=goal), ReplyTape(Model()))
+                prior = s.selected
+                for answer in ("库存", "财务"):
+                    off = len(s.trace.records)
+                    s.step(dict(kind="message", value=f"如果{sku}断供，还能挣多少钱？"), ReplyTape(Vote()))
+                    rows = s.trace.records[off:]
+                    roles = [r["data"]["role"] for r in rows if r["kind"] == "dispatch" and r["data"]["active"]]
+                    self.assertEqual(set(roles), {"inventory", "pricing", "planner"})
+                    sample = next(r["data"]["trials"][0] for r in rows if r["kind"] == "outage_trials")
+                    self.assertEqual(sample["capacity_without"], n)
+                    if n:
+                        self.assertNotIn(sku, sample["backup"]["units"])
+                        self.assertIsNone(assortment_warning(pref, sample["backup"], budget=budget))
+                    else:
+                        self.assertIsNone(sample["backup"])
+                    self.assertEqual(s.selected, prior)
+                s.step(dict(kind="finish"), ReplyTape(Model()))
+                if goal == "balance":
+                    self.assertIn(sample, s.trace.records[-1]["data"]["comparison"])
+                replay = Meeting(self.cat, s.parent)
+                for turn in s.history:
+                    replay.step(turn["event"], ReplyTape(None, turn))
+                self.assertEqual(s.dump(), replay.dump())
+
+    def test_stock_qualifier_scope(self):
+        from copy import deepcopy
+        from promotion.joint import Meeting, ReplyTape
+        for st in ("dynamic", "round-robin"):
+            first = self._question_session(st)
+            for text, hold in (
+                    ("B复点后最多可售80件，刚才说错了", False),
+                    ("华东仓B复点后可售约80件，消息未确认", False),
+                    ("原计划仓库确认B可售80件", False),
+                    ("如果，华东仓B复点后仅可售80件，其中20件不合格", False),
+                    ("华南仓B复点后最多可售80件。C利润是37元吗？", False),
+                    ("B复点后最多可售80件。C利润是37元吗？", True),
+                    ("B复点后最多可售80件，C的价格预计明天有变", True)):
+                s = deepcopy(first)
+                s.step(dict(kind="message", value=text), ReplyTape(Model()))
+                self.assertEqual("B" in s.unresolved(), hold, text)
+                if hold:
+                    with self.assertRaises(ValueError):
+                        s.step(dict(kind="finish"), ReplyTape(Model()))
+                else:
+                    self.assertEqual(first.selected, s.selected)
+                    s.step(dict(kind="finish"), ReplyTape(Model()))
+                copy = Meeting(self.cat, s.parent)
+                for t in s.history:
+                    copy.step(t["event"], ReplyTape(None, t))
+                self.assertEqual(s.dump(), copy.dump())
+
+    def test_voucher_bans_and_explicit_selection(self):
+        from copy import deepcopy
+        from promotion.joint import Meeting, ReplyTape
+        from promotion.portfolio import preference_guard
+        for st in ("dynamic", "round-robin"):
+            for text in ("禁止追加优惠券", "只发通用券", "不使用额外券", "优先利润，不发额外的优惠券",
+                         "请不要使用额外券", "利润优先且不发额外券", "额外券不能再用了"):
+                s = self._question_session(st)
+                s.step(dict(kind="conditions", value=dict(preference=text, quantity=400,
+                                                          budget=900000, floor=1500)), ReplyTape(Model()))
+                self.assertIn("B", s.options["profit"]["units"])
+                with self.assertRaisesRegex(ValueError, "追加券"):
+                    s.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                free = deepcopy(s)
+                free.step(dict(kind="conditions", value=dict(extra=0)), ReplyTape(Model()))
+                free.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                self.assertIn("B", free.selected["units"])
+                free.step(dict(kind="finish"), ReplyTape(Model()))
+                s.step(dict(kind="choose", value="balance"), ReplyTape(Model()))
+                self.assertNotIn("B", s.selected["units"])
+                for case in s.probe:
+                    if case["backup"]:
+                        self.assertNotIn("B", case["backup"]["units"])
+                s.step(dict(kind="finish"), ReplyTape(Model()))
+                for a in (s, free):
+                    again = Meeting(self.cat, a.parent)
+                    for turn in a.history:
+                        again.step(turn["event"], ReplyTape(None, turn))
+                    self.assertEqual(a.dump(), again.dump())
+            full = self._question_session(st)
+            full.step(dict(kind="conditions", value=dict(preference="一定要用完预算",
+                      quantity=400, budget=900000, floor=1500)), ReplyTape(Model()))
+            with self.assertRaisesRegex(ValueError, "未用完"):
+                full.step(dict(kind="choose", value="saving"), ReplyTape(Model()))
+            full.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+            self.assertEqual(full.selected["spend"], 900000)
+            for trial in full.outage_cases(None):
+                if trial["backup"]:
+                    self.assertEqual(trial["backup"]["spend"], 900000)
+            full.step(dict(kind="finish"), ReplyTape(Model()))
+        from promotion.portfolio import voucher_rules
+        for term in ("每人只能买一件但不发通用券", "每人限购一件并且不用额外券", "预算要用完且每人只能买一件"):
+            self.assertEqual(preference_guard(term), "terms")
+        for term in ("不要使用额外券也不要使用通用券", "通用券和额外券都不要发", "不发通用券、追加券"):
+            self.assertEqual(voucher_rules(term), {"base", "extra"})
+        for term in ("最好不要用额外券", "请不要使用额外券可以吗", "并非不发通用券", "不要求用满预算"):
+            self.assertFalse(voucher_rules(term))
+        self.assertNotEqual(preference_guard("不要用完预算"), "terms")
+        self.assertNotEqual(preference_guard("不要求用满预算"), "terms")

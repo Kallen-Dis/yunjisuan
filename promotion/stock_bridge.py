@@ -66,6 +66,9 @@ def receive(m, rows, refs):
         reports = [dict(r) for r in row["reports"]]
         claims = list(row["claims"])
         unclear = []
+        if row.get("partial", 0) >= 17:
+            from .claims import parse_message
+            _, unclear = parse_message(row["text"], m.cat, region, policy=row["partial"]+27)
         start = len(m.trace.records)
         decisions = qualify(row["text"], region, claims, reports, unclear, m.open_cases,
                             m.trace, raw, stock, strict=True, bounded=row.get("bounded", False), partial=row.get("partial", False), scoped=m.parent.get("confirmed_only", 0) if m.parent.get("confirmed_only", 0) >= 2 else False)

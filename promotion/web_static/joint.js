@@ -199,7 +199,7 @@ function show(){
         }
         const actions=part.filter(r=>r.kind==="dispatch");
         const counts=turn.calls.reduce((n,c)=>n+c.inputs+c.outputs,0);
-        const usage=turn.calls.some(c=>c.failed)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token";
+        const usage=turn.calls.some(c=>c.failed&&!c.truncated)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token"+(turn.calls.some(c=>c.truncated)?"（含截断回复）":"");
         header.append(el("small",actions.length+" 回合 · 等待 "+actions.filter(x=>!x.data.active).length+" 次 · "+turn.calls.length+" 次模型请求 · "+usage));
         if(turn.calls.length){
             const fold=el("details","");fold.append(el("summary","查看模型输入、原始回复和用量"),el("pre",JSON.stringify(turn.calls,null,2)));header.append(fold);

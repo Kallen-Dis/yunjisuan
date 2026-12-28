@@ -83,6 +83,9 @@ def qualify(text, region, claims, reports, unclear, open_cases, trace, source, p
         if partial:
             from .count_language import partial_counts
             waiting.update(partial_counts(text, region, scoped=partial >= 2, chains=partial >= 3, details=max(0, partial - 3))[1])
+        if partial >= 17:
+            from .count_language import unresolved_recounts
+            waiting.update(unresolved_recounts(text, unclear, contextual=partial >= 18))
         for sku in sorted(waiting):
             if sku in prior:
                 values.setdefault(sku, skipped.get(sku, set()))
