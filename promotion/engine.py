@@ -19,8 +19,9 @@ class Session:
     supported = SESSION_STRATEGIES
 
     def __init__(self, catalog, constraints, model, strategy="dynamic", max_turns=9, *,
-                 legacy_notes=False):
+                 legacy_notes=False, legacy_priority=False):
         self.legacy_notes = legacy_notes
+        self.legacy_priority = legacy_priority
         require_integer("调度预算", max_turns, len(ROLES))
         if strategy not in self.supported:
             raise ValueError("未知调度策略。")
@@ -134,9 +135,22 @@ class Session:
                                             quantity=self.constraints.quantity, reports=reports)
                     if current != (claims, unclear):
                         reports.clear()
-                from .count_language import pending_notices
                 region = self.constraints.region
-                pending = pending_notices(data["text"], region, reports, claims) & set(self.catalog.priority)
+                from .count_language import pending_notices, separate_transit, partial_counts
+                notice = separate_transit(data["text"], region) if reports else data["text"]
+                if notice != data["text"]:
+                    if separate_transit(data["text"], region, details=4) != notice:
+                        data["separate_transit"] = 9
+                    else:
+                        data["separate_transit"] = 7 if separate_transit(data["text"], region, details=False) != notice else 2
+                pending = pending_notices(notice, region, reports, claims) & set(self.catalog.priority)
+                extra = partial_counts(data["text"], region, details=11)[1] & set(self.catalog.priority)
+                if extra - pending:
+                    pending.update(extra)
+                    for detail in (4, 6, 8, 9, 11):
+                        if detail == 11 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
+                            data["partial_control"] = detail + 3
+                            break
                 if pending:
                     data["pending_stock"] = dict(region=region, skus=sorted(pending))
                 if reports:
@@ -338,8 +352,8 @@ class Session:
         action = actions.get(role, "no_work")
         current = self.current_ids()
         order = None if reason == "fixed_rotation" else self.check_order(actions)
-        # Log an override only when the pending role order actually changes.
-        if order and order["first"] == next(iter(actions)):
+        # Only older archives omitted the calculation when inventory won.
+        if self.legacy_priority and order and order["first"] == next(iter(actions)):
             order = None
         dispatch = self.trace.add("dispatch", {
             **({"check_priority": order} if order else {}),

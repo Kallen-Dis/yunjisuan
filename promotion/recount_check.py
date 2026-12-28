@@ -41,7 +41,7 @@ def measure(cat, case, strategy, version):
         # Use the parser of the archived experiment.
         from unittest.mock import patch
         with patch("promotion.joint.CLAIM_POLICY", 17):
-            m.step(e,ReplyTape(Model()))
+            m.step(e,ReplyTape(Model(), stock_control=1))
     send("conditions",dict(quantity=400,held_sku="B",hold=32))
     stages = []
     for line in messages:

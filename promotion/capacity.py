@@ -53,6 +53,10 @@ def describe(caps):
         for k, c in caps.items())
 
 
+def distinct_offers(options):
+    return len({tuple(sorted(plan["units"].items())) for plan in options.values()}) > 1
+
+
 def reconsider(m, previous):
     """Reprice every objective on the same restricted rows, without automatic approval."""
     q = m.req
@@ -68,11 +72,16 @@ def reconsider(m, previous):
     m.options = options
     m.paths = [] if options else recovery_paths(m.cat, q, m.rows)
     target = options.get(m.goal)
-    if previous and target == previous:
+    # A unique allocation had no chosen objective. More stock can create
+    # a second allocation even when the old one is still feasible.
+    reopened = m.recheck_unique and m.issue == "unique" and distinct_offers(options)
+    if previous and target == previous and not reopened:
         return "原分配仍满足各项约束。"
     m.selected = None
     m.goal = None
     m.issue = "stock_review" if options else "blocked"
+    if reopened:
+        return "库存变化后，三种目标的分配不再相同。请先选择经营目标，再确认分配。"
     if not options:
         n = maximum(q, m.rows)
         return f"按当前条件最多可供 {n} 件，距目标还差 {q.quantity-n} 件，暂不能确认组合。"

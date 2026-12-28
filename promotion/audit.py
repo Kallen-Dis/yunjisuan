@@ -423,7 +423,7 @@ def replay_chat(records, catalog, *, finished):
             require(kind == "evidence", rid, "原始资料必须为证据记录")
         require(kind in {"event", "session", "checkpoint", "invalidation", "constraint", "evidence",
                          "dispatch", "dispatch_result", "reuse", "artifact", "message", "model_call",
-                         "resolution", "judgment", "final"}, rid, "未知记录类型")
+                         "resolution", "judgment", "joint_stock", "final"}, rid, "未知记录类型")
         require(seq <= 2 or version > 0, rid, "缺少初始事件")
         require(final is None and same_value(record["seq"], seq) and rid not in index, rid, "日志顺序或编号错误")
         require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
@@ -445,11 +445,27 @@ def replay_chat(records, catalog, *, finished):
             require(not invalidated, rid, "缺少产物失效记录")
         if kind == "event":
             require("stock_reports" not in data or data["type"] == "message", rid, "盘点记录来源错误")
+            notice = data.get("text", "")
+            if "separate_transit" in data:
+                from .count_language import separate_transit
+                require(data["type"] == "message" and data.get("stock_reports") and
+                        any(same_value(data["separate_transit"], v) for v in (1, 2, 4, 5, 6, 7, 9)) and
+                        separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3)) != notice,
+                        rid, "另计在途数量与复点记录不一致")
+                notice = separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3))
+            if "partial_control" in data:
+                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14)), rid, "未核实的部分库存缺少来源")
             if "pending_stock" in data:
                 from .count_language import pending_notices
                 require(data["type"] == "message", rid, "待核实库存来源错误")
-                pending_items_here = pending_notices(data["text"], c.region,
+                pending_items_here = pending_notices(notice, c.region,
                     data.get("stock_reports", []), data["claims"]) & set(catalog.priority)
+                if data.get("partial_control"):
+                    from .count_language import partial_counts
+                    extra = partial_counts(data["text"], c.region, scoped=data["partial_control"] >= 2,
+                                           chains=data["partial_control"] >= 3, details=max(0, data["partial_control"] - 3))[1] & set(catalog.priority)
+                    require(extra - pending_items_here, rid, "部分库存与消息不符")
+                    pending_items_here.update(extra)
                 require(pending_items_here and same_value(data["pending_stock"],
                         dict(region=c.region, skus=sorted(pending_items_here))), rid, "待核实商品与原文不一致")
             if data["type"] in {"initial", "update"}:
@@ -632,6 +648,16 @@ def replay_chat(records, catalog, *, finished):
                     and data["speaker"] == index[refs[0]]["data"]["role"]
                     and refs[1:] == data["evidence_ids"]
                     and set(refs[1:]) <= set(index[refs[0]]["refs"]), rid, "发言引用与产物不符")
+        elif kind == "joint_stock":
+            plan = index[active["planner"]]["data"]["output"] if "planner" in active else {}
+            count = data.get("count")
+            require(finished and seq == len(records) - 1 and records[-1]["kind"] == "final"
+                    and plan.get("status") == "ready" and refs == [active["planner"]]
+                    and set(data) == {"sku", "region", "count", "ref"}
+                    and data["region"] == c.region and data["sku"] == plan["sku"]
+                    and isinstance(data["ref"], str) and data["ref"]
+                    and (count is None or type(count) is int and 0 <= count < c.quantity),
+                    rid, "组合库存与单品方案不符")
         elif kind == "final":
             require(expected_dispatch is None and not pending_reuse, rid, "调度尚未结束")
             final = data

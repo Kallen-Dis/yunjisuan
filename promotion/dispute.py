@@ -41,7 +41,7 @@ _NAMED = re.compile(
 _WAIT = {"未核实","没核实","未经核实","待核实","没确认","待确认","未确认","不确定","有疑问"}
 
 
-def qualify(text, region, claims, reports, unclear, open_cases, trace, source, prior, *, strict=False, scoped=False):
+def qualify(text, region, claims, reports, unclear, open_cases, trace, source, prior, *, strict=False, scoped=False, bounded=False, partial=False):
     """An unresolved pair never supplies a numerical cap or overwrites another item."""
     continued(text,region,claims,reports)
     values = {}
@@ -72,8 +72,18 @@ def qualify(text, region, claims, reports, unclear, open_cases, trace, source, p
         if match and area == region and match[1].upper() in values:
             named[match[1].upper()] = match[2]
     if scoped:
-        notice = explicit_result(text) if scoped == 5 else text
-        for sku in sorted(pending_items(notice, region, extended=min(scoped, 4) if scoped >= 3 else False)):
+        from .count_language import separate_transit
+        notice = separate_transit(text, region if partial >= 2 else None, details=max(0, partial - 3)) if partial and reports else text
+        if scoped == 5:
+            notice = explicit_result(notice)
+        waiting = pending_items(notice, region, extended=min(scoped, 4) if scoped >= 3 else False)
+        if bounded:
+            from .count_language import bounded_notice
+            waiting.update(bounded_notice(text, region))
+        if partial:
+            from .count_language import partial_counts
+            waiting.update(partial_counts(text, region, scoped=partial >= 2, chains=partial >= 3, details=max(0, partial - 3))[1])
+        for sku in sorted(waiting):
             if sku in prior:
                 values.setdefault(sku, skipped.get(sku, set()))
                 named[sku] = "待确认"

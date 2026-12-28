@@ -35,10 +35,9 @@ class ReviewTests(unittest.TestCase):
             for coupon, first in [(2000, "pricing"), (3500, "inventory")]:
                 a, f, rows = self.run_case("B有500件，A利润1元", 4, strategy, coupon)
                 self.assertEqual(a[0]["role"], first)
-                if first == "pricing":
-                    self.assertEqual(a[0]["check_priority"]["reason"], "affected")
-                else:
-                    self.assertNotIn("check_priority", a[0])
+                self.assertEqual(a[0]["check_priority"]["reason"], "affected")
+                self.assertEqual(a[0]["check_priority"]["first"], first)
+                self.assertEqual(a[0]["check_priority"][first], [1, 1])
                 self.assertEqual(f["status"], "blocked")
                 self.assertEqual(len(f["unverified_claims"]), 1)
                 self.assertIsNone(f["sku"])
@@ -54,7 +53,21 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(f["sku"], "A")
         a, _, _ = self.run_case("A利润1元，A库存500件")
         self.assertEqual(a[0]["role"], "inventory")
-        self.assertNotIn("check_priority", a[0])
+        self.assertEqual(a[0]["check_priority"]["reason"], "tie")
+
+    def test_default_priority_is_checked_and_old_logs_remain_readable(self):
+        text = "商品 A 的库存为 300 件，商品 B 的单件利润为 21 元。"
+        _, _, rows = self.run_case(text)
+        decision = next(r["data"] for r in rows if "check_priority" in r["data"])
+        self.assertEqual(decision["check_priority"]["first"], "inventory")
+        decision["check_priority"]["reason"] = "tie"
+        with self.assertRaises(AuditError):
+            audit(rows, self.cat)
+        # An older trace omitted the reason when inventory was first.
+        decision.pop("check_priority")
+        audit(rows, self.cat)
+        fixed, _, _ = self.run_case(text, strategy="round-robin")
+        self.assertFalse(any("check_priority" in d for d in fixed))
 
     def test_both_actions_finish_no_hidden_approval(self):
         for strategy in ("dynamic", "round-robin", "reuse"):

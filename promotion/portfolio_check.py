@@ -6,7 +6,10 @@ from pathlib import Path
 
 from .data import Catalog, read_json, same_value
 from .model import Model
-from .portfolio import evaluate
+from .portfolio import PREFERENCE_VERSION, evaluate
+
+# Both archived corpora predate versioned preference policies.
+ARCHIVE_VERSION = 0
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence" / "portfolio"
 
@@ -100,14 +103,15 @@ def replay(cat, args, m, filename, label):
     cases = read_json(EVIDENCE / filename)
     check(len(cases) == 20, "偏好样本数")
     ok = raw_ok = rules_ok = tokens = 0
+    version = PREFERENCE_VERSION if args.local_model else ARCHIVE_VERSION
     for i, case in enumerate(cases):
         expected, question, d = case["expected"], case["text"], case["decision"]
         model = m if args.local_model else Recorded(d)
-        result = evaluate(cat, model, dict(preference=question))
+        result = evaluate(cat, model, dict(preference=question), preference_version=version)
         current = result["decision"]
         if not args.local_model:
-            check(model.used and same_value(d, current), str(i))
-            check(same_value(result["stress"], case["stress"]), str(i))
+            check(model.used and same_value(d, current), f"{label}第 {i + 1} 条判断")
+            check(same_value(result["stress"], case["stress"]), f"{label}第 {i + 1} 条复核")
         else:
             (args.out / f"{label}-{i:02}.json").write_text(
                 json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8"
@@ -118,7 +122,7 @@ def replay(cat, args, m, filename, label):
             == {"saving": "省钱", "profit": "利润", "balance": "分散", None: "未知"}[expected]
         )
         rules_ok += (
-            evaluate(cat, Model(), dict(preference=question))["decision"]["goal"] == expected
+            evaluate(cat, Model(), dict(preference=question), preference_version=version)["decision"]["goal"] == expected
         )
         tokens += current["input_tokens"] + current["output_tokens"]
         print(i + 1, question, expected, current["goal"], current["route"])

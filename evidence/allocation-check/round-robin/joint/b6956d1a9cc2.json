@@ -1,0 +1,3005 @@
+{
+  "parent": {
+    "session": "b6956d1a9cc2",
+    "anchor": "r0044",
+    "artifacts": {
+      "inventory": "r0020",
+      "pricing": "r0035",
+      "planner": "r0041"
+    },
+    "conditions": {
+      "region": "华东",
+      "quantity": 200,
+      "coupon": 2000,
+      "floor": 1500
+    },
+    "strategy": "round-robin",
+    "budget": 80,
+    "review_policy": 36,
+    "capacity_version": 1,
+    "confirmed_only": 5,
+    "comparison_version": 1,
+    "allocation_check": 1,
+    "trace_version": 1,
+    "coordination_version": 1,
+    "dispute_version": 3
+  },
+  "revision": 7,
+  "history": [
+    {
+      "event": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "extra": 1000,
+          "budget": 899999,
+          "held_sku": "B",
+          "hold": 32,
+          "slots": 3,
+          "preference": "总利润最高"
+        }
+      },
+      "preference_control": 20,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 6,
+            "messages": [
+              {
+                "role": "system",
+                "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+              },
+              {
+                "role": "user",
+                "content": "希望尽可能多赚一些"
+              },
+              {
+                "role": "assistant",
+                "content": "利润"
+              },
+              {
+                "role": "user",
+                "content": "折扣投入能少则少"
+              },
+              {
+                "role": "assistant",
+                "content": "省钱"
+              },
+              {
+                "role": "user",
+                "content": "几款尽量平均铺货"
+              },
+              {
+                "role": "assistant",
+                "content": "分散"
+              },
+              {
+                "role": "user",
+                "content": "明天的天气"
+              },
+              {
+                "role": "assistant",
+                "content": "未知"
+              },
+              {
+                "role": "user",
+                "content": "总利润最高"
+              }
+            ]
+          },
+          "reply": "利润",
+          "inputs": 136,
+          "outputs": 2
+        }
+      ],
+      "upto": 46
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "华东仓商品 B 盘点后可售 47 件，A 单件利润 30 元，C 单件利润 50 元。"
+      },
+      "stock_control": 2,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 57
+    },
+    {
+      "event": {
+        "kind": "choose",
+        "value": "profit"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 63
+    },
+    {
+      "event": {
+        "kind": "conditions",
+        "value": {
+          "budget": 799999,
+          "floor": 1600,
+          "preference": ""
+        }
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 92
+    },
+    {
+      "event": {
+        "kind": "conditions",
+        "value": {
+          "budget": 800000
+        }
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 109
+    },
+    {
+      "event": {
+        "kind": "message",
+        "value": "华东仓反馈，商品 B 只剩 37 件。"
+      },
+      "stock_control": 2,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 10,
+            "messages": [
+              {
+                "role": "system",
+                "content": "逐字摘录原句中表示件数的数字，保留原来的写法。不要转换或计算。只输出数字，不带单位。"
+              },
+              {
+                "role": "user",
+                "content": "A有三百件"
+              },
+              {
+                "role": "assistant",
+                "content": "三百"
+              },
+              {
+                "role": "user",
+                "content": "先卖二百件吧"
+              },
+              {
+                "role": "assistant",
+                "content": "二百"
+              },
+              {
+                "role": "user",
+                "content": "仓库报C还有30件"
+              },
+              {
+                "role": "assistant",
+                "content": "30"
+              },
+              {
+                "role": "user",
+                "content": "华东仓反馈，商品 B 只剩 37 件。"
+              }
+            ]
+          },
+          "reply": "37",
+          "inputs": 109,
+          "outputs": 3
+        }
+      ],
+      "upto": 116
+    },
+    {
+      "event": {
+        "kind": "finish"
+      },
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 118
+    }
+  ],
+  "records": [
+    {
+      "seq": 1,
+      "id": "r0001",
+      "kind": "origin",
+      "data": {
+        "session": "b6956d1a9cc2",
+        "anchor": "r0044",
+        "artifacts": {
+          "inventory": "r0020",
+          "pricing": "r0035",
+          "planner": "r0041"
+        },
+        "conditions": {
+          "region": "华东",
+          "quantity": 200,
+          "coupon": 2000,
+          "floor": 1500
+        },
+        "strategy": "round-robin",
+        "budget": 80,
+        "review_policy": 36,
+        "capacity_version": 1,
+        "confirmed_only": 5,
+        "comparison_version": 1,
+        "allocation_check": 1,
+        "trace_version": 1,
+        "coordination_version": 1,
+        "dispute_version": 3
+      },
+      "refs": []
+    },
+    {
+      "seq": 2,
+      "id": "r0002",
+      "kind": "input",
+      "data": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "extra": 1000,
+          "budget": 899999,
+          "held_sku": "B",
+          "hold": 32,
+          "slots": 3,
+          "preference": "总利润最高"
+        }
+      },
+      "refs": [
+        "r0001"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "r0003",
+      "kind": "terms",
+      "data": {
+        "current": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 899999,
+          "floor": 1500,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": "总利润最高"
+        },
+        "changes": [
+          "budget",
+          "extra",
+          "held_sku",
+          "hold",
+          "preference",
+          "quantity",
+          "slots"
+        ]
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 4,
+      "id": "rules",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "rules",
+        "json_pointer": "/rules",
+        "snapshot": "SIM-001",
+        "value": {
+          "regions": [
+            "华东",
+            "华南"
+          ],
+          "priority": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "defaults": {
+            "region": "华东",
+            "quantity": 200,
+            "coupon": 2000,
+            "min_margin": 1500
+          }
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 5,
+      "id": "r0005",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 1,
+        "action": "复核仓库与预留",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0003"
+      ]
+    },
+    {
+      "seq": 6,
+      "id": "stock:A:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:A:华东",
+        "json_pointer": "/stock/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 360,
+          "reserved": 40,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 7,
+      "id": "r0007",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 300,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:A:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 8,
+      "id": "stock:B:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:B:华东",
+        "json_pointer": "/stock/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 250,
+          "reserved": 30,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 9,
+      "id": "r0009",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 210,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:B:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 10,
+      "id": "stock:C:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:C:华东",
+        "json_pointer": "/stock/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 140,
+          "reserved": 20,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 11,
+      "id": "r0011",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 110,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:C:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 12,
+      "id": "stock:D:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:D:华东",
+        "json_pointer": "/stock/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 300,
+          "reserved": 30,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 13,
+      "id": "r0013",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 250,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:D:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 14,
+      "id": "missing:E:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "missing:E:华东",
+        "json_pointer": null,
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "region": "华东",
+          "found": false
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 15,
+      "id": "r0015",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": null,
+        "status": "pending"
+      },
+      "refs": [
+        "missing:E:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 16,
+      "id": "r0016",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "华东仓扣除预留后，各款可用数量为 A 300 件、B 178 件、C 110 件、D 250 件。商品 E 的库存待核实。",
+        "value": {
+          "A": {
+            "available": 300,
+            "free": 300,
+            "stock_ref": "r0007"
+          },
+          "B": {
+            "available": 210,
+            "free": 178,
+            "stock_ref": "r0009"
+          },
+          "C": {
+            "available": 110,
+            "free": 110,
+            "stock_ref": "r0011"
+          },
+          "D": {
+            "available": 250,
+            "free": 250,
+            "stock_ref": "r0013"
+          },
+          "E": {
+            "available": null,
+            "free": null,
+            "stock_ref": "r0015"
+          }
+        }
+      },
+      "refs": [
+        "r0005",
+        "r0007",
+        "r0009",
+        "r0011",
+        "r0013",
+        "r0015"
+      ]
+    },
+    {
+      "seq": 17,
+      "id": "r0017",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 2,
+        "action": "核算每件利润",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0003"
+      ]
+    },
+    {
+      "seq": 18,
+      "id": "r0018",
+      "kind": "voucher",
+      "data": {
+        "sku": "A",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 19,
+      "id": "product:A",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:A",
+        "json_pointer": "/products/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "name": "无线鼠标",
+          "price": 9900,
+          "cost": 5000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 20,
+      "id": "r0020",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 7900,
+          "margin": 2100,
+          "formula": [
+            9900,
+            2000,
+            5000,
+            800
+          ],
+          "max_coupon": 2600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:A",
+        "r0018",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 21,
+      "id": "r0021",
+      "kind": "voucher",
+      "data": {
+        "sku": "B",
+        "coupon": 3000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 22,
+      "id": "product:B",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:B",
+        "json_pointer": "/products/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "name": "USB 扩展坞",
+          "price": 12900,
+          "cost": 6500,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 23,
+      "id": "r0023",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 2600,
+          "formula": [
+            12900,
+            3000,
+            6500,
+            800
+          ],
+          "max_coupon": 4100,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:B",
+        "r0021",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 24,
+      "id": "r0024",
+      "kind": "voucher",
+      "data": {
+        "sku": "C",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 25,
+      "id": "product:C",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:C",
+        "json_pointer": "/products/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "name": "桌面音箱",
+          "price": 11900,
+          "cost": 5400,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 26,
+      "id": "r0026",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 3700,
+          "formula": [
+            11900,
+            2000,
+            5400,
+            800
+          ],
+          "max_coupon": 4200,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:C",
+        "r0024",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 27,
+      "id": "r0027",
+      "kind": "voucher",
+      "data": {
+        "sku": "D",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 28,
+      "id": "product:D",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:D",
+        "json_pointer": "/products/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "name": "笔记本支架",
+          "price": 8500,
+          "cost": 4200,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 29,
+      "id": "r0029",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 6500,
+          "margin": 1500,
+          "formula": [
+            8500,
+            2000,
+            4200,
+            800
+          ],
+          "max_coupon": 2000,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:D",
+        "r0027",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 30,
+      "id": "r0030",
+      "kind": "voucher",
+      "data": {
+        "sku": "E",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 31,
+      "id": "product:E",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:E",
+        "json_pointer": "/products/4",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "name": "移动硬盘盒",
+          "price": 14900,
+          "cost": 7000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 32,
+      "id": "r0032",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 12900,
+          "margin": 5100,
+          "formula": [
+            14900,
+            2000,
+            7000,
+            800
+          ],
+          "max_coupon": 5600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:E",
+        "r0030",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 33,
+      "id": "r0033",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "扣除优惠券、成本和费用后，各款单件利润为 A 21.00 元、B 26.00 元、C 37.00 元、D 15.00 元、E 51.00 元。",
+        "value": {
+          "A": {
+            "margin": 2100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0020"
+          },
+          "B": {
+            "margin": 2600,
+            "coupon": 3000,
+            "eligible": true,
+            "price_ref": "r0023"
+          },
+          "C": {
+            "margin": 3700,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0026"
+          },
+          "D": {
+            "margin": 1500,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0029"
+          },
+          "E": {
+            "margin": 5100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0032"
+          }
+        }
+      },
+      "refs": [
+        "r0017",
+        "r0020",
+        "r0023",
+        "r0026",
+        "r0029",
+        "r0032"
+      ]
+    },
+    {
+      "seq": 34,
+      "id": "r0034",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 3,
+        "action": "检查上一提案或起草组合",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0016",
+        "r0033",
+        "rules"
+      ]
+    },
+    {
+      "seq": 35,
+      "id": "r0035",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "先按账面库存拟定分配方案，A 80 件、B 210 件、C 110 件。请核对预留量和券费。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 210,
+            "A": 80
+          },
+          "quantity": 400,
+          "profit": 1121000,
+          "spend": 1010000,
+          "peak": 210
+        }
+      },
+      "refs": [
+        "r0034"
+      ]
+    },
+    {
+      "seq": 36,
+      "id": "r0036",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 4,
+        "action": "反对超限方案并提出替代",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0035"
+      ]
+    },
+    {
+      "seq": 37,
+      "id": "r0037",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "B 分配 210 件，可用 178 件，超出 32 件。建议分配 A 145 件、C 110 件、D 145 件，券费为 8000.00 元。",
+        "value": {
+          "issues": [
+            "B 分配 210 件，可用 178 件，超出 32 件"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          },
+          "peer": null
+        }
+      },
+      "refs": [
+        "r0036"
+      ]
+    },
+    {
+      "seq": 38,
+      "id": "r0038",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 5,
+        "action": "反对超限方案并提出替代",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0035",
+        "r0037"
+      ]
+    },
+    {
+      "seq": 39,
+      "id": "r0039",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "券费超出 1100.01 元。建议分配 A 290 件、C 110 件，券费为 8000.00 元。库存建议的分配也满足预算。两案券费相同。",
+        "value": {
+          "issues": [
+            "券费超出 1100.01 元"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "peer": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          }
+        }
+      },
+      "refs": [
+        "r0038"
+      ]
+    },
+    {
+      "seq": 40,
+      "id": "r0040",
+      "kind": "objective",
+      "data": {
+        "decision": {
+          "route": "agreement",
+          "goal": "profit",
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 6,
+            "messages": [
+              {
+                "role": "system",
+                "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+              },
+              {
+                "role": "user",
+                "content": "希望尽可能多赚一些"
+              },
+              {
+                "role": "assistant",
+                "content": "利润"
+              },
+              {
+                "role": "user",
+                "content": "折扣投入能少则少"
+              },
+              {
+                "role": "assistant",
+                "content": "省钱"
+              },
+              {
+                "role": "user",
+                "content": "几款尽量平均铺货"
+              },
+              {
+                "role": "assistant",
+                "content": "分散"
+              },
+              {
+                "role": "user",
+                "content": "明天的天气"
+              },
+              {
+                "role": "assistant",
+                "content": "未知"
+              },
+              {
+                "role": "user",
+                "content": "总利润最高"
+              }
+            ]
+          },
+          "reply": "利润",
+          "input_tokens": 136,
+          "output_tokens": 2
+        },
+        "offers": {
+          "balance": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          },
+          "saving": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "profit": {
+            "units": {
+              "C": 110,
+              "B": 99,
+              "A": 191
+            },
+            "quantity": 400,
+            "profit": 1065500,
+            "spend": 899000,
+            "peak": 191
+          }
+        }
+      },
+      "refs": [
+        "r0002",
+        "r0035",
+        "r0037",
+        "r0039"
+      ]
+    },
+    {
+      "seq": 41,
+      "id": "r0041",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 6,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0002",
+        "r0040"
+      ]
+    },
+    {
+      "seq": 42,
+      "id": "r0042",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 7,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0002",
+        "r0040"
+      ]
+    },
+    {
+      "seq": 43,
+      "id": "r0043",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 8,
+        "action": "核算利润方案的机会成本",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0040"
+      ]
+    },
+    {
+      "seq": 44,
+      "id": "r0044",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "与券费最低的方案相比，利润优先方案券费多支出 990.00 元，预计利润增加 495.00 元。",
+        "value": {
+          "income": 49500,
+          "cost": 99000
+        }
+      },
+      "refs": [
+        "r0043"
+      ]
+    },
+    {
+      "seq": 45,
+      "id": "r0045",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 9,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0002",
+        "r0044"
+      ]
+    },
+    {
+      "seq": 46,
+      "id": "r0046",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "复核后的建议分配为 A 191 件、B 99 件、C 110 件，券费为 8990.00 元，预计总利润为 10655.00 元。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": {
+            "units": {
+              "C": 110,
+              "B": 99,
+              "A": 191
+            },
+            "quantity": 400,
+            "profit": 1065500,
+            "spend": 899000,
+            "peak": 191
+          },
+          "pending": [
+            "E"
+          ],
+          "goal": "profit"
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 178,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1065500,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0045",
+        "r0016",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 47,
+      "id": "r0047",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "华东仓商品 B 盘点后可售 47 件，A 单件利润 30 元，C 单件利润 50 元。"
+      },
+      "refs": [
+        "r0046"
+      ]
+    },
+    {
+      "seq": 48,
+      "id": "r0048",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 47
+          },
+          {
+            "sku": "A",
+            "metric": "margin",
+            "claimed": 3000
+          },
+          {
+            "sku": "C",
+            "metric": "margin",
+            "claimed": 5000
+          }
+        ],
+        "unclear": [],
+        "model": null,
+        "reports": [
+          {
+            "sku": "B",
+            "region": "华东",
+            "count": 47,
+            "recount": true,
+            "verified": true
+          }
+        ]
+      },
+      "refs": [
+        "r0047"
+      ]
+    },
+    {
+      "seq": 49,
+      "id": "r0049",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 10,
+        "action": "先核对缺口并提出替代分配",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0047",
+        "r0048",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 50,
+      "id": "r0050",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "仓库反馈商品 B 可售 47 件，账面可售 210 件。两者不一致。先保留账面记录，再核对原分配是否超出可用数量。",
+        "value": {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 47,
+          "verified": 210,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0049",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 51,
+      "id": "r0051",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "原方案中，商品 B 缺 84 件。为分散库存压力，建议分配 A 145 件、C 110 件、D 145 件。请定价核算券费和利润。",
+        "value": {
+          "stage": "stock_offer",
+          "units": {
+            "A": 145,
+            "D": 145,
+            "C": 110
+          },
+          "capacity": 400,
+          "gaps": {
+            "B": 84
+          },
+          "limits": {
+            "B": {
+              "count": 47,
+              "event": "r0047",
+              "snapshot": 210,
+              "held": 32,
+              "free": 15
+            }
+          }
+        }
+      },
+      "refs": [
+        "r0049",
+        "r0046",
+        "r0001",
+        "r0050"
+      ]
+    },
+    {
+      "seq": 52,
+      "id": "r0052",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 11,
+        "action": "复核利润消息和库存提出的分配",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0047",
+        "r0048",
+        "r0033",
+        "r0051"
+      ]
+    },
+    {
+      "seq": 53,
+      "id": "r0053",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "消息称商品 A 的单件利润为 30.00 元。按当前券额和成本核算，单件利润为 21.00 元。未采用消息中的金额。",
+        "value": {
+          "sku": "A",
+          "metric": "margin",
+          "claimed": 3000,
+          "verified": 2100,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0052",
+        "r0020"
+      ]
+    },
+    {
+      "seq": 54,
+      "id": "r0054",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "消息称商品 C 的单件利润为 50.00 元。按当前券额和成本核算，单件利润为 37.00 元。未采用消息中的金额。",
+        "value": {
+          "sku": "C",
+          "metric": "margin",
+          "claimed": 5000,
+          "verified": 3700,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0052",
+        "r0026"
+      ]
+    },
+    {
+      "seq": 55,
+      "id": "r0055",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "库存建议符合预算和利润底线，券费 8000.00 元，预计利润 9290.00 元。若优先考虑利润，预计多获 945.00 元，券费增加 150.00 元。",
+        "value": {
+          "stage": "price_review",
+          "source": "r0051",
+          "accepted": true,
+          "issues": [],
+          "cost": 800000,
+          "profit": 929000,
+          "alternative": {
+            "units": {
+              "C": 110,
+              "B": 15,
+              "A": 275
+            },
+            "quantity": 400,
+            "profit": 1023500,
+            "spend": 815000,
+            "peak": 275
+          }
+        }
+      },
+      "refs": [
+        "r0051",
+        "r0052",
+        "r0050",
+        "r0053",
+        "r0054"
+      ]
+    },
+    {
+      "seq": 56,
+      "id": "r0056",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 12,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0047",
+        "r0046",
+        "r0050",
+        "r0051",
+        "r0053",
+        "r0054",
+        "r0055"
+      ]
+    },
+    {
+      "seq": 57,
+      "id": "r0057",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "商品 B 账面可售 210 件，盘点反馈为 47 件，扣除额外预留的 32 件后，本次最多分配 15 件。已核对库存提出的分配和定价给出的利润方案。商品 B 原分配 99 件，超出 84 件。请重新选择组合，再确认分配。",
+        "value": {
+          "limits": {
+            "B": {
+              "count": 47,
+              "event": "r0047",
+              "snapshot": 210,
+              "held": 32,
+              "free": 15
+            }
+          },
+          "offers": {
+            "profit": {
+              "units": {
+                "C": 110,
+                "B": 15,
+                "A": 275
+              },
+              "quantity": 400,
+              "profit": 1023500,
+              "spend": 815000,
+              "peak": 275
+            },
+            "saving": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            },
+            "balance": {
+              "units": {
+                "C": 110,
+                "A": 145,
+                "D": 145
+              },
+              "quantity": 400,
+              "profit": 929000,
+              "spend": 800000,
+              "peak": 145
+            }
+          }
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 15,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1023500,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0056",
+        "r0001",
+        "r0016",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 58,
+      "id": "r0058",
+      "kind": "input",
+      "data": {
+        "kind": "choose",
+        "value": "profit"
+      },
+      "refs": [
+        "r0057"
+      ]
+    },
+    {
+      "seq": 59,
+      "id": "r0059",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 13,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0058",
+        "r0057"
+      ]
+    },
+    {
+      "seq": 60,
+      "id": "r0060",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 14,
+        "action": "核算利润方案的机会成本",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0058",
+        "r0057"
+      ]
+    },
+    {
+      "seq": 61,
+      "id": "r0061",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "与券费最低的方案相比，利润优先方案券费多支出 150.00 元，预计利润增加 75.00 元。",
+        "value": {
+          "income": 7500,
+          "cost": 15000
+        }
+      },
+      "refs": [
+        "r0060"
+      ]
+    },
+    {
+      "seq": 62,
+      "id": "r0062",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 15,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0058",
+        "r0061"
+      ]
+    },
+    {
+      "seq": 63,
+      "id": "r0063",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "建议分配 A 275 件、B 15 件、C 110 件，券费为 8150.00 元，预计总利润为 10235.00 元。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": {
+            "units": {
+              "C": 110,
+              "B": 15,
+              "A": 275
+            },
+            "quantity": 400,
+            "profit": 1023500,
+            "spend": 815000,
+            "peak": 275
+          },
+          "pending": [
+            "E"
+          ],
+          "goal": "profit"
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 15,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1023500,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0062",
+        "r0016",
+        "r0033"
+      ]
+    },
+    {
+      "seq": 64,
+      "id": "r0064",
+      "kind": "input",
+      "data": {
+        "kind": "conditions",
+        "value": {
+          "budget": 799999,
+          "floor": 1600,
+          "preference": ""
+        }
+      },
+      "refs": [
+        "r0063"
+      ]
+    },
+    {
+      "seq": 65,
+      "id": "r0065",
+      "kind": "terms",
+      "data": {
+        "current": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 799999,
+          "floor": 1600,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": ""
+        },
+        "changes": [
+          "budget",
+          "floor",
+          "preference"
+        ]
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 66,
+      "id": "r0066",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 16,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0064",
+        "r0065"
+      ]
+    },
+    {
+      "seq": 67,
+      "id": "r0067",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 17,
+        "action": "核算每件利润",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0065"
+      ]
+    },
+    {
+      "seq": 68,
+      "id": "r0068",
+      "kind": "voucher",
+      "data": {
+        "sku": "A",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 69,
+      "id": "r0069",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 7900,
+          "margin": 2100,
+          "formula": [
+            9900,
+            2000,
+            5000,
+            800
+          ],
+          "max_coupon": 2500,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:A",
+        "r0068",
+        "r0064"
+      ]
+    },
+    {
+      "seq": 70,
+      "id": "r0070",
+      "kind": "voucher",
+      "data": {
+        "sku": "B",
+        "coupon": 3000
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 71,
+      "id": "r0071",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 2600,
+          "formula": [
+            12900,
+            3000,
+            6500,
+            800
+          ],
+          "max_coupon": 4000,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:B",
+        "r0070",
+        "r0064"
+      ]
+    },
+    {
+      "seq": 72,
+      "id": "r0072",
+      "kind": "voucher",
+      "data": {
+        "sku": "C",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 73,
+      "id": "r0073",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 3700,
+          "formula": [
+            11900,
+            2000,
+            5400,
+            800
+          ],
+          "max_coupon": 4100,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:C",
+        "r0072",
+        "r0064"
+      ]
+    },
+    {
+      "seq": 74,
+      "id": "r0074",
+      "kind": "voucher",
+      "data": {
+        "sku": "D",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 75,
+      "id": "r0075",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 6500,
+          "margin": 1500,
+          "formula": [
+            8500,
+            2000,
+            4200,
+            800
+          ],
+          "max_coupon": 1900,
+          "eligible": false
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:D",
+        "r0074",
+        "r0064"
+      ]
+    },
+    {
+      "seq": 76,
+      "id": "r0076",
+      "kind": "voucher",
+      "data": {
+        "sku": "E",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0064"
+      ]
+    },
+    {
+      "seq": 77,
+      "id": "r0077",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 12900,
+          "margin": 5100,
+          "formula": [
+            14900,
+            2000,
+            7000,
+            800
+          ],
+          "max_coupon": 5500,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:E",
+        "r0076",
+        "r0064"
+      ]
+    },
+    {
+      "seq": 78,
+      "id": "r0078",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "扣除优惠券、成本和费用后，各款单件利润为 A 21.00 元、B 26.00 元、C 37.00 元、D 15.00 元（未达标）、E 51.00 元。",
+        "value": {
+          "A": {
+            "margin": 2100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0069"
+          },
+          "B": {
+            "margin": 2600,
+            "coupon": 3000,
+            "eligible": true,
+            "price_ref": "r0071"
+          },
+          "C": {
+            "margin": 3700,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0073"
+          },
+          "D": {
+            "margin": 1500,
+            "coupon": 2000,
+            "eligible": false,
+            "price_ref": "r0075"
+          },
+          "E": {
+            "margin": 5100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0077"
+          }
+        }
+      },
+      "refs": [
+        "r0067",
+        "r0069",
+        "r0071",
+        "r0073",
+        "r0075",
+        "r0077"
+      ]
+    },
+    {
+      "seq": 79,
+      "id": "r0079",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "商品 B 账面可售 210 件，盘点反馈为 47 件，扣除额外预留的 32 件后，本次最多分配 15 件。",
+        "value": {
+          "B": {
+            "count": 47,
+            "event": "r0047",
+            "snapshot": 210,
+            "held": 32,
+            "free": 15
+          }
+        }
+      },
+      "refs": [
+        "r0016",
+        "r0057",
+        "r0065"
+      ]
+    },
+    {
+      "seq": 80,
+      "id": "r0080",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 18,
+        "action": "检查上一提案或起草组合",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0016",
+        "r0078",
+        "rules",
+        "r0079"
+      ]
+    },
+    {
+      "seq": 81,
+      "id": "r0081",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "按新条件复查上次分配，A 275 件、B 15 件、C 110 件。请核对预留量和券费。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 15,
+            "A": 275
+          },
+          "quantity": 400,
+          "profit": 1023500,
+          "spend": 815000,
+          "peak": 275
+        }
+      },
+      "refs": [
+        "r0080",
+        "r0063"
+      ]
+    },
+    {
+      "seq": 82,
+      "id": "r0082",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 19,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0064",
+        "r0081"
+      ]
+    },
+    {
+      "seq": 83,
+      "id": "r0083",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 20,
+        "action": "反对超限方案并提出替代",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0081"
+      ]
+    },
+    {
+      "seq": 84,
+      "id": "r0084",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "券费超出 150.01 元。在当前条件下，没有能达到目标件数的替代方案。",
+        "value": {
+          "issues": [
+            "券费超出 150.01 元"
+          ],
+          "alternative": null,
+          "peer": null
+        }
+      },
+      "refs": [
+        "r0083"
+      ]
+    },
+    {
+      "seq": 85,
+      "id": "r0085",
+      "kind": "objective",
+      "data": {
+        "decision": {
+          "route": "blocked",
+          "goal": null
+        },
+        "offers": {}
+      },
+      "refs": [
+        "r0064",
+        "r0081",
+        "r0084"
+      ]
+    },
+    {
+      "seq": 86,
+      "id": "r0086",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 21,
+        "action": "等待",
+        "requested": "inventory",
+        "active": false
+      },
+      "refs": [
+        "r0064",
+        "r0085"
+      ]
+    },
+    {
+      "seq": 87,
+      "id": "r0087",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 22,
+        "action": "核算能承诺的件数",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0085"
+      ]
+    },
+    {
+      "seq": 88,
+      "id": "r0088",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "维持原条件最多可供399 件。",
+        "value": {
+          "maximum": 399,
+          "alternative": {
+            "units": {
+              "C": 110,
+              "B": 1,
+              "A": 288
+            },
+            "quantity": 399,
+            "profit": 1014400,
+            "spend": 799000,
+            "peak": 288
+          }
+        }
+      },
+      "refs": [
+        "r0087"
+      ]
+    },
+    {
+      "seq": 89,
+      "id": "r0089",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 23,
+        "action": "核算保留件数所需的最低券费",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0088"
+      ]
+    },
+    {
+      "seq": 90,
+      "id": "r0090",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "限3 款，最低券费8000.00 元，需追加0.01 元。",
+        "value": [
+          {
+            "slots": 3,
+            "increase": 1,
+            "plan": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            }
+          }
+        ]
+      },
+      "refs": [
+        "r0089"
+      ]
+    },
+    {
+      "seq": 91,
+      "id": "r0091",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 24,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0064",
+        "r0090"
+      ]
+    },
+    {
+      "seq": 92,
+      "id": "r0092",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "活动需要 400 件，目前最多可供 399 件，还差 1 件。请调整活动条件后重新核算。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": null,
+          "pending": [
+            "E"
+          ],
+          "goal": null
+        },
+        "bounds": {
+          "maximum": 399,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 15,
+            "C": 110
+          },
+          "pending": []
+        }
+      },
+      "refs": [
+        "r0091",
+        "r0016",
+        "r0078"
+      ]
+    },
+    {
+      "seq": 93,
+      "id": "r0093",
+      "kind": "input",
+      "data": {
+        "kind": "conditions",
+        "value": {
+          "budget": 800000
+        }
+      },
+      "refs": [
+        "r0092"
+      ]
+    },
+    {
+      "seq": 94,
+      "id": "r0094",
+      "kind": "terms",
+      "data": {
+        "current": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 800000,
+          "floor": 1600,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": ""
+        },
+        "changes": [
+          "budget"
+        ]
+      },
+      "refs": [
+        "r0093"
+      ]
+    },
+    {
+      "seq": 95,
+      "id": "r0095",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "商品 B 账面可售 210 件，盘点反馈为 47 件，扣除额外预留的 32 件后，本次最多分配 15 件。",
+        "value": {
+          "B": {
+            "count": 47,
+            "event": "r0047",
+            "snapshot": 210,
+            "held": 32,
+            "free": 15
+          }
+        }
+      },
+      "refs": [
+        "r0016",
+        "r0079",
+        "r0094"
+      ]
+    },
+    {
+      "seq": 96,
+      "id": "r0096",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 25,
+        "action": "等待",
+        "requested": "planner",
+        "active": false
+      },
+      "refs": [
+        "r0093",
+        "r0016",
+        "r0078",
+        "rules",
+        "r0095"
+      ]
+    },
+    {
+      "seq": 97,
+      "id": "r0097",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 26,
+        "action": "等待",
+        "requested": "planner",
+        "active": false
+      },
+      "refs": [
+        "r0093",
+        "r0016",
+        "r0078",
+        "rules",
+        "r0095"
+      ]
+    },
+    {
+      "seq": 98,
+      "id": "r0098",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 27,
+        "action": "检查上一提案或起草组合",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0093",
+        "r0016",
+        "r0078",
+        "rules",
+        "r0095"
+      ]
+    },
+    {
+      "seq": 99,
+      "id": "r0099",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "按盘点结果和预留量拟定分配方案，A 275 件、B 15 件、C 110 件。请核对券费。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 15,
+            "A": 275
+          },
+          "quantity": 400,
+          "profit": 1023500,
+          "spend": 815000,
+          "peak": 275
+        }
+      },
+      "refs": [
+        "r0098"
+      ]
+    },
+    {
+      "seq": 100,
+      "id": "r0100",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 28,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0093",
+        "r0099"
+      ]
+    },
+    {
+      "seq": 101,
+      "id": "r0101",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 29,
+        "action": "反对超限方案并提出替代",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0093",
+        "r0099"
+      ]
+    },
+    {
+      "seq": 102,
+      "id": "r0102",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "券费超出 150.00 元。建议分配 A 290 件、C 110 件，券费为 8000.00 元。",
+        "value": {
+          "issues": [
+            "券费超出 150.00 元"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "peer": null
+        }
+      },
+      "refs": [
+        "r0101"
+      ]
+    },
+    {
+      "seq": 103,
+      "id": "r0103",
+      "kind": "objective",
+      "data": {
+        "decision": {
+          "route": "unique",
+          "goal": "profit"
+        },
+        "offers": {
+          "saving": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "profit": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "balance": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          }
+        }
+      },
+      "refs": [
+        "r0093",
+        "r0099",
+        "r0102"
+      ]
+    },
+    {
+      "seq": 104,
+      "id": "r0104",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 30,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0093",
+        "r0103"
+      ]
+    },
+    {
+      "seq": 105,
+      "id": "r0105",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 31,
+        "action": "等待",
+        "requested": "pricing",
+        "active": false
+      },
+      "refs": [
+        "r0093",
+        "r0103"
+      ]
+    },
+    {
+      "seq": 106,
+      "id": "r0106",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 32,
+        "action": "核算利润方案的机会成本",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0093",
+        "r0103"
+      ]
+    },
+    {
+      "seq": 107,
+      "id": "r0107",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "两种方案的券费和预计利润均相同。",
+        "value": {
+          "income": 0,
+          "cost": 0
+        }
+      },
+      "refs": [
+        "r0106"
+      ]
+    },
+    {
+      "seq": 108,
+      "id": "r0108",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 33,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0093",
+        "r0107"
+      ]
+    },
+    {
+      "seq": 109,
+      "id": "r0109",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "复核后的建议分配为 A 290 件、C 110 件，券费为 8000.00 元，预计总利润为 10160.00 元。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "pending": [
+            "E"
+          ],
+          "goal": "profit"
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 15,
+            "C": 110
+          },
+          "pending": [],
+          "maximum_profit": 1016000,
+          "minimum_peak": 290
+        }
+      },
+      "refs": [
+        "r0108",
+        "r0016",
+        "r0078"
+      ]
+    },
+    {
+      "seq": 110,
+      "id": "r0110",
+      "kind": "input",
+      "data": {
+        "kind": "message",
+        "value": "华东仓反馈，商品 B 只剩 37 件。"
+      },
+      "refs": [
+        "r0109"
+      ]
+    },
+    {
+      "seq": 111,
+      "id": "r0111",
+      "kind": "extraction",
+      "data": {
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 37
+          }
+        ],
+        "unclear": [],
+        "model": {
+          "reply": [
+            "37"
+          ],
+          "grounded": [
+            "37"
+          ],
+          "agrees": true
+        },
+        "reports": [
+          {
+            "sku": "B",
+            "region": "华东",
+            "count": 37,
+            "recount": false
+          }
+        ]
+      },
+      "refs": [
+        "r0110"
+      ]
+    },
+    {
+      "seq": 112,
+      "id": "r0112",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 34,
+        "action": "复核新收到的主张",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0110",
+        "r0111",
+        "r0016"
+      ]
+    },
+    {
+      "seq": 113,
+      "id": "r0113",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "仓库反馈商品 B 可售 37 件，账面可售 210 件。两者不一致。先保留账面记录，再核对原分配是否超出可用数量。",
+        "value": {
+          "sku": "B",
+          "metric": "stock",
+          "claimed": 37,
+          "verified": 210,
+          "status": "拒绝"
+        }
+      },
+      "refs": [
+        "r0112",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 114,
+      "id": "r0114",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 35,
+        "action": "等待",
+        "requested": "planner",
+        "active": false
+      },
+      "refs": [
+        "r0110",
+        "r0109",
+        "r0113"
+      ]
+    },
+    {
+      "seq": 115,
+      "id": "r0115",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 36,
+        "action": "核对方案是否受影响",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0110",
+        "r0109",
+        "r0113"
+      ]
+    },
+    {
+      "seq": 116,
+      "id": "r0116",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "商品 B 账面可售 210 件，盘点反馈为 37 件，扣除额外预留的 32 件后，本次最多分配 5 件。原分配仍满足各项约束。",
+        "value": {
+          "limits": {
+            "B": {
+              "count": 37,
+              "event": "r0110",
+              "snapshot": 210,
+              "held": 32,
+              "free": 5
+            }
+          },
+          "offers": {
+            "profit": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            },
+            "saving": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            },
+            "balance": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            }
+          }
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 5,
+            "C": 110
+          },
+          "pending": [],
+          "maximum_profit": 1016000,
+          "minimum_peak": 290
+        }
+      },
+      "refs": [
+        "r0115",
+        "r0095",
+        "r0016",
+        "r0078"
+      ]
+    },
+    {
+      "seq": 117,
+      "id": "r0117",
+      "kind": "input",
+      "data": {
+        "kind": "finish"
+      },
+      "refs": [
+        "r0116"
+      ]
+    },
+    {
+      "seq": 118,
+      "id": "r0118",
+      "kind": "final",
+      "data": {
+        "plan": {
+          "units": {
+            "C": 110,
+            "A": 290
+          },
+          "quantity": 400,
+          "profit": 1016000,
+          "spend": 800000,
+          "peak": 290
+        },
+        "approved": true,
+        "comparison": {
+          "income": 0,
+          "cost": 0
+        },
+        "pending": [
+          "E"
+        ],
+        "terms": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 800000,
+          "floor": 1600,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": ""
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 5,
+            "C": 110
+          },
+          "pending": [],
+          "maximum_profit": 1016000,
+          "minimum_peak": 290
+        }
+      },
+      "refs": [
+        "r0116",
+        "r0117",
+        "r0016",
+        "r0078"
+      ]
+    }
+  ],
+  "turns": 36,
+  "closed": true,
+  "terms": {
+    "region": "华东",
+    "quantity": 400,
+    "coupon": 2000,
+    "extra": 1000,
+    "budget": 800000,
+    "floor": 1600,
+    "slots": 3,
+    "held_sku": "B",
+    "hold": 32,
+    "preference": ""
+  },
+  "options": {
+    "profit": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    },
+    "saving": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    },
+    "balance": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    }
+  },
+  "goal": "profit",
+  "route": "unique",
+  "selected": {
+    "units": {
+      "C": 110,
+      "A": 290
+    },
+    "quantity": 400,
+    "profit": 1016000,
+    "spend": 800000,
+    "peak": 290
+  },
+  "paths": [],
+  "active": {
+    "inventory": "r0016",
+    "pricing": "r0078"
+  },
+  "conclusion": "r0118",
+  "stock_limits": {
+    "B": {
+      "count": 37,
+      "event": "r0110",
+      "snapshot": 210,
+      "held": 32,
+      "free": 5
+    }
+  }
+}

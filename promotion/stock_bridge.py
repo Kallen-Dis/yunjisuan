@@ -2,7 +2,7 @@
 import re
 
 from .claims import WIDTH
-from .count_language import explicit_result
+from .count_language import explicit_result, bounded_notice
 from .dispute import qualify, _NAMED, pending_items
 
 
@@ -26,6 +26,14 @@ def sources(records, *, scoped=False):
         explicit = {row["region"] for row in reports}
         region = next(iter(explicit)) if len(explicit)==1 else area
         notice = explicit_result(text) if scoped == 5 else text
+        if scoped and (event.get("partial_control") or event.get("separate_transit")):
+            result.append(dict(event=r["id"], text=text, region=region, reports=reports,
+                               claims=event.get("claims", []), bounded=True, partial=max(event.get("partial_control", 1), event.get("separate_transit", 1))))
+            continue
+        # Old records did not mark range-only reports as pending.
+        if scoped and event.get("pending_stock") and bounded_notice(text, region):
+            result.append(dict(event=r["id"], text=text, region=region, reports=reports, claims=event.get("claims", []) if reports else [], bounded=True))
+            continue
         if not reports and not (scoped and pending_items(notice, region, extended=min(scoped, 4) if scoped >= 3 else False)):
             compact = re.sub(r"[ \t]+", "", text.translate(WIDTH))
             if r["id"] in outside and re.search(r"库存|盘点|复点|可售|还剩|只剩",compact):
@@ -60,7 +68,7 @@ def receive(m, rows, refs):
         unclear = []
         start = len(m.trace.records)
         decisions = qualify(row["text"], region, claims, reports, unclear, m.open_cases,
-                            m.trace, raw, stock, strict=True, scoped=m.parent.get("confirmed_only", 0) if m.parent.get("confirmed_only", 0) >= 2 else False)
+                            m.trace, raw, stock, strict=True, bounded=row.get("bounded", False), partial=row.get("partial", False), scoped=m.parent.get("confirmed_only", 0) if m.parent.get("confirmed_only", 0) >= 2 else False)
         if reports:
             m.observations.append(dict(event=row["event"], reports=reports, claims=claims))
         for issue in unclear:

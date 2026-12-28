@@ -5,11 +5,15 @@ from pathlib import Path
 import json, re, os
 from . import capacity, coordination
 from .agents import Agents, ROLES
+from .allocation_check import inspect_allocation
 from .data import Constraints, same_value, read_json, staging_directory
 from .claims import CLAIM_POLICY, parse_message
 from .trace import Trace
+from .model import response_text
 from .portfolio import (
     GOALS,
+    PREFERENCE_VERSION,
+    assortment_warning,
     Request,
     solve,
     maximum,
@@ -19,6 +23,21 @@ from .portfolio import (
     recovery_paths,
     outage_review,
     preference_call,
+    average_supply,
+    compatible_vote,
+    direction_conflict,
+    pending_choice,
+    unranked_request,
+    unsupported_direction,
+    assortment_constraint,
+    requires_coverage,
+    unique_decision,
+    unconfirmed_goal,
+    preference_guard,
+    preference_hint,
+    outside_objectives,
+    preference_terms,
+    undecided_preference,
 )
 from .speech import cn, warehouse, warehouse_match
 
@@ -36,10 +55,15 @@ def require(ok, why):
         raise ValueError(why)
 
 
+def unclear_stock_goal(text):
+    return re.search(r"少压货|压货.{0,3}少|货别压太多", text)
+
+
 class ReplyTape:
     """Permit a replay only for the same model input. Never infer on read."""
 
-    def __init__(self, model, saved=None):
+    def __init__(self, model, saved=None, *, stock_control=2):
+        self.stock_control = stock_control
         self.model = model
         self.saved = saved
         self.log = []
@@ -50,13 +74,11 @@ class ReplyTape:
         if self.saved is None:
             try:
                 reply = self.model.request(payload)
-                text = reply["choices"][0]["message"]["content"]
+                text = response_text(reply)
                 usage = reply["usage"]
                 a, b = usage["prompt_tokens"], usage["completion_tokens"]
                 require(
-                    isinstance(text, str)
-                    and len(text) <= 512
-                    and all(type(i) is int and i >= 0 for i in (a, b)),
+                    len(text) <= 512 and all(type(i) is int and i > 0 for i in (a, b)),
                     "模型返回无效",
                 )
                 rec = dict(request=payload, reply=text, inputs=a, outputs=b)
@@ -110,6 +132,8 @@ class Meeting:
         self.req = None
         self.last = None
         self.selected = None
+        self.recheck_unique = True
+        self.reported_maximum = None
         self.closed = False
         self.cursor = 0
         self.stock = self.prices = None
@@ -253,7 +277,7 @@ class Meeting:
             self.capacity_ref = self.say("inventory", self.describe_limits(self.caps), self.caps,
                                          [self.active["inventory"], self.capacity_ref, self.scope])
 
-    def negotiate(self, tape, delta, extra_refs):
+    def negotiate(self, tape, delta, extra_refs, *, version=PREFERENCE_VERSION):
         q = self.req
         prev = self.selected
         self.resources(tape, delta)
@@ -267,11 +291,14 @@ class Meeting:
             support.append(self.capacity_ref)
         # Reconsider a previous offer first. A new quantity requires a fresh draft.
         d = self.dispatch("planner", "检查上一提案或起草组合", support)
+        # Do not reintroduce a quantity already rejected by a warehouse count.
+        counted = self.caps and self.parent.get("allocation_check")
         draft = (
             prev
             if prev and prev["quantity"] == q.quantity
             else solve(
                 replace(q, budget=10**11),
+                self.rows if counted else
                 {k: dict(r, free=0 if k in self.excluded() else r["available"]) for k, r in self.rows.items()},
             )
         )
@@ -282,7 +309,10 @@ class Meeting:
         )
         if self.plain:
             if draft:
-                text = ("按新条件复查上次分配" if prev is draft else "先按账面库存拟定分配方案") + "，" + amounts(draft) + "。请核对预留量和券费。"
+                if counted and prev is not draft:
+                    text = "按盘点结果和预留量拟定分配方案，" + amounts(draft) + "。请核对券费。"
+                else:
+                    text = ("按新条件复查上次分配" if prev is draft else "先按账面库存拟定分配方案") + "，" + amounts(draft) + "。请核对预留量和券费。"
             else:
                 text = "按当前库存、上架款数和利润底线，无法达到活动目标。"
         if self.excluded():
@@ -343,9 +373,9 @@ class Meeting:
             decision = dict(goal=self.explicit, route="manual")
         elif opts:
             decision = (
-                preference_call(q, tape)
-                if any(x["units"] != opts["profit"]["units"] for x in opts.values())
-                else dict(goal="profit", route="unique")
+                preference_call(q, tape, version=version)
+                if capacity.distinct_offers(opts)
+                else unique_decision(q, opts, version=version)
             )
         # For an implicit business objective the model chooses the next reviewer.
         # No free-form generated plan may become an approved allocation.
@@ -359,15 +389,27 @@ class Meeting:
                 q.preference,
             )
         ):
-            summary = "；".join(
-                f"{GOALS[g]}：利润{money(o['profit'])}，用券{money(o['spend'])}，最多一款{o['peak']}件"
-                for g, o in opts.items()
-            )
-            vote = tape.label(
-                "依据商家的原话，决定再找谁复核。追求进账找定价核利润，想少掏钱找定价核券费，希望匀着卖找库存核断供风险。仅返回利润、省钱、分散或未知。",
-                summary + "。商家要求：" + q.preference,
-                [("想有更多收益", "利润"), ("控制开销", "省钱"), ("让各款平均承担", "分散")],
-            )
+            if version >= 23:
+                examples = [("收益再高些", "利润"), ("少用补贴", "省钱"), ("各款均摊", "分散")]
+                if version >= 24 and re.search("铺开|摊开|匀着", q.preference):
+                    examples.append(("让货量在几款之间铺开", "分散"))
+                # The reviewer computes the amounts after routing. Offer totals
+                # in the routing prompt distracted the model from the request.
+                vote = tape.label(
+                    "根据商家意图选复核项。多挣钱选利润，少花钱选省钱，分摊供货压力选分散。只回答利润、省钱、分散或未知。",
+                    q.preference.replace("净剩", "净收益") if version >= 24 else q.preference,
+                    examples,
+                )
+            else:
+                summary = "；".join(
+                    f"{GOALS[g]}：利润{money(o['profit'])}，用券{money(o['spend'])}，最多一款{o['peak']}件"
+                    for g, o in opts.items()
+                )
+                vote = tape.label(
+                    "依据商家的原话，决定再找谁复核。追求进账找定价核利润，想少掏钱找定价核券费，希望匀着卖找库存核断供风险。仅返回利润、省钱、分散或未知。",
+                    summary + "。商家要求：" + q.preference,
+                    [("想有更多收益", "利润"), ("控制开销", "省钱"), ("让各款平均承担", "分散")],
+                )
             synonyms = {
                 "均摊": "分散",
                 "均衡": "分散",
@@ -376,22 +418,48 @@ class Meeting:
                 "降低成本": "省钱",
                 "收益": "利润",
             }
+            if version >= 24:
+                # Use a complete, unambiguous first answer if the second abstains.
+                # Never extract a single keyword from an explanation or a mixed vote.
+                synonyms.update({"赚钱": "利润", "多赚钱": "利润", "均摊到各商品": "分散"})
+                if vote == "未知":
+                    vote = decision.get("reply", "").strip()
             vote = synonyms.get(vote, vote)
-            if vote in ("利润", "省钱", "分散"):
+            proposed = {"利润": "profit", "省钱": "saving", "分散": "balance"}.get(vote)
+            if proposed and (version < 2 or compatible_vote(q.preference, proposed)):
                 decision = dict(
-                    goal={"利润": "profit", "省钱": "saving", "分散": "balance"}[vote],
+                    goal=proposed,
                     route="suggestion",
                     label=vote,
                 )
+        # A declarative request to spread goods over several products differs
+        # from a question asking how many products would be used.
+        if (version >= 24 and decision["route"] in ("ambiguous", "unclear")
+                and re.fullmatch(r"(?:希望|想让|请让|请把|希望把|希望让)(?:这|那)?几(?:种|款)(?:货|商品)"
+                                 r"(?:都|尽量)?(?:摊开|匀着|铺开)卖[。！!]?", q.preference)
+                and decision.get("reply", "").strip() in ("均摊到各商品", "均摊", "分散", "均衡", "平均分配")):
+            decision = dict(goal="balance", route="suggestion", label="分散")
+        if (version >= 24 and decision["route"] == "unclear"
+                and decision.get("reply", "").strip() in ("利润", "提高净收益", "多赚钱", "赚钱")
+                and re.fullmatch(r"(?:我|希望|想|让|这次|这批|本次|活动|的|商品|货)*"
+                                 r"(?:净剩|赚头|挣头|进账)(?:再|能|要|更|尽量|多|高|大|一|点|些)+[。！!]?", q.preference)
+                and compatible_vote(q.preference, "profit")):
+            decision = dict(goal="profit", route="suggestion", label="利润")
+        if version >= 24 and decision["route"] == "suggestion":
+            reviewer = "inventory" if decision["goal"] == "balance" else "pricing"
+            # Leave enough turns for a deliberate selection after the suggestion.
+            needed = self.review_cost([reviewer, "planner", reviewer, "planner"])
+            if needed > self.parent["budget"] - self.turns or unclear_stock_goal(q.preference):
+                decision = dict(route="unclear", goal=None)
         proof = self.trace.add(
             "objective", dict(decision=decision, offers=opts), [self.event, *review]
         )
         self.goal = decision["goal"]
         self.options = opts
         self.issue = decision["route"]
-        self.select([proof], bool(stock or price), tape)
+        self.select([proof], bool(stock or price), tape, version=version)
 
-    def select(self, refs, disputed, tape):
+    def select(self, refs, disputed, tape, *, version=PREFERENCE_VERSION):
         q = self.req
         choice = self.options.get(self.goal)
         self.selected = choice
@@ -446,13 +514,43 @@ class Meeting:
                 prefix = "复核后的建议分配为 " if disputed else "建议分配 "
                 text = (prefix + amounts(choice) + "，券费为 " + money(choice["spend"])
                         + "，预计总利润为 " + money(choice["profit"]) + "。")
+            if (version >= 7 and "主力" in q.preference and self.goal == "balance"
+                    and self.issue in ("offline", "agreement", "explicit")):
+                text = "当前未指定主力商品，按各款分散供货评估断货影响。" + text
             if self.issue == "suggestion":
                 text = "模型建议，需明确选择目标。" + text
         elif self.options:
-            text = "目标不明确或冲突，保留三个方案，请先选定经营目标。"
+            guard = preference_guard(q.preference, version=version) if version >= 11 else None
+            if guard:
+                text = preference_hint(guard, version=version)
+            elif version >= 24 and unclear_stock_goal(q.preference):
+                peak = self.options["balance"]["peak"]
+                text = (f"若要少备货，请在“调整组合条件”中调低目标件数。若要维持 {q.quantity} 件，"
+                        f"选择“分散供货”后，单款最多分配 {peak} 件。")
+            elif (version >= 24 and self.issue == "unclear"
+                  and compatible_vote(q.preference, "profit") and not direction_conflict(q.preference)):
+                text = ("未能确定经营目标。如果想让扣除成本和券费后的预计总利润更高，"
+                        "请选“利润最高”。")
+            elif version >= 6 and pending_choice(q.preference):
+                text = "下面列出三种目标对应的分配。确认分配前，请先选定经营目标。"
+            elif version >= 10 and requires_coverage(q.preference):
+                text = ("分散供货会尽量降低单款的最大供货量，不能保证每款都参加，也不能指定某款的最低件数。"
+                        "请核对下方各款的件数，再选择方案。")
+            elif version >= 9 and assortment_constraint(q.preference):
+                text = "上架款数以活动条件为准。请核对最多上架款数，如需单品请设为 1。直接选择下方方案将按列出的商品和件数分配。"
+            elif version >= 8 and unsupported_direction(preference_terms(q.preference, version)):
+                text = ("系统按券费总额比较方案，无法按优惠券张数排序。" if "券" in q.preference
+                        else "分散供货会尽量降低单款供货量的峰值，不能按集中供货排序。")
+                text += "请先选定经营目标。"
+            elif ((version >= 7 and unranked_request(preference_terms(q.preference, version)))
+                  or (version >= 5 and outside_objectives(preference_terms(q.preference, version)))):
+                text = "可比较的目标为总利润最高、券费最低和分散供货。当前偏好无法直接对应，请先选定经营目标。"
+            else:
+                text = "目标不明确或冲突，保留三个方案，请先选定经营目标。"
         else:
             d = self.dispatch("inventory", "核算能承诺的件数", refs)
             n = maximum(q, self.rows)
+            self.reported_maximum = n
             fallback = solve(replace(q, quantity=n), self.rows) if n else None
             if fallback:
                 verify(self.cat, replace(q, quantity=n), fallback)
@@ -589,6 +687,125 @@ class Meeting:
             [check, self.event, *self.active.values(), *[r["ref"] for r in self.unresolved().values()]])
         return True
 
+    def review_question(self, text, tape):
+        """A model may request a comparison. It cannot change terms or approve a plan."""
+        if (tape.mode != "local-llm" or len(self.history) >= 62 or self.unresolved()
+                or not self.selected or not {"profit", "saving", "balance"} <= self.options.keys()
+                or len(text) > 100 or re.search(r"[A-Za-z0-9０-９]|华东|华南|利润率|单价|单件|每件|毛利率|[二两三四五六七八九十百千]款|上限|修改|确认|提交|发布", text)
+                or re.search(r"销售额|毛利率|利润率|总营收|返现|折扣率|税率|成本价|物流费|运费|利率|销量预测", text)
+                or not re.search(r"[？?]|多少|哪款|怎么办|够不够|能否|哪种|吗", text)):
+            return False
+        finance = re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
+        supply = re.search(r"断供|断货|缺货|停供|没货|供不上", text)
+        if not (finance or supply) or (supply and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
+            return False
+        # Reserve enough turns for either explicit choice, also in round robin.
+        roles = ("inventory", "pricing")
+        mixed = bool(finance and supply)
+        orders = (roles, roles[::-1]) if mixed else [(r,) for r in roles]
+        needed = max(self.review_cost([*order, "planner", nxt, "planner"]) for order in orders for nxt in roles)
+        if self.parent["budget"] - self.turns < needed:
+            return False
+        if supply:
+            vote = tape.label("把商家问题交给对应部门。券费、利润、补贴交给财务。断供、缺货、断货交给仓库。只回答财务或仓库。", text,
+                              [("少花一点要少赚多少？", "财务"), ("如果有一款没货了怎么办？", "仓库")])
+        else:
+            vote = tape.label("你是分类员，请按问题选部门。利润、费用、省钱、补贴选财务。没货、停供、缺货选仓库。只能回复财务或仓库，不能解释。", text,
+                              [("哪种方案开销最小？", "财务"), ("停供了怎么办？", "仓库"), ("节省开支影响利润吗？", "财务")])
+
+        def reviewer(reply):
+            label = (reply or "").strip(" 。！!，,\n")
+            if label in ("财务", "券费", "补贴") and finance:
+                return "pricing"
+            if label in ("仓库", "库存", "库管员") and supply:
+                return "inventory"
+            return None
+
+        role = reviewer(vote)
+        check = None
+        if vote and not role:
+            # One independent classification on inconsistent output. Never retry an outage.
+            check = tape.label("你负责问题分类。库存供应、断货、补货用「库存」。利润、支出、补贴用「财务」。只输出分类。", text,
+                               [("少花补贴会少赚多少？", "财务"), ("一款缺货还能完成吗？", "库存"),
+                                ("利润降多少？", "财务"), ("停供影响几件？", "库存")])
+            role = reviewer(check)
+        ref = self.trace.add("question_route", dict(reply=vote, second=check, reviewer=role),
+                             [self.event, self.last, self.scope, self.capacity_ref, *self.active.values()])
+        if not role:
+            self.last = self.say("planner", "未能确定要核对的内容。请分别询问方案费用或单款断供的影响。当前方案未变。",
+                                 dict(reviewer=None), [ref])
+            return True
+        if mixed:
+            msg, conclusion = self.review_outage_cost(role, ref)
+        elif role == "pricing":
+            d = self.dispatch(role, "比较三种分配的券费和预计利润", [ref])
+            values = {k: dict(spend=p["spend"], profit=p["profit"]) for k, p in self.options.items()}
+            lines = [f"{name}方案的券费为 {money(values[k]['spend'])}，预计利润 {money(values[k]['profit'])}"
+                     for k, name in (("profit","利润优先"), ("saving","券费最低"), ("balance","分散供货"))]
+            msg = self.say(role, "；".join(lines) + "。", values, [d])
+            best, cheap = values["profit"], values["saving"]
+            saved, lost = best["spend"] - cheap["spend"], best["profit"] - cheap["profit"]
+            conclusion = ("利润优先和券费最低两种方案的券费与预计利润相同。" if not saved and not lost else
+                          f"从利润优先改为券费最低，券费可省 {money(saved)}，预计利润减少 {money(lost)}。")
+            if saved and lost and re.search("为什么|为何|原因", text):
+                n = self.options["profit"]["units"].get("B", 0) - self.options["saving"]["units"].get("B", 0)
+                conclusion += (f"两种方案都完成 {self.req.quantity} 件。券费最低的方案少分给商品 B {n} 件，"
+                               f"每件少付追加券 {money(self.req.extra)}，但替代商品的合计利润更低。")
+            if re.search("分散|均衡|平摊", text):
+                balanced = values["balance"]
+                conclusion = (f"分散供货比利润优先少赚 {money(best['profit']-balanced['profit'])}，"
+                              f"比券费最低多花 {money(balanced['spend']-cheap['spend'])} 券费。")
+        else:
+            d = self.dispatch(role, "模拟当前分配中的单款断供", [ref])
+            trials = outage_review(self.cat, self.req, self.rows, self.selected)
+            detail = "；".join(f"商品 {c['sku']} 断供时可完成 {c['capacity_without']} 件" for c in trials)
+            msg = self.say(role, "逐款试算，" + detail + "。", trials, [d])
+            worst = trials[0]
+            gap = self.req.quantity - worst["capacity_without"]
+            conclusion = (f"若商品 {worst['sku']} 断供，距离目标还差 {gap} 件。" if gap else
+                          "任意一款断供后，重新分配仍可完成目标。")
+            if worst["backup"]:
+                conclusion += f"以商品 {worst['sku']} 断供为例，可改配为 " + amounts(worst["backup"]) + "。"
+        d = self.dispatch("planner", "汇总试算结果", [msg])
+        self.last = self.say("planner", conclusion + "本次只做比较，当前方案未变。", dict(reviewer=role), [d, msg])
+        return True
+
+    def review_outage_cost(self, first, ref):
+        # Both roles cite the same substitutions, regardless of the proposed order.
+        trials = outage_review(self.cat, self.req, self.rows, self.selected)
+        cases = []
+        for c in trials:
+            backup = c["backup"] or dict(profit=0, spend=0)
+            cases.append(dict(sku=c["sku"], quantity=c["capacity_without"],
+                              profit=backup["profit"], spend=backup["spend"],
+                              loss=self.selected["profit"] - backup["profit"]))
+        basis = self.trace.add("outage_trials", dict(original=self.selected, trials=trials), [ref])
+        refs = [basis]
+        for role in (first, "inventory" if first == "pricing" else "pricing"):
+            if role == "inventory":
+                d = self.dispatch(role, "复核替代分配和缺口", refs)
+                rows = [f"{c['sku']} 断供时可完成 {c['capacity_without']} 件" for c in trials]
+                msg = self.say(role, "逐款试算，" + "；".join(rows) + "。", trials, [d])
+            else:
+                d = self.dispatch(role, "按替代分配核算券费和利润", refs)
+                rows = []
+                for c in cases:
+                    diff = c["spend"] - self.selected["spend"]
+                    delta = ("增加 " + money(diff) if diff > 0 else
+                             "减少 " + money(-diff) if diff < 0 else "与当前相同")
+                    if c["quantity"] < self.req.quantity:
+                        delta += f"，只能完成 {c['quantity']} 件"
+                    rows.append(f"{c['sku']} 断供时券费 {money(c['spend'])}（{delta}），预计利润 {money(c['profit'])}")
+                msg = self.say(role, "；".join(rows) + "。", cases, [d])
+            refs.append(msg)
+        worst = max(cases, key=lambda c: c["loss"])
+        change = ("减少 " + money(worst["loss"]) if worst["loss"] > 0 else
+                  "增加 " + money(-worst["loss"]) if worst["loss"] < 0 else "不变")
+        note = (f"当前方案预计利润 {money(self.selected['profit'])}。逐款模拟断供，优先补足件数，再选利润最高的分配。"
+                f"其中商品 {worst['sku']} 断供时预计利润最低，可完成 {worst['quantity']} 件，"
+                f"预计利润比当前方案{change}。")
+        return msg, note
+
     def discuss(self, text, tape, policy):
         q = self.req
         reports = []
@@ -599,7 +816,8 @@ class Meeting:
         if self.parent.get("dispute_version"):
             from .dispute import qualify
             decisions = qualify(text,q.region,claims,reports,unclear,self.open_cases,self.trace,self.event,self.stock,
-                                strict=self.parent["dispute_version"] >= 2, scoped=self.parent.get("confirmed_only", 0) if self.parent.get("confirmed_only", 0) >= 2 else False)
+                                strict=self.parent["dispute_version"] >= 2, bounded=policy >= 25, partial=max(0, policy - 27),
+                                scoped=self.parent.get("confirmed_only", 0) if self.parent.get("confirmed_only", 0) >= 2 else False)
         changed = before != self.excluded()
         if reports:
             self.observations.append(dict(event=self.event, reports=reports, claims=claims))
@@ -638,6 +856,8 @@ class Meeting:
         if self.hold_if_short(claims, reports, unclear, order):
             return
         require(len(self.history) < 63, "请先确认或结束本次讨论。")
+        if policy >= 41 and not (claims or reports or decisions) and self.review_question(text, tape):
+            return
         quoted = []
         if (policy >= 6 and claims and not unclear and
                 [c["metric"] for c in claims] in (["stock"], ["stock", "quantity"]) and
@@ -676,9 +896,11 @@ class Meeting:
         )
         fixes = []
         if not claims:
-            if self.parent.get("trace_version"):
+            if self.parent.get("trace_version") or (policy >= 41 and changed):
                 reasons = list(dict.fromkeys(x["reason"] for x in unclear))
                 if decisions:
+                    if policy >= 41 and changed and len(reasons) > 1:
+                        reasons = [r for r in reasons if r.rstrip("。") != "疑问句未作为事实采纳"]
                     note = "。".join(r.rstrip("。") for r in reasons)+"。"
                 elif any("撤回" in reason for reason in reasons):
                     note = "本条消息中的数值已撤回，未用于分配。"
@@ -867,6 +1089,26 @@ class Meeting:
         self.last = self.capacity_ref = self.say(
             "planner", explanation, dict(limits=self.caps, offers=self.options), refs)
 
+        self.check_allocation()
+
+    def check_allocation(self):
+        # Attach the check to the actual decision, without adding an agent turn.
+        if not self.parent.get("allocation_check") or self.issue == "review_limit":
+            return
+        record = self.trace.index[self.last]
+        if record["kind"] == "final" and not record["data"]["approved"]:
+            return
+        counts = capacity.observations(self.observations, self.req.region, self.stock)
+        bounds = inspect_allocation(self.cat, self.req, self.options, self.paths,
+                                    counts=counts, pending=self.excluded())
+        if self.reported_maximum is not None:
+            require(self.reported_maximum == bounds["maximum"], "可供件数复核不一致，请重新核算。")
+            self.reported_maximum = None
+        if self.selected:
+            require(same_value(self.selected, self.options.get(self.goal)),
+                    "所选方案与当前经营目标不一致，请重新核对分配。")
+        record["data"]["bounds"] = bounds
+
     def step(self, event, tape):
         require(not self.closed and len(self.history) < 64, "当前讨论已结束或达到存档上限")
         require(isinstance(event, dict), "操作格式无效")
@@ -880,17 +1122,30 @@ class Meeting:
         # Preserve pre-upgrade turns. Fresh messages in reopened discussions
         # use today's grammar and record it without rewriting the old snapshot.
         version = {}
+        stock_control = tape.stock_control if tape.saved is None else tape.saved.get("stock_control", 0)
+        require(type(stock_control) is int and 0 <= stock_control <= 2, "未知库存复核版本")
+        self.recheck_unique = stock_control >= 2
         if tape.saved is not None and tape.saved.get("incoming"):
             self.refresh(tape.saved["incoming"])
         if self.pending_sources:
             version["incoming"] = self.pending_sources
-        self.guard = tape.saved is None or tape.saved.get("stock_control") == 1
-        if self.guard and kind == "message":
-            version["stock_control"] = 1
+        self.guard = stock_control >= 1
+        if (self.guard and kind == "message") or (self.recheck_unique and self.pending_sources):
+            version["stock_control"] = stock_control
         data = event.get("value")
         require(self.req or kind == "conditions", "请先确认活动条件")
         target = self.selected if kind=="finish" else (
             self.options.get(data) if kind=="choose" and isinstance(data,str) else None)
+        if tape.saved is None and self.req and kind in ("finish", "choose"):
+            if target:
+                warning = assortment_warning(self.req.preference, target)
+                if warning:
+                    raise ValueError(warning)
+            guard = preference_guard(self.req.preference)
+            if guard == "terms":
+                raise ValueError(preference_hint(guard))
+            if guard and kind == "finish" and not self.explicit:
+                raise ValueError("经营目标尚未确认，请先明确选择方案。")
         if target:
             blocked = sorted(set(target["units"]) & set(self.unresolved()))
             if blocked:
@@ -907,7 +1162,14 @@ class Meeting:
             self.scope = self.trace.add(
                 "terms", dict(current=asdict(self.req), changes=sorted(delta)), [self.event]
             )
-            self.negotiate(tape, delta, [])
+            # Previously saved turns must replay under their original interpretation.
+            control = PREFERENCE_VERSION if tape.saved is None else tape.saved.get("preference_control", 0)
+            require(type(control) is int and 0 <= control <= PREFERENCE_VERSION, "未知经营偏好解析版本")
+            if control >= 2 and self.req.preference:
+                version["preference_control"] = control
+            elif control == 1 and (undecided_preference(self.req.preference) or average_supply(self.req.preference)):
+                version["preference_control"] = 1
+            self.negotiate(tape, delta, [], version=control)
         elif kind == "choose":
             require(isinstance(data, str) and data in self.options, "该目标没有可选方案")
             need = self.review_cost(["inventory" if data == "balance" else "pricing", "planner"])
@@ -928,6 +1190,18 @@ class Meeting:
             self.discuss(data, tape, policy)
         else:
             if kind == "finish":
+                if tape.saved is None and self.issue == "unique":
+                    note = ("请核对最多上架款数，并明确选择方案。"
+                            if assortment_constraint(self.req.preference) or requires_coverage(self.req.preference)
+                            else "请核对活动条件，并明确选择方案。")
+                    require(unique_decision(self.req, self.options)["goal"], note)
+                    require(not unconfirmed_goal(self.req.preference), "经营目标尚未确认，请先明确选择方案。")
+                    require(not capacity.distinct_offers(self.options),
+                            "库存变化后有多种分配，请先选择经营目标。")
+                if tape.saved is None and not self.explicit and self.issue != "unique":
+                    terms = preference_terms(self.req.preference)
+                    require(not (undecided_preference(terms) or direction_conflict(terms)),
+                            "经营目标尚未确认，请先明确选择方案。")
                 require(
                     self.selected and self.issue != "suggestion", "尚无已核对的明确方案，请先选择"
                 )
@@ -947,7 +1221,9 @@ class Meeting:
                 ),
                 [self.last, self.event, *self.active.values(), *[r["ref"] for r in self.unresolved().values()]],
             )
+        self.check_allocation()
         self.pending_sources = []
+        self.recheck_unique = True  # Later live parent updates use current rules.
         self.history.append(
             dict(
                 event=event,
@@ -1009,7 +1285,28 @@ def make_parent(view, anchor, strategy, budget):
     )
 
 
-def process(w, payload):
+def single_stock(meeting, region, sku, later):
+    """Reconcile counts in their original order, without applying offer-specific holds."""
+    if not meeting.linked_review or not sku:
+        return None
+    # A closed branch keeps its snapshot. Later parent recounts still count
+    # when checking the live single-item proposal. Only mutate the replay.
+    if later:
+        stock_bridge.receive(meeting, later, [meeting.origin])
+    pending = meeting.open_cases.get((region, sku))
+    if pending:
+        return dict(region=region, sku=sku, count=None, ref=pending["ref"])
+    stock = meeting.cat.stock.get((sku, region))
+    if not stock:
+        return None
+    available = max(0, stock["on_hand"] - stock["reserved"] - stock["safety"])
+    limit = capacity.observations(meeting.observations, region, {sku: dict(available=available)}).get(sku)
+    if limit:
+        return dict(region=region, sku=sku, count=limit["count"], ref=limit["event"])
+    return None
+
+
+def process(w, payload, *, single=None):
     key = payload.get("session")
     require(
         isinstance(key, str) and re.fullmatch("[0-9a-f]{12}", key) and key in w.views,
@@ -1043,6 +1340,8 @@ def process(w, payload):
                 require(same_value(p["coordination_version"], 1), "无法识别协作记录版本")
             if "trace_version" in p:
                 require(same_value(p["trace_version"], 1), "无法识别依据记录版本")
+            if "allocation_check" in p:
+                require(same_value(p["allocation_check"], 1), "无法识别组合核算版本")
             if "comparison_version" in p:
                 require(same_value(p["comparison_version"], 1), "无法识别方案比较版本")
             snapshot = {}
@@ -1090,6 +1389,12 @@ def process(w, payload):
             require(same_value(stored, meeting.dump()), "重放结果不一致")
         except (KeyError, ValueError, TypeError, AttributeError, IndexError, RecursionError) as exc:
             raise ValueError("组合会话复核失败，已阻止覆盖。") from exc
+    if stored and single is not None:
+        region, sku, snapshot = single
+        count = single_stock(meeting, region, sku, later[cursor:])
+        if count:
+            snapshot.update(count)
+        return stored
     if stored and not meeting.closed and cursor < len(later):
         if view["editable"]:
             w.check_saved(key)
@@ -1112,6 +1417,7 @@ def process(w, payload):
         parent["capacity_version"] = 1
         parent["confirmed_only"] = 5
         parent["comparison_version"] = 1
+        parent["allocation_check"] = 1
         parent["trace_version"] = 1
         parent["coordination_version"] = 1
         parent["dispute_version"] = 3
@@ -1138,4 +1444,5 @@ def process(w, payload):
             "记录已发生变化",
         )
         os.replace(stage, path)
+    w.combinations.add(key)
     return reply

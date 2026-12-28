@@ -34,12 +34,13 @@ DESIGN = {
 }
 
 
-def run(case_id, strategy, model, *, legacy_notes=False):
+def run(case_id, strategy, model, *, legacy_notes=False, legacy_priority=False):
     case = DESIGN["cases"][case_id]
     cat = Catalog()
     raw = read_json(cat.path)
     wanted = asdict(cat.defaults)
-    s = TrialSession(cat, cat.defaults, model, strategy, DESIGN["budget"], legacy_notes=legacy_notes)
+    s = TrialSession(cat, cat.defaults, model, strategy, DESIGN["budget"],
+                     legacy_notes=legacy_notes, legacy_priority=legacy_priority)
     s.start()
     def inspect():
         output = s.artifacts["planner"].output
@@ -149,7 +150,10 @@ def review(folder=ROOT):
             model.calls = read_json(dest / "requests.json")
             # Reproduce the format recorded by this run, including historical omissions.
             legacy = not any("decision_notes" in row["data"] for row in saved.values())
-            trace, stats = run(key, mode, model, legacy_notes=legacy)
+            omitted = any(r["kind"] == "dispatch" and r["data"]["reason"] == "unverified_claim"
+                          and list(r["data"]["ready_actions"].values()).count("verify") == 2
+                          and "check_priority" not in r["data"] for r in saved.values())
+            trace, stats = run(key, mode, model, legacy_notes=legacy, legacy_priority=omitted)
             for rec in trace.records:
                 if rec["kind"] == "session":
                     rec["data"]["run_id"] = meta["run_id"]

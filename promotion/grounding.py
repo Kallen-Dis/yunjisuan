@@ -1,7 +1,6 @@
 """Conservative checks for the Chinese claims used by the three agents."""
 from decimal import Decimal
 import re
-import unicodedata
 
 from .agents import verification_note
 
@@ -23,8 +22,20 @@ def fallback_note(summary, call):
     return f"{summary}（{reason}，使用规则说明。）"
 
 
+# Only fold full-width ASCII and the mathematical minus. NFKC turns
+# superscripts such as 2¹ into a different ordinary amount (21).
+_WIDTH = {i: i - 0xFEE0 for i in range(0xFF01, 0xFF5F)}
+_WIDTH[ord("−")] = ord("-")
+
+
+def normal_width(text):
+    return text.translate(_WIDTH)
+
+
 def compact(text):
-    text = unicodedata.normalize("NFKC", text).replace("−", "-")
+    text = normal_width(text)
+    if any(c.isdecimal() and not c.isascii() for c in text):
+        return ""
     if re.search(r"\d\s+\d", text):
         return ""
     return re.sub(r"\s+", "", text).strip("。.!")
@@ -155,6 +166,15 @@ def check_plan(text, output, covered=None):
         return bool(re.fullmatch(rf"(?:当前|目前)?(?:{reason}(?:,(?:因此|所以)?{verdict})?|{verdict})", text))
     # An option label must name the chosen SKU and precede a quantity.
     text = re.sub(rf"^({SKU})选项:(?=(?:活动)?限量)", r"\1,", text)
+    # "商品 C 的限量为 87 件，单件利润 18.53 元" can omit the separator.
+    # Split only a complete sentence; the checks below still verify every field.
+    tight = re.fullmatch(
+        rf"((?:选择|选用)?(?:商品)?{SKU})的?"
+        rf"((?:活动)?限量(?:为|是|:)?[0-9]+件[,;。](?:单件|每件)利润(?:为|是|:)?{NUMBER}元)",
+        text,
+    )
+    if tight:
+        text = tight[1] + "," + tight[2]
     # Parentheses may introduce details, but never discard the text within.
     if "(" in text or ")" in text:
         if not re.fullmatch(r"[^()]+\([^()]+\)[^()]*", text):
@@ -304,6 +324,25 @@ def missing_results(summary, output):
     return [label for label in ("限量", "单件利润") if label not in covered]
 
 
+def matches_evidence_order(call, output, ids, text):
+    """Recheck row-to-citation bindings when reopening a saved explanation."""
+    if call.get("summary_ref"):
+        return ids == [call["summary_ref"]] and output.get("judgments", {}).get("selection") == ids[0]
+    if call.get("per_resolution"):
+        rows = output.get("resolutions", [])
+        return ids == [r["id"] for r in rows] and matches_resolutions(text.split("；"), rows)
+    if call.get("per_price") or call.get("numbered_stock") or call.get("per_stock"):
+        rows = output.get("rows", {})
+        if ids != [r["fact_id"] for r in rows.values()]:
+            return False
+        if call.get("per_price"):
+            return "coupon" in output and matches_price_rows(text.split("；"), output)
+        if call.get("per_stock"):
+            return len(rows) == 1 and "region" in output and output["region"] in text
+        return "region" in output and matches_stock_rows(text.split("；"), output)
+    return True
+
+
 def assess_explanations(records, mode):
     """Grade actual messages, independently of older success flags and cached gap lists."""
     if mode == "offline":
@@ -326,12 +365,15 @@ def assess_explanations(records, mode):
         product, message = pair
         note = message["data"]
         out = product["data"]["output"]
-        text, ids = note["text"], note["evidence_ids"]
+        text, ids = note.get("text"), note.get("evidence_ids")
         selection = out.get("judgments", {}).get("selection")
         if (note["origin"] == "llm" and note["speaker"] == product["data"]["role"]
+                and isinstance(text, str) and isinstance(ids, list) and all(isinstance(i, str) for i in ids)
+                and len(ids) == len(set(ids))
                 and message["refs"] == [product["id"], *ids] and ids
                 and all(i in index and i in product["refs"] and i in record["refs"] for i in ids)
                 and (not selection or selection in ids)
+                and matches_evidence_order(call, out, ids, text)
                 and check_summary(text, out) and not missing_results(text, out)
                 and not uncited_results(text, out, ids)):
             complete += 1

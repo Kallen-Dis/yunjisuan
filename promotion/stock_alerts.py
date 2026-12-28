@@ -131,12 +131,30 @@ def bounded_offer(plan, records, region):
     return dict(plan, alternative=best)
 
 
+def linked_plan(plan, snapshot, event):
+    """A verified branch can suspend publication, never raise the catalog quantity."""
+    count = snapshot["count"]
+    if count is not None and count >= plan["quantity"]:
+        return plan
+    conflict = dict(sku=plan["sku"], region=snapshot["region"], requested=plan["quantity"],
+                    pending=count is None, snapshot=plan["available"], joint_ref=snapshot["ref"],
+                    reports=[dict(event=event, count=count)])
+    return dict(status="blocked", sku=None, reason="stock_conflict",
+                judgments=plan["judgments"], pending_skus=plan.get("pending_skus", []),
+                stock_conflict=conflict)
+
+
 def publication(plan, records, region, quantity):
     """Check the candidate without replacing, editing or inflating recorded stock."""
     if not plan:
         return plan
     if plan.get("status") != "ready":
         return bounded_offer(plan, records, region)
+    # The cross-check is attached immediately before the final decision.
+    if records:
+        check = records[-2] if len(records) > 1 and records[-1]["kind"] == "final" else records[-1]
+        if check["kind"] == "joint_stock":
+            return linked_plan(plan, check["data"], check["id"])
     sku = plan["sku"]
     pending = pending_limits(records, region, {sku: plan})
     if sku in pending:

@@ -687,6 +687,97 @@ def explicit_result(text):
                   r"(?=[ \t]*(?:$|[，,。；;！!\n]))", r"\1库存待确认", text)
 
 
+_BOUND_LABEL = r"(?:重新|再次|刚刚|刚|已)?(?:盘点|复点|清点|盘库)(?:结果显示|后发现|显示|后|确认|结果)?"
+_BOUND_VALUE = (rf"(?:可售库存|库存|可售量|可售|可用|现货|剩余)?"
+                rf"(?:不足|少于|不到|低于|不超过|不高于|至多|最多(?:只有|有)?){_QUANTITY}件")
+_BOUND_ITEM = rf"(?P<sku>{_SKU})(?:的)?"
+_BOUND_ROW = re.compile(rf"{_BOUND_ITEM}{_BOUND_VALUE}")
+_BOUND_COUNT = re.compile(rf"{_BOUND_ITEM}{_BOUND_LABEL}[，,:：]?{_BOUND_VALUE}")
+_ZONE = re.compile(r"^(华东|华南|华北|华中|东北|西北|西南)(?:仓库|仓)?[，,:：]?")
+
+
+def mixed_counts(text):
+    """Expand a count heading over consecutive exact and range rows together."""
+    if not re.search(r"不足|少于|不到|低于|不超过|不高于|至多|最多", text):
+        return text
+    result, end = [], 0
+    for title in _COUNT_TITLE.finditer(text):
+        if title.start() < end:
+            continue
+        rows = []
+        has_bound = False
+        pos = title.end()
+        while pos < len(text):
+            stop = re.search(r"[，,。；;、!?！？\n]", text[pos:])
+            stop = pos + stop.start() if stop else len(text)
+            row = text[pos:stop]
+            question = text[stop:stop+1] in ("？", "?") or row.endswith(("吗", "么", "吧"))
+            if row.endswith(("吗", "么", "吧")):
+                row = row[:-1].rstrip()
+            exact = _COUNT_ROW.fullmatch(row)
+            label = re.match(_SKU, row)
+            if not label or re.search(r"\d\s+\d", row):
+                break
+            if not exact:
+                if not _BOUND_ROW.fullmatch(re.sub(r"\s+", "", row)):
+                    break
+                has_bound = True
+            rows.append((title[3] or "") + label[0] + "复点" +
+                        row[label.end():].lstrip().removeprefix("的"))
+            last = stop
+            list_question = question
+            if question:
+                break
+            sep = _ROW_BREAK.match(text, stop)
+            if not sep:
+                break
+            pos = sep.end()
+        if rows and has_bound:
+            # A question mark at the end qualifies the whole contiguous list.
+            joined = ("？".join(rows) + "？") if list_question else "，".join(rows)
+            result.extend((text[end:title.start()], title[1], title[2], joined))
+            end = last
+    return "".join(result) + text[end:]
+
+
+def bounded_notice(text, region):
+    """A named count range is a pending check, never an exact stock figure."""
+    from .claims import WIDTH
+    result = set()
+    text = mixed_counts(text.translate(WIDTH))
+    for sentence in re.split(r"[。！!\n]", text):
+        part = re.sub(r"\s+", "", sentence)
+        if not part or re.search(r"^(?:如果|假如|假设|若|请问|假定|要是)", part):
+            continue
+        part = re.sub(rf"({_BOUND_LABEL})[，,:：](?={_BOUND_VALUE})", r"\1", part)
+        rows = re.split(r"[，,；;、]", part)
+        area = region
+        for i, row in enumerate(rows):
+            label = _ZONE.match(row)
+            if label:
+                area = label[1]
+                row = row[label.end():]
+            match = _BOUND_COUNT.fullmatch(row)
+            if not match and (head := re.match(_BOUND_LABEL, row)):
+                match = _BOUND_ROW.fullmatch(row[head.end():].lstrip("：:"))
+            if not match or area != region:
+                continue
+            tail = rows[i+1] if i+1 < len(rows) else ""
+            if _INVALID_COUNT.fullmatch(tail) or _CANCEL.fullmatch(tail):
+                continue
+            result.add(match["sku"].removeprefix("商品").upper())
+    return result
+
+
+def separate_transit(text, region=None, *, details=6):
+    """Remove only details already resolved by the reported count."""
+    if region is not None:
+        text = partial_counts(text, region, separate_only=True, details=details)[0]
+    return re.sub(
+        r"(?<=件)([ \t]*[，,；;（(。][ \t]*)(?:另有|另外有)\s*[0-9一二三四五六七八九十百两]+\s*件\s*"
+        r"(?:在途|在路上|运输途中)(?:库存|商品)?(?=\s*(?:$|[，,。；;）)！!\n]))", r"\1另有货物在途", text)
+
+
 def pending_notices(text, region, reports=(), claims=()):
     """A conflict never resolves by picking the smaller of two disputed counts."""
     values = {}
@@ -696,7 +787,8 @@ def pending_notices(text, region, reports=(), claims=()):
     for row in claims:
         if row["metric"] == "stock" and row["sku"] in values:
             values[row["sku"]].add(row["claimed"])
-    return pending_items(explicit_result(text), region, extended=4) | {s for s in values if len(values[s]) > 1}
+    return (pending_items(explicit_result(text), region, extended=4) | bounded_notice(text, region)
+            | {s for s in values if len(values[s]) > 1})
 
 
 def pending_items(text, region, *, extended=False):
@@ -912,25 +1004,859 @@ def conflicting_stock(entry, unclear):
     return False
 
 
-def scope_recount(text):
+# Only qualify the adjacent count. Do not retract an unrelated SKU, an
+# older report, or a question about a separate decision.
+_INVALID_COUNT = re.compile(
+    r"(?:(?:这个|这项|该|这条|此条|该条|此|本次|这次|上述|刚才的)(?:的)?)?"
+    r"(?:盘点结果|复点结果|盘点数据|复点数据|数字|数据|结果|数量|数|数值|口径|消息|记录)?"
+    r"(?:目前|暂时|暂|已经|已|先|还|尚|仍)?(?:先|被)?(?:确认)?"
+    r"(?:无效|作废|撤回|撤销|收回|有误|不准|不可信|不可靠|不能以此为准|不作为依据|不要用|别用|不要采用|不采用|不采纳|不要采纳|"
+    r"(?:不要|别|不)按(?:这个|这条|该|此)(?:数量|数字|数|数据|结果)?(?:算|计算|执行))"
+    r"(?:了)?")
+_PROVISIONAL_COUNT = re.compile(
+    r"(?:这(?:个数|个数字|个结果|条数据)?|该数据|数字|数据|数量|仓管|仓库|结果|盘点结果|复点结果|今天的|今日的)?"
+    r"(?:目前|现在|暂时|暂|还|尚|仍|稍后|先|正在)?"
+    r"(?:(?:等|待|要等|等到)(?:仓库|仓管|主管|负责人|我|我们)?(?:再)?(?:核对|核实|复核|确认)(?:完)?(?:以后|后|之后)?再(?:确认|决定|使用|采用|用|更新|执行|发布|说)|"
+    r"暂定|暂估|(?:只是)?初步(?:结果|数据|数字)|只是估算值|"
+    r"(?:还|仍|尚)?(?:在|正在|等待|待|等|等到|需要|还需|还要|有待|未|没|没有|不|不予|不能)"
+    r"(?:我|我们|仓管|仓库|负责人|主管|人工)?(?:再|最后|最终)?(?:复查|复核|核实|核对|确认)"
+    r"(?:完|过|后|后再(?:用|算|采用|使用|执行|发布)|再说|再用|一下)?|"
+    r"(?:在|正在|没|未|需要|需|再)(?:复查|核对|核实|复核|确认)(?:完|完成|过)?|不代表最终数量|"
+    r"(?:复查|核对|核实|复核|确认)(?:之后|后)(?:才|再)(?:用|算|生效|采用|使用|执行|发布|恢复)|"
+    r"(?:还|先|暂时|暂)?(?:不能|不可|无法|不宜|不应)(?:用|采用|使用|采纳|采信|生效|作为依据))")
+
+
+_HOLD_COUNT = re.compile(
+    r"(?:请)?(?:先|暂时|暂|还|尚|仍)?(?:别|不要|勿|不)(?:改(?:动|库存)?|更新(?:库存)?|采用|采信|使用|用|解除暂停|恢复(?:发布)?|"
+    r"按(?:这个|该|此)(?:数据|数量|数字|数)?(?:来|算|执行|发布)|用(?:这个|该|此)(?:结果|数字|数|数据))"
+    r"|(?:这个数|该结果|数据|数量|结果|这里)?(?:暂|尚|还)?(?:未生效|不生效|未审核|复核中|有笔误|不确定是不是这个数)"
+    r"|(?:我|请|仓库|仓管)?(?:还|先|需|仍需|稍后)?(?:再)?(?:确认|核实|核对|复核)(?:一下|后再用)"
+    r"|(?:还|尚)?(?:没来得及|没能|未能)(?:确认|核实|核对)"
+    r"|(?:这条|这个数)?(?:先|暂时)?(?:撤回|不采用|不采信|作废)")
+
+
+_NOTE_ITEM = r"(?:商品)?[A-Za-z](?:\d{5})?(?![A-Za-z0-9])"
+_NOTE_FIELD = r"(?:复点结果|盘点结果|盘点数据|复点数据|可售库存|库存|可售量|数量|数字|数据|件数|结果|数)"
+_NOTICE_SUBJECT = re.compile(
+    rf"(?:(?:只有|仅有|仅|只针对)?(?P<items>{_NOTE_ITEM}(?:[和与、及]{_NOTE_ITEM})*)"
+    rf"(?:最新|这次|刚报)?(?:的)?{_NOTE_FIELD}?"
+    r"|(?P<group>这组|这批|上述|以上|这?(?:两|二|三|四|五|[2-5])(?:个|条|项|组|款))"
+    rf"{_NOTE_FIELD}?)(?:都|也|均|全部)?")
+_NOTE_ORDER = re.compile(
+    rf"(?:请)?(?:仅|只|暂时|先)?(撤回|作废|撤销|暂缓采用|别用|不要用)({_NOTE_ITEM})(?:的)?{_NOTE_FIELD}?")
+# Match only a whole qualification, never an unrelated price, limit or old value.
+_REVIEW_PENDING = re.compile(
+    rf"(?:(?:本次|这次|这条|此|该|实际|这个|目前|现在)?{_NOTE_FIELD}?)"
+    r"(?:仓管|仓库|主管|负责人|库存组|我)?(?:还|仍|尚|先|暂时|暂)?"
+    r"(?:(?:得|需|须|要|待|等|等待|要等|需要|正在|在|再|还没|未)(?:仓库|仓管|主管|负责人)?"
+    r"(?:再)?(?:核对|核实|确认|复核|复点|盘点|签字|回复|问问仓库|审批)(?:完|一次|一下)?"
+    rf"(?:这个|这条|该)?{_NOTE_FIELD}?"
+    r"(?:之后|后|以后)?(?:再|才)?(?:决定|定|用|执行|生效|有效|更新库存|更新|确认)?"
+    r"|(?:其实|仅|只)?(?:是)?(?:预估|估算|估计|预测)(?:值|数)?"
+    r"|(?:请)?(?:暂缓|推迟|别|不要|勿|不能|不可|停止|不)(?:按这个数|按此)?"
+    r"(?:录入|登记|入账|采信|采纳|采用|参考|更新|调整|发布|提交|使用|确认|执行|写入|改|用|算)"
+    rf"(?:这个|这条|该)?{_NOTE_FIELD}?"
+    r"|(?:可能|疑似)(?:报错|有误|不准)(?:了)?"
+    r"|(?:确认|核实|复核)(?:后才有效|之前暂不更新)|不作数|还是用原数)")
+
+
+def _count_note(note):
+    """Keep explicit subjects intact when stripping conversational prefixes."""
+    note = re.sub(r"^(?:不过|但是|但|可是|然而)", "", re.sub(r"\s+", "", note))
+    return re.sub(r"^(?:仓管|仓库|主管|负责人)(?:说|表示|反馈|回复|通知)", "", note)
+
+
+# A number under review cannot lift a previous stock restriction. Only
+# normalize whole clauses about the current count, not an old record or a price.
+_CURRENT_FIELD = (r"(?:这条|这个|这组|这批|本次|这次|当前|该条|该|此条|此|这|本)?(?:的)?"
+                  r"(?:盘点结果|复点结果|盘点数据|复点数据|库存数据|库存|报数|数据|消息|"
+                  r"信息|结果|数量|件数|数字|数值|数|记录|可售量|可售库存|报告|反馈)?")
+_UNSETTLED = re.compile(
+    rf"(?:以上|上述|以下|下面|下列|这些)?(?:[两二三四五2-5](?:个|项|条|款))?{_CURRENT_FIELD}(?:均|都|全部)?"
+    r"(?:目前|现在|仍然|仍|暂时|暂|还|尚|先)?"
+    r"(?:(?:已|已经)?(?:失效|过期|过时|不适用|待更新|不算数|不作数)(?:了)?"
+    r"|(?:仍|还|尚)?(?:正在|在|待|等待|需要|要等|有待|没完成|未完成|重新|再次)?(?:仓库|仓管|主管|负责人|人工)?"
+    r"(?:复核|核对|确认|核实|审核|核验|审批|核查|复查|复点|盘点)(?:中|阶段|当中|尚未完成|未完成|没结束|没完成|未结束)"
+    r"|(?:仅|只)?(?:是|为|供|用于|是用于)?(?:一个)?(?:假设|假定|模拟|测试|示例|演示|举例|举个例子|例子|暂估|估计|预估|试算|估算|临时|暂定)(?:用|值)?"
+    rf"(?:的)?{_CURRENT_FIELD}"
+    r"|(?:尚|还|仍)?(?:未|没有|没)(?:生效|审核|通过审核|确认完|核实完|复核完)"
+    r"|(?:请)?(?:先|暂时)?(?:勿|别|不要)当真"
+    r"|(?:等|等到|待)(?:仓库|仓管|主管|负责人|我)?(?:通知|回复)(?:后)?(?:再|才)(?:用|生效|算|采用|更新|执行|发货|发布)"
+    r"|(?:还|尚|暂)?(?:不是|并非)(?:实数|实际值|最终值)"
+    rf"(?:的)?{_CURRENT_FIELD}"
+    r"|(?:还|尚|暂)?(?:不是|并非|不算|非|不代表)(?:最终|正式|实际|确定|确认)(?:的)?"
+    rf"{_CURRENT_FIELD}"
+    rf"|(?:请)?(?:暂时|暂|先)?(?:忽略|无视|不用|不要用|别用|不采用|别采用|不采信|作废){_CURRENT_FIELD}"
+    rf"|(?:请)?(?:先|暂时|暂)?(?:别|不要|勿|不能|不可|不)(?:按|根据|用|依据){_CURRENT_FIELD}"
+    r"(?:来)?(?:发货|发券|放行|恢复|恢复发布|解除暂停|发布|更新库存|计算|调整库存|执行|处理|出货))"
+)
+
+
+# A recount can only replace the current limit if it applies now. Separate
+# conditions on stock from remarks about an old record, a price or a campaign.
+_DEFERRED = re.compile(
+    r"^(?:若|如果|假如|假设|只有|除非|前提|条件是|取决于|要看|万一|得等|要等|要是|等到|等你|须等|需等)"
+    r"|(?:明[早天日晚]|后[天日]|下周|下月|未来|稍后|以后|之后|到货|入库|签字|签收|批准|补货|送到|到仓)"
+    r".*(?:才|再|预计|预估|预测|计划|生效|为准|算数|才能|有效|可用|前提|假设|以后|之后|的话)"
+    r"|(?:预计|预期|预测|假设|理想情况|举例|仅供参考|演示用|例子|示例|模拟|暂估|暂定|待定|预报)"
+    r"|(?:没|未|不|待|等|需|暂缓|尚待|没有|未经).{0,10}(?:签字|签收|批准|审批|确认|复核|核实|核准|生效|有效|入库|到货)"
+    r"|(?:已被|已经被|已)(?:撤销|撤回|作废)"
+    r"|(?:我|请|先|现)?(?:撤回|收回|撤销|忽略)(?:刚才|刚刚|上报|刚报|这次|本次|当前|这个|这条)"
+    r"|(?<!不)(?<!未)(?<!没)(?<!不包)(?:还在路上|还在途中|还在运输|含有?在途|含有?未到|含有?未入库|(?:未|还没|尚未|要|需|没有)(?:扣|减)(?:除|去|掉)?)"
+    r"|(?:不|别|勿|暂缓|禁止|严禁)(?:要|能|可|得|允许|可以)?(?:直接|再|立即|马上|现在)?"
+    r"(?:录入|登记|写入|更新|采纳|发布|发货|使用|采用|提交|解锁|恢复|放行|计入|用于)"
+    r"|以.{0,12}(?:实盘|复点|盘点|核实|确认|通知|复核).{0,6}为准"
+    r"|(?:才|再)(?:能|可以)?(?:算数|作数|有效|生效|采用|发布|使用|录入|发货|更新)"
+)
+_OTHER_FIELD = re.compile(
+    r"以下|下面|下列|前者|后者|前一|后一|前两|后两|第一|第二|历史|华[东南中北]|西南|西北|东北|"
+    r"上次|上一|上周|昨天的|昨日的|之前的|此前的|原先的|原来的|旧(?:的|数|记|报|库)|"
+    r"利润|单价|价格|优惠|券费|限量|活动方案|预算|发货日期|运费|成本|销售额|配送时间"
+)
+
+
+def deferred_count(note):
+    if re.fullmatch(r"(?:这是|该数是|这是指|这是指的)?(?:昨天|昨日|上周|上月|去年的?)的?(?:库存|可售量|盘点结果|记录|数据|数量)", note):
+        return True
+    if not note or _OTHER_FIELD.search(note) or _NOTE_ORDER.fullmatch(note):
+        return False
+    if re.fullmatch(r"(?:计划|预计|安排)(?:明天|后天|下周|明日|今天|今晚)(?:发货|配送|发布促销活动|开始活动)", note):
+        return False
+    if not _NOTICE_SUBJECT.match(note) and re.search(r"[A-Za-z]", note):
+        return False
+    if re.search(r"已(?:经)?(?:确认|核实|生效|到货|收货|入库|签字|批准|复核无误)$", note):
+        return False
+    return bool(_DEFERRED.search(note))
+
+
+# A second quantity in the same recount can describe a subset, not another
+# available amount. An estimate/withdrawal is ignored; a current encumbrance
+# requires an actual net count before this item can be used again.
+_UNAVAILABLE_PART = re.compile(
+    r"在途|一半未到|一半还没到|在路上|运输途中|(?:尚|还|仍)?(?:未|没|没有)(?:到仓|到货|到库|入库|送到)"
+    r"|(?:明天|后天|下周|之后|稍后)(?:才|再)?(?:入库|到仓|到货)|预售|待检|待退|待修"
+    r"|预订|预定|已订|预占|报损|破损|损坏|坏的|坏了|残次|不合格|待质检|质检中|质检未|质检不|未通过质检|有瑕疵|瑕疵品"
+    r"|(?:[未先需还要得没]|没有)(?:扣|减)(?:掉|除|去)?"
+    r"|(?:已经|已|被|将|要|需)(?:卖出|售出|发走|出库|发出|发货)|(?:不(?:可|能)|无法|不能再|暂不|不允许)(?:售|卖|销售|出售|出库|发货)"
+    r"|已被(?:预留|锁定|冻结)|(?:锁定|预留|冻结|占用|安全库存)")
+_MOCK_PART = re.compile(
+    r"^(?:若|假如|如果|假定|假设|万一|前提是|只有(?=.*(?:才能|才可|才有))|这是?假设|这只是|假想)"
+    r"|(?:只是|仅为|仅是|这是|属于|用来|仅供|仅用于).*(?:测试|示例|假设|推测|举例|模拟)"
+    r"|(?:我|刚才|这个数|报的|数字|件)(?:我)?(?:说错|报错|填错|写错|有误|不算|不准确)"
+    r"|有误差|不能按这个数|不够准确")
+
+
+# A qualification on the count is different from a separate observation.
+# Reject stale figures, but suspend a current count whose usable share is unknown.
+_STALE_RECOUNT = re.compile(
+    r"^(?:是|这(?:是|个数是|个数字是)?|只是|这是我|这是系统里的|是我|我)?"
+    r"(?:(?:昨[日天]|前天|上个?月|上个?星期|上周|去年)(?:统计|清点|复点|盘点|核实)?的?(?:库存|数字|结果|数据|记录|数)?"
+    r"|库存表显示的是这个数|理论值|计划值|估出来的|旧数|看错了?|(?:加上|算上|包含)明天(?:的)?(?:到货|补货)(?:后)?的数)$"
+    r"|^(?:这次|统计时|复点时|盘点时|这次统计时)?(?:重复|多|反复)(?:算|计|统计|记|报)(?:了|入)?[0-9一二三四五六七八九十百两]+件$"
+    r"|^(?:我)?把(?:商品)?[A-E](?:和|跟)(?:商品)?[A-E](?:记|看|报|弄)反了?$", re.I)
+_OPEN_RECOUNT = re.compile(
+    r"^(?:这批(?:货|商品)?|这一批(?:货|商品)?|现在|目前|仓库|数量|库存|仓管)?"
+    r"(?:(?:还|仍|正)?在(?:清点|盘点|复点|核对|核实|海关|清关|验收|等仓管签字)(?:中)?"
+    r"|(?:稍后|晚点|稍晚|明天)(?:再)?(?:确认|核对|盘点|复点)"
+    r"|(?:刚刚|刚|已经|已)?(?:全部|都)?(?:售罄|锁住了|冻结了|卖完了|被订走了))$")
+_SUBSET_NOTE = re.compile(
+    r"^(?:其中|里面|里边|含有?|包含|包括|内含|还有|尚有)(?:还)?(?:有)?"
+    r"(?:[0-9零一二三四五六七八九十百千万两]+件|一半|一部分|部分)(.+)$")
+_RESTRICTION = re.compile(
+    r"不参[加与]|不用于|客户已付款|已经?付款|待付款|留给|留作|留做|样品|展示用|"
+    r"分配给|已分配|未解冻|退货|待验收|没(?:有)?通过验收|未通过验收|尚未上架|还没上架|"
+    r"供应商那里|寄存|只供|限供|仅供|不能发给|不能供给|海关|清关|待发货|已下单")
+_CONFIRMED_SUBSET = re.compile(
+    r"(?:均|都)?(?:已|已经)?(?:通过(?:了)?(?:质检|检查|验收)|(?:质检|验收|检查)(?:合格|通过)"
+    r"|可售|能卖|可卖|在库|到货|已入库|入库|上架|可发货|可以发货|能发货)$")
+
+
+# A destination inside a subset note does not change the source warehouse.
+# Accept a release only when the complete remark is affirmative.
+_PART_DETAIL = re.compile(
+    r"^(?P<scope>其中|这里面|这当中|里面|里边|含有?|包含|包括|内含|还有|尚有|有)?"
+    r"(?:还?有)?(?:库存)?(?:[0-9零一二三四五六七八九十百千万两]+(?:件|箱|套|包|台|盒|份)|一半|一部分|部分)"
+    r"(?P<detail>.+)$")
+_RELEASE = re.compile(
+    r"(?:目前|现在)?(?:均|都|全部)?(?:已经|已)?(?:"
+    r"(?:通过了?|完成并通过)(?:复检|复验|质检|验收|检验|检测|检查)"
+    r"|(?:送检|质检|验收|检验|检测|检查|复检|复验)(?:结果)?(?:已经|已)?(?:合格|通过|达标)"
+    r"|已?解除(?:冻结|锁定))$")
+_PART_HOLD = re.compile(
+    r"锁单|锁货|送检|补检|复检|复验|待验|质检|检查中|验收中|二次确认|待确认|确认中|待核对"
+    r"|调往|调拨|调出|转给|划给|发往|送往|已发给|配送给|分给|给线下|给其他|给门店|给客户"
+    r"|线下渠道|内购|只留|留给|留作|预订|已订|已售|已卖|已发|预留|借出|售后|备件|展示|可发货|能发货|可以发货|不能发|不可发|未入库")
+
+
+_SUPPLY_SCOPE = re.compile(
+    r"(只供|限供|仅供|只发给|只能发给|不能发给|不卖给|不发给|不供应|限售于)(华东|华南)(?:仓|地区)?")
+
+
+# An area named after a counted subset is a restriction on that subset.
+# Match the whole clause so that an unresolved extra condition stays on hold.
+_PART_AREA = re.compile(
+    r"(?P<rule>专供|专门供给|只供给?|仅供给?|限供|只(?:能|可)?发(?:给|往)?|仅发(?:给|往)?|"
+    r"(?:仅|只)(?:限于?|能在|可在|在|面向)|限于|限售于?|"
+    r"不(?:能|可)?(?:供给?|供应|发给?|发往|卖给|在)|禁止(?:发给|在|供应))"
+    r"(?P<zone>华东|华南)(?:仓库?|地区|区域|区|市场)?(?:的)?"
+    r"(?:销售|出售|售卖|使用|供货|自提|发货|客户|门店|订单)?$")
+
+
+def _part_status(note, area, details):
+    match = _PART_DETAIL.fullmatch(note)
+    if not match or re.search(r"[a-zA-Z]", note):
+        return None
+    detail = match["detail"]
+    # A completed packaging or labelling step does not reserve stock.
+    # Match the whole note: "已贴标但不能发货" must still be reviewed.
+    if details >= 4 and re.fullmatch(
+            r"(?:均|都|全部)?(?:已(?:经)?(?:完成)?(?:包装|打包|贴标|贴标签|封装|装箱|上架)(?:完毕|完成|好)?"
+            r"|也是(?:现货|可售库存)|是新到的货|和其他商品放在一起)", detail):
+        return "separate"
+    if _RELEASE.fullmatch(detail):
+        return "separate"
+    if details >= 3 and re.search(r"已(?:经)?(?:另行|另外)(?:分配|售出|预留|安排|售卖)", detail):
+        return "pending"
+    if re.search(r"已(?:经)?(?:扣|减|剔除)|不含|不包括|不包含|未计入|不计入|另有|另外", detail):
+        return None
+    if details >= 3:
+        if re.fullmatch(r"(?:均|都|全部)?(?:已|已经)入库", detail):
+            return "separate"
+        rule = _PART_AREA.fullmatch(detail)
+        if rule:
+            excluded = rule["rule"].startswith(("不", "禁止"))
+            return "pending" if (area == rule["zone"]) == excluded else "separate"
+        if re.search(r"华东|华南|华北|华中|东北|西南|西北|被锁定|锁定中|已冻结|已留作|要留给|不对外销售", detail):
+            return "pending"
+    if details >= 2:
+        scope = _SUPPLY_SCOPE.fullmatch(detail)
+        if scope:
+            return "pending" if (area == scope[2]) == scope[1].startswith("不") else "separate"
+        if (_RESTRICTION.search(detail) or re.search(
+                r"赠品|赠送|样机|试用装|留样|展品|借出|返厂|召回|封存|已报废|调走|待处理|待复核|暂扣|扣留", detail)):
+            return "pending"
+    if _SUPPLY_SCOPE.fullmatch(detail):
+        return None
+    if _PART_HOLD.search(detail) or _UNAVAILABLE_PART.search(detail):
+        return "pending"
+    # An unlabelled subset immediately following a count is still part
+    # of it. Unknown uses are not evidence that the units are available.
+    if (details >= 3 and note[:match.start("detail")].endswith("件")
+            and not (_OTHER_FIELD.search(detail) or re.search(r"[a-zA-Z]", detail)
+                     or _CONFIRMED_SUBSET.fullmatch(detail)
+                     or re.search(r"不在.+内|不算在|未包含|未算入", detail))):
+        return "pending"
+    if match["scope"] and re.search(r"华东|华南", detail):
+        return "pending"
+    return None
+
+
+# A quantity after a hold verb can be an outstanding restriction, not a
+# second saleable count. Do not subtract it: the reported net may include it.
+_HOLD_QUANTITY = re.compile(
+    r"(?:其中|这里面|里面|这批|还要|还需|需要|需|应|要)?(?:另行|另|再|先|已(?:经)?|仍)?"
+    r"(?:暂时|暂)?(?:扣留|扣押|封存|暂扣|扣|留出|留下|留|预留|锁定|冻结|占用|锁单|调走|划出|隔离)"
+    r"(?:了|其中的)?(?P<n>[0-9一二三四五六七八九十百千万两零]+)件"
+    r"(?:库存|商品|货物|货品)?(?:不(?:可售|能发货|参加活动)|待(?:检|核实|确认|复核)|供.+|给.+|用于.+)?$")
+
+
+_LOT_UNAVAILABLE = re.compile(
+    r"(?:剩下的|这些货|这批货|这批|货物|库存|现货)?(?:目前|现在|当前|现|刚刚|刚)?"
+    r"(?:已经|已|暂时|暂)?(?:全部|全都|全数|均|都|全)?(?:已经|已|都)?(?:被)?"
+    r"(?:锁定|冻结|锁住|锁库|占用|预订|预定|预留|订走|发出|售出|售罄|卖完|"
+    r"不可售|无法销售|不能销售|不能卖|不能发货|没有可售库存|无可售库存|不参与活动)(?:了)?(?:给|用于|供)?(?:其他订单|其它订单|其他客户|线下门店|门店|线下|其他活动)?"
+    r"|(?:实际|现在|目前|当前)(?:没有|无)可售(?:库存|数量|商品)")
+
+
+def _qualification(note, area, *, details=False):
+    """Classify remarks about this observation only, not other SKUs or prices."""
+    if details >= 8:
+        # The whole lot can be physically present but unavailable. Leave it
+        # pending until a net saleable count is given, never infer a new count.
+        if _LOT_UNAVAILABLE.fullmatch(note) or (details >= 9 and _UNAVAILABLE.fullmatch(
+                re.sub(r"^(?:全部库存|所有库存|库存|现货|这批货|这批库存)", "", note))):
+            return "pending"
+        if re.fullmatch(
+                r"(?:刚刚|刚才|后来|随后|再次|重新)?(?:核对|复查|复核)?(?:后)?(?:发现|确认)?"
+                r"(?:这条|这个|这次|本次|刚才的)?(?:数据|结果|数量|数字|报数|记录|盘点结果|库存数据)"
+                r"(?:是|有|存在)?(?:错误|误|问题|偏差|错的|错了|不准确|不正确|不对|作废)", note):
+            # Discard this observation only. A prior confirmed count still stands.
+            return "discard"
+    if details >= 6:
+        if re.fullmatch(
+                r"(?:已经|已)(?:扣除|扣掉|扣减|扣|剔除|减去)(?:了)?"
+                r"[0-9零一二三四五六七八九十百千万两]+件"
+                r"(?:(?:冻结|暂扣|预留|锁定|占用|在途|损坏|待检|损耗|安全)(?:的)?(?:库存|商品|货物|量)?)?", note):
+            return "separate"
+        held = _HOLD_QUANTITY.fullmatch(note)
+        if held and held["n"].strip("0零"):
+            return "pending"
+    if details >= 4 and re.fullmatch(
+            r"(?:请)?(?:先|暂时|暂)?(?:不要|别|勿)(?:采用|采纳|使用)(?:这(?:个数|条记录|个结果))?"
+            r"|(?:待|仍待|还要|需要)(?:重新|再次)(?:盘点|清点|复点|核对|核实)|(?:还|另|仍)有疑问", note):
+        return "discard"
+    if _STALE_RECOUNT.fullmatch(note):
+        return "discard"
+    if _OPEN_RECOUNT.fullmatch(note):
+        return "pending" if re.search(r"海关|清关|售罄|锁住|冻结|卖完|订走", note) else "discard"
+    if details:
+        if _SALEABLE_END.fullmatch(note) or _SALEABLE_START.fullmatch(note.removeprefix("其中")):
+            return "subtotal"
+        status = _part_status(note, area, details)
+        if status:
+            return status
+    subset = _SUBSET_NOTE.fullmatch(note)
+    if details and re.fullmatch(r"(?:另有|另外有)[0-9一二三四五六七八九十百两]+件(?:还在|正在)?(?:送检|复检|待检|待验收)", note):
+        return "separate"
+    if re.fullmatch(r"(?:另有|另外有)[0-9一二三四五六七八九十百两]+件(?:留给门店|留给线下门店|已分配给其他订单)", note):
+        return "separate"
+    if re.search(r"已经?扣|已经?减|已经?剔除|不含|不包括|不包含|未计入|不计入|另有|另外", note):
+        return None
+    if subset:
+        detail = subset[1]
+        scope = _SUPPLY_SCOPE.fullmatch(detail)
+        if scope:
+            excluded = scope[1].startswith("不")
+            return "pending" if (area == scope[2]) == excluded else "separate"
+        if re.fullmatch(r"(?:均|都)?(?:已|已经)?(?:通过了?(?:验收|质检)|(?:验收|质检)(?:合格|通过))", detail):
+            return "separate"
+    if subset and _RESTRICTION.search(subset[1]) and not re.search(r"[a-zA-Z]", note):
+        return "pending"
+    if _OTHER_FIELD.search(note) or re.search(r"[a-zA-Z]", note):
+        return None
+    if subset and not _CONFIRMED_SUBSET.fullmatch(subset[1]):
+        # Unknown counted subsets cannot be assumed usable. Preserve explicit
+        # arithmetic and quantities already excluded from the reported count.
+        if not re.search(r"已(?:经)?(?:扣|减|剔除)|未计入|不计入|不在.+内|不含|不包括|可售|能卖|可卖", note):
+            return "pending"
+    if re.match(r"^(?:这(?:批|个数)|其中|有|含|包括|包含|还有|里面)", note) and _RESTRICTION.search(note):
+        return "pending"
+    return None
+
+
+# A count can be followed by several independent qualifications. A confirmation
+# of one deduction does not clear a later restriction on the same stock.
+_SETTLED_DETAIL = re.compile(
+    r"(?:已|已经)?(?:复核|核实|确认|核对)(?:过了?|无误)?"
+    r"|(?:已|已经|先)?(?:扣除|扣掉|扣|减去|减掉|剔除)(?:了)?(?:[0-9零一二三四五六七八九十百两]+件)?"
+    r"(?:预留|冻结|锁定|安全库存|在途|损坏|待检)(?:量|库存|的商品|品)?"
+    r"|(?:不含|未计入|不计入|不包括|不包含|另有|另外有)(?:[0-9零一二三四五六七八九十百两]+件)?"
+    r"(?:在途|预留|冻结|锁定|损坏|待检|未入库|未到货|尚未入库)(?:的)?(?:库存|商品|货物|品|量)?")
+_DOUBLE_COUNT = re.compile(
+    r"(?:累计|合计|总计|统计时|这次|其中|有|这里)?(?:有)?"
+    r"(?:[0-9零一二三四五六七八九十百两]+件(?:被)?(?:重复计入|重复计算|算了两次|算了两遍|多算了)"
+    r"|(?:重复计入|重复计算|多算|重复算)(?:了)?[0-9零一二三四五六七八九十百两]+件)(?:了)?")
+
+
+_DEDUCTION_DUE = re.compile(
+    r"^(?:另(?:外)?)?(?:还|仍|尚|再)?(?:须|需|需要|得|要|应|应该|必须|未|未曾|没|没有)"
+    r"(?:再|另行|另外|先|继续)?(?:扣减|扣除|扣掉|扣|减去|减掉|剔除|预留|留出|减)"
+    r"(?=.+(?:件|安全库存|冻结|锁定|预留)|安全库存|预留量)")
+
+
+def _join_count_notes(text, region, *, details=4):
+    """Shorten only confirmed intervening notes, keeping the raw event for audit."""
+    from .claims import WIDTH
+
+    def compact(value):
+        return _count_note(value.translate(WIDTH))
+
+    def expand(match):
+        notes = re.split(r"[，,；;]", match[1])
+        if len(notes) > 1 and _SETTLED_DETAIL.fullmatch(compact(notes[0])):
+            return "，" + "，".join(notes)
+        return match[0]
+
+    text = re.sub(r"(?<=件)\s*[（(]([^()（）\n]+)[）)]", expand, text)
+    # A sentence break followed by a line break still introduces one note.
+    text = re.sub(r"(?<=件)([。；;！!])\s+(?=其中|里面|但|不过|还|尚|仍|另外)", r"\1", text)
+    # A contrast can carry its own outstanding deduction without a comma.
+    text = re.sub(r"(?<=[\u4e00-\u9fff])(?=(?:但是|不过|但)(?:还|尚|仍|其中|有|须|需|未|没))", "，", text)
+    fields = re.split(r"([，,。；;！？!?：:\n])", text)
+    area = region
+    start = None
+    for i in range(0, len(fields), 2):
+        q = compact(fields[i])
+        zone = _ZONE.match(q)
+        if zone:
+            area = zone[1]
+        # A follow-up sentence can still qualify the last count. Stop on a
+        # new subject, question or intervening text unrelated to that count.
+        if not i or fields[i-1] not in "，,；;。！!\n" or zone:
+            start = None
+            continue
+        if start is None:
+            if not re.search(r"件(?:了)?\s*$", fields[i-2]):
+                continue
+            start = i
+        if not q:
+            continue
+        state = _qualification(q, area, details=details)
+        if (i+1 < len(fields) and fields[i+1] in "？?") or q.endswith(("吗", "呢", "么")):
+            start = None
+            continue
+        if details >= 6 and re.fullmatch(
+                r"(?:(?:截至|截止|到)(?:现在|目前|今天|今日|本周|周[一二三四五六日天])(?:为止)?|据仓库反馈|按最新盘点)", q):
+            continue
+        if _SETTLED_DETAIL.fullmatch(q) or state == "separate":
+            if state == "separate" and i > start:
+                fields[start:i] = [""] * (i - start)
+            continue
+        if (i > start and not re.search(r"[A-Za-z]", q)
+                and (state or _UNAVAILABLE_PART.search(q) or _MOCK_PART.search(q)
+                     or _DEDUCTION_DUE.match(q) or _DOUBLE_COUNT.fullmatch(q) or deferred_count(q)
+                     or _RETRACT.fullmatch(q) or _CANCEL.fullmatch(q))):
+            fields[start:i] = [""] * (i - start)
+        start = None
+    return "".join(fields)
+
+
+_COUNT_LEFT = re.compile(
+    rf"(^|[。；;！!\n，,：:])([ \t]*(?:{_AREA}[ \t]*)?)"
+    rf"(?:({_SKU})[ \t]*(?:的)?{_COUNT}|{_COUNT}[ \t]*[，,：:]?[ \t]*({_SKU}))"
+    r"[ \t]*[，,：:]?[ \t]*(?:库存|可售库存|可售|现货)?[ \t]*(?:还有|仍有|尚有|还剩)"
+    r"(?=[ \t]*[0-9０-９零〇一二两三四五六七八九十百千万]+[ \t]*件)"
+)
+_RECOUNT_LEFT = re.compile(
+    rf"(^|[。；;！!\n，,：:])([ \t]*(?:{_AREA}[ \t]*)?"
+    rf"(?:{_SKU}[ \t]*(?:的)?{_COUNT}|{_COUNT}[ \t]*[，,：:]?[ \t]*{_SKU})"
+    r"[ \t]*[，,：:]?[ \t]*(?:库存|可售库存|可售|现货)?[ \t]*)(?:还有|仍有|尚有)"
+    r"(?=[ \t]*[0-9０-９零〇一二两三四五六七八九十百千万]+[ \t]*件)"
+)
+_SOLD_OUT = re.compile(
+    rf"((?:{_AREA})?{_SKU}(?:{_COUNT})?)(?:现在|当前|目前)?(?:已经|已|刚刚|刚)?"
+    r"(?:全部|都)?(?:售罄|卖完|售完|没有库存|没货|无货)(?:了)?[。！!]?"
+)
+
+
+_EMPTY_ITEM = re.compile(
+    rf"((?:{_AREA})?{_SKU}(?:{_COUNT})?)(?:的)?(?:现在|现|当前|目前)?(?:已经|已|刚刚|刚)?"
+    r"(?:全部|都)?(?:售罄|卖完|售完|没有(?:可售)?库存|没货|无货|库存清零|"
+    r"可售(?:库存|量|件数|数量)?(?:为|是|只剩|仅剩|还剩)?(?:零|0|０)(?:件)?)(?:了)?"
+)
+_COUNT_SENTENCE = re.compile(
+    rf"(?:{_AREA})?(?:{_COUNT})?{_SKU}(?:的)?(?:{_COUNT})?"
+    r"(?:可售库存|可售|库存|现货|还有|仍有|尚有|还剩|只剩|仅剩|剩余|剩|有)?(?:为|是)?"
+    r"[0-9０-９零〇一二两三四五六七八九十百千万]+件"
+)
+
+
+_OTHER_ASSERTION = re.compile(
+    rf"(?:{_SKU})(?:的)?(?:单件利润|利润|毛利|拟售数量|拟售|限量)(?:为|是)?"
+    r"[0-9０-９]+(?:\.[0-9０-９]+)?(?:元|件)"
+    r"|(?:请|麻烦)?(?:重新|再)?(?:分配|计算|核算|安排|调整|选品|规划|核对|重算)(?:一下|方案)?"
+    r"|(?:按|还是|继续按)?(?:利润优先|总利润最高|券费最低|分散供货|优先省钱|省钱优先)"
+)
+
+
+def _empty_items(text):
+    # Only complete lists of named stock assertions. A question or a qualifier
+    # may refer to the whole list. Do not remove the region or sentence breaks.
+    parts = re.split(r"([，,、。；;！!\n])", text)
+    for i in range(0, len(parts), 2):
+        item = re.sub(r"[ \t]", "", parts[i].strip())
+        if not item:
+            continue
+        sold = _EMPTY_ITEM.fullmatch(item)
+        if sold:
+            parts[i] = sold[1] + "只剩0件"
+        elif not (_COUNT_SENTENCE.fullmatch(item) or _OTHER_ASSERTION.fullmatch(item)):
+            return text
+    return "".join(parts)
+
+
+def remaining_stock(text, *, batch=False):
+    # A bare '有' can be a claim to check. Only an explicit recount is a correction.
+    # Keep trailing qualifications for the same checks as any other recount.
+    text = _RECOUNT_LEFT.sub(r"\1\2还剩", text)
+    if re.search(_COUNT, text):
+        text = re.sub(r"(?<=件)([，,。；;]?[ \t]*)(?:核实|确认|复核)(?:以|之)?后再(?:说|定|决定)(?=[。！!；;]|$)",
+                      r"\1尚未核实", text)
+    # An unqualified sell-out is zero saleable stock, not a new physical count.
+    if batch:
+        text = _empty_items(text)
+    sold = _SOLD_OUT.fullmatch(re.sub(r"[ \t]", "", text.strip()))
+    return sold[1] + "只剩0件" if sold else text
+
+
+_STATUS_ITEMS = re.compile(
+    rf"(?P<items>{_SKU}(?:(?:、|和|及|与|以及|跟|,|，){_SKU})*)"
+    r"(?P<field>(?:的)?(?:(?:全部|所有|全部的|所有的)?(?:库存|可售库存|现货|可售量|可售数量|存货))?)"
+    r"[:：]?(?P<state>.+)"
+)
+_UNAVAILABLE = re.compile(
+    r"(?:也|同样)?(?:实际|现在|现|目前|当前|今日|今天)?(?:也|同样)?"
+    r"(?:均|都|全部|全都|已|已经|被|暂时|暂|全数|全|刚刚|刚){0,5}"
+    r"(?:无货|没货|无库存|没库存|没有库存|没有可售库存|无可售库存|售罄|售完|卖光|卖完|"
+    r"锁定|锁住|锁库|锁|冻结|封存|占用|预留|预订|预定|订走|不可售|不可用|无法供货|停止供货|停止销售|停售|下架|"
+    r"无法销售|不能出售|不能销售|不能卖|不能发货|不再可售|清零|一件(?:都|也)?没有)"
+    r"(?:了)?(?:给其他订单|给其他客户|给门店)?"
+)
+_ZERO_STOCK = re.compile(r"(?:也|同样)?(?:目前|当前|现)?(?:为|是|只剩|仅剩|剩余|还有|已降至)?(?:0+|零)(?:件)?")
+_STATUS_AREA = re.compile(r"(华东|华南|华中|华北|东北|西南|西北)(?:区域|地区|区)?(?:仓库|仓)?[:：]?")
+_STATUS_UNCERTAIN = re.compile(
+    r"^(?:但|不过|请|先)?(?:以上|以上消息|上述消息|消息|数据|这条|这条消息|结果|本次)?"
+    r"(?:均|都|全部)?(?:(?:并未|未|尚未|没有|还没|待|需要?)(?:确认|核实|复核|核对)|"
+    r"(?:别|不要|暂不)(?:采用|使用|采信|按此)|不确定|仅供参考|存疑|可能|假设|预计|如果|作废|撤回|不对|有误)"
+)
+
+
+_OUT_OF_STOCK = re.compile(
+    r"(?:也|同样)?(?:实际|现在|目前|当前|今日|今天)?(?:也|同样)?"
+    r"(?:已|已经|刚|刚刚|均|都|全部|全都|暂时|暂|确认|确定){0,4}"
+    r"(?:断货|断供|停供|缺货|售空|卖空|卖光|售光|没有货|没有现货|无现货|供不上|供不了货)(?:了)?"
+)
+# A factual clause can precede a question about its consequences. Never infer
+# an outage from a question about the status itself or from a hypothetical.
+_OUTAGE_QUESTION = re.compile(
+    r"(?:那|那么|请问|接下来|现在|这种情况下|这样|我们|你们|咱们|你|我|请|活动|原方案|这次|接着|后面|还能不能|还|又|是否){0,8}"
+    r"(?:(?:怎么|如何)(?:办|调整|分配|补|改|处理|替代|安排|凑|解决)|咋办|有办法|够卖|能否|能不能|可不可以|可以|够不够|够|能|要不要|"
+    r"还差|差多少|有替代|影响|会影响|会少赚|利润会|券费会|还剩|用哪|换哪|选哪|拿哪|要换|要怎么|该怎么|有备选)"
+)
+
+
+def _status_holds(text, region, *, extended=False):
+    """Exclude named unavailable stock without inventing a physical count."""
+    from .claims import WIDTH
+    # Preserve existing numerical reports. The fallback handles named status
+    # statements that have no piece count, including coordinated SKU lists.
+    text = remaining_stock(text, batch=True)
+    result = set()
+    area = region
+    for sentence in re.split(r"(?<=[。；;！!？?\n])", text.translate(WIDTH)):
+        sentence = re.sub(r"\s+", "", sentence)
+        if not sentence:
+            continue
+        if extended and re.match(r"(?:请问|那么|现在|那|我们|先|再)*(?:如果|假如|假设|万一|要是|假定|据说|听说)", sentence):
+            area = region
+            continue
+        if sentence.endswith(("?", "？")):
+            parts = re.split("[，,]", sentence[:-1])
+            if (not extended or len(parts) < 2 or not _OUTAGE_QUESTION.match(parts[-1])
+                    or re.search(r"核实|确认|真假|属实|查证|消息|可靠|作废|撤回|是否真", parts[-1])
+                    or re.search(r"如果|假如|假设|万一|要是|可能|听说|据说", sentence)):
+                area = region
+                continue
+            sentence = "，".join(parts[:-1]) + "。"
+        items = re.split(r"(?<![A-Za-z])[,，]|[,，](?!商品|[A-Za-z])", sentence.rstrip("。；;！!"))
+        # A final qualification can apply to every SKU in the list.
+        uncertain = bool(_STATUS_UNCERTAIN.match(items[-1]))
+        for i, item in enumerate(items):
+            where = _STATUS_AREA.match(item)
+            if where:
+                area = where[1]
+                item = item[where.end():]
+            if uncertain or area != region or not item:
+                continue
+            match = _STATUS_ITEMS.fullmatch(item)
+            if not match:
+                continue
+            state = match["state"]
+            zero = match["field"] not in ("", "的") and _ZERO_STOCK.fullmatch(state)
+            if not (zero or _UNAVAILABLE.fullmatch(state) or (extended and _OUT_OF_STOCK.fullmatch(state))):
+                continue
+            if i + 1 < len(items) and _STATUS_UNCERTAIN.match(items[i + 1]):
+                continue
+            result.update(k.removeprefix("商品").upper() for k in re.findall(_SKU, match["items"]))
+        if sentence.endswith(("。", "！", "!")):
+            area = region
+    return result
+
+
+def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
+    """Return text for claim parsing and SKU-specific holds for this warehouse."""
+    from .claims import WIDTH
+    status_holds = _status_holds(text, region, extended=details >= 11) if details >= 9 and not separate_only else set()
+    if "件" not in text:
+        return text, status_holds
+    original = text
+    if details >= 8 and not separate_only:
+        # Both the claim parser and the independent stock hold must identify
+        # the same SKU in e.g. "复点后 B 还有 205 件，已全部冻结".
+        text = _COUNT_LEFT.sub(lambda m: m[1] + m[2] + (m[3] or m[4]) + "复点后还剩", text)
+        # Do not split a subtotal such as "已扣除10件预留" or "其中5件冻结".
+        text = re.sub(
+            rf"(^|[，,。；;！!\n])([ \t]*(?:{_AREA})?[ \t]*{_SKU}[^，,。；;！？!?：:\n（）()件]*件)"
+            r"([^，,。；;！？!?：:\n（）()]+)(?=[，,。；;！!\n]|$)",
+            lambda m: m[1] + m[2] + "，" + m[3]
+            if _LOT_UNAVAILABLE.fullmatch(_count_note(m[3])) else m[0], text)
+    # Subset policies: 1 explicit, 2 unprefixed, 3 implicit uses and regions.
+    if chains and details >= 3:
+        # A second saleable figure must be checked against the first, even
+        # when a subtotal uses another introduction or an expanded verb.
+        text = re.sub(r"(?:这批里|在这之中|当中|这之中|在其中|之中|这当中|这里面)"
+                      rf"(?=\s*(?:有\s*)?{_QUANTITY}\s*件)", "其中", text)
+        text = re.sub(rf"((?:[，,。；;！!\n（(]|(?<=件))\s*(?:其中|有)?\s*{_QUANTITY}\s*件)\s*"
+                      r"(?:均|都|全部)?(?:可|可以|能)(?:正常)?(?:出售|销售|售卖|卖|售)(?=\s*(?:[，,。；;！!\n）)]|$))",
+                      r"\1可售", text)
+    details = details if chains else 0
+    if details:
+        # “完成复检” alone need not mean the units passed.
+        text = re.sub(r"(已(?:经)?完成(?:复检|复验|验收|质检))[，,]\s*(?:全部|均|都)?(?:可以|可|能)(?:正常)?(?:销售|出售|卖|售|发货)(?=[。；;！!\n]|$)",
+                      lambda m: "已通过" + m[1][-2:], text)
+    if chains and not separate_only:
+        text = _join_count_notes(text, region, details=details)
+    area = region
+    pending = set()
+    if scoped:
+        text = re.sub(r"(?<=件)\s*[（(]\s*(?:已)?(?:核实|确认|核对|复核)无误\s*[）)]", "", text)
+    confirmed = text != original
+    # Split inline subset explanations only. Other parentheses may carry
+    # a reconciled physical total handled by the normal stock parser.
+    text = re.sub(r"(?:(?<=件)|(?<=件了)|(?<=已确认)|(?<=已核实))\s*[（(]([^()（）\n]+)[）)]",
+                  lambda m: "，" + m[1] if (_MOCK_PART.search(m[1]) or _UNAVAILABLE_PART.search(m[1])
+                                          or (scoped and not re.search(r"[，,；;]", m[1]) and _qualification(_count_note(m[1].translate(WIDTH)), region, details=details))) else m[0], text)
+    text = re.sub(r"(?<=件)\s*(?=其中)", "，", text)
+    fields = re.split(r"([，,。；;！？!?：:\n])", text)
+    # Locate the SKU from a full observation, even when punctuation separates
+    # the SKU, count action, metric and number. Don't bridge another subject.
+    previous = None
+    heading = None
+    changed = confirmed
+    for i in range(0, len(fields), 2):
+        q = _count_note(fields[i].translate(WIDTH))
+        current = _ZONE.match(q)
+        if current:
+            area = current[1]
+            heading = fields[i] if re.fullmatch(r"华[东南]仓(?:库)?(?:盘点|复点|清点)(?:结果)?", q) else None
+            q = q[current.end():]
+            previous = None
+        if not current and not previous and i >= 2 and re.search(r"件(?:了)?$", fields[i-2].strip()):
+            start = i - 2
+            joined = ""
+            for pos in range(start, max(-1, start - 7), -2):
+                prefix = re.sub(r"\s+", "", fields[pos].translate(WIDTH))
+                joined = prefix + joined
+                row = _ZONE.sub("", joined).removesuffix("了")
+                match = _STOCK_HEAD.fullmatch(row) or _DETAIL_HEAD.fullmatch(row)
+                if match:
+                    previous = match[1].removeprefix("商品").upper()
+                    break
+                if pos == 0 or fields[pos-1] not in "，,：:" or "件" in prefix[:-2]:
+                    break
+        if previous and q in ("已确认", "已核实", "确认过了", "已核对", "确认无误"):
+            continue
+        status = _qualification(q, area, details=details) if previous and scoped else None
+        if status == 'subtotal':
+            # A physical total can be broken down. Two different net amounts
+            # cannot silently turn the larger of them into the usable stock.
+            head = fields[i-2].translate(WIDTH).strip()
+            if re.search(r"(?<!不)(?:可售|可卖|能卖)", head) and not _SUBTOTAL.fullmatch(head):
+                from .speech import cn
+                net = re.search(rf"({_QUANTITY})\s*件(?:了)?$", head)
+                sub = _SALEABLE_END.fullmatch(q) or _SALEABLE_START.fullmatch(q.removeprefix("其中"))
+                if not net or cn(net[1]) is None or cn(net[1]) != cn(sub[1]):
+                    status = "pending"
+        if previous and chains and _DEDUCTION_DUE.match(q) and not (_OTHER_FIELD.search(q) or re.search(r"[A-Za-z]", q)):
+            status = "pending"
+        if previous and chains and _DOUBLE_COUNT.fullmatch(q):
+            status = "discard"
+        if previous and q and (status or (not re.search(r"[A-Za-z]", q) and not _OTHER_FIELD.search(q))):
+            if not (i+1 < len(fields) and fields[i+1] in "？?") and not q.endswith(("吗", "呢", "么")):
+                # Fully excluded units do not reduce a stated net quantity twice.
+                excluded = re.fullmatch(
+                    r"(?:已|已经)?(?:不包含?|不包括|未计入|已剔除|不含|不计入)(?:上述|另外|另有)?"
+                    r"(?:[0-9一二三四五六七八九十百两]+件)?(?:尚未入库|未入库|未到货|在途|待检|预留|冻结|锁定|损坏|残次)"
+                    r"(?:的)?(?:部分|商品|货物|库存|品|量)?", q)
+                if separate_only and status != "separate":
+                    previous = None
+                    continue
+                if status == "separate" or excluded or re.fullmatch(r"(?:另有|另外有)[0-9一二三四五六七八九十百两]+件(?:在途|在路上|运输途中)(?:库存|商品)?", q):
+                    changed = True
+                    fields[i] = ""
+                    previous = None
+                    continue
+                # Preserve named corrections and a separately stated saleable
+                # balance. The parser below must bind these to their own SKU.
+                if ((status != "pending" and q.startswith(("其中可售", "其中实际可售"))) or
+                        (i+2 < len(fields) and (_CORRECT.fullmatch(q) or (scoped and q in ("我看错了", "是我看错了", "看错了"))) and ("件" in fields[i+2] or re.search(_SKU, fields[i+2])))):
+                    continue
+                mock = status == 'discard' or _MOCK_PART.search(q)
+                part = re.search(r"^(?:其中|里面|含|包含|包括|有|这|内含|先减|先扣|还没|尚未|未|没有|需扣|要扣|需减|要减|还有|一半|[0-9一二三四五六七八九十百两])", q)
+                part = part and _UNAVAILABLE_PART.search(q) and not re.search(
+                    r"不含|不包含|不包括|未包含|已经?扣|已经?减|已经?剔除|不在.+内|不计入|不算在|另有|另外", q)
+                part = part or status == 'pending'
+                # A physical total with a named subtotal and an explicit net
+                # quantity is verified by _check_breakdowns (including its arithmetic).
+                if (part and _SUBTOTAL.fullmatch(q) and i+2 < len(fields) and fields[i+1] in "，,；;"
+                        and (re.match(r"(?:实际|确认|最终|目前|剩余)?(?:可售|可卖|能卖)", fields[i+2].strip()) or _SUBTOTAL.fullmatch(fields[i+2].strip()))):
+                    continue
+                if (mock or part) and fields[i-1] not in ("？?" if chains else "？！?!"):
+                    nxt = fields[i+2].strip() if i+2 < len(fields) else ""
+                    if "件" not in q and re.fullmatch(r"(?:实际是|改为|更正为|现在是)\s*\d+\s*件", nxt):
+                        continue  # leave explicit corrections to the replacement parser
+                    if part and not mock and area == region:
+                        pending.add(previous)
+                    changed = True
+                    fields[i] = previous + "未核实"
+                    end = i-2
+                    if _count_note(fields[end]) in ("已确认", "已核实", "确认过了", "已核对", "确认无误"):
+                        fields[end] = fields[end+1] = ""
+                        end -= 2
+                    fields[end] = fields[end].rstrip().removesuffix("了")
+                    fields[i-1] = "，"
+                    # Keep the warehouse attached to the next independent item.
+                    j = i + 2
+                    while j < len(fields) and fields[j-1] in "，," and re.fullmatch(
+                            r"(?:请)?(?:先|暂时)?(?:别用|不用|不要用|待核实|待确认|未确认)", fields[j].strip()):
+                        j += 2
+                    if (heading and j < len(fields) and fields[j-1] in "，,"
+                            and _STOCK_HEAD.fullmatch(re.sub(r"\s+", "", fields[j]))):
+                        fields[j-1] = "。"
+                        fields[j] = heading + "：" + fields[j]
+        if i and fields[i-1] in "。！？!?\n":
+            heading = None
+        head = _STOCK_HEAD.fullmatch(q) or _DETAIL_HEAD.fullmatch(q)
+        previous = (head[1].removeprefix("商品").upper() if head else None)
+    return ("".join(fields) if changed else original), pending | status_holds
+
+
+def qualify_stock_status(text, *, conditional=False):
+    """Pass pending counts through the existing SKU and region resolver."""
+    if "件" not in text:
+        return text
+    if conditional:
+        # A parenthesised condition has the same scope as a comma suffix.
+        text = re.sub(r"(?<=件)\s*[（(]([^()（）\n]+)[）)]",
+                      lambda m: "，" + m[1] if deferred_count(_count_note(m[1])) else m[0], text)
+    fields = re.split(r"([，,。；;！？!?：:\n])", text)
+    for i in range(0, len(fields), 2):
+        note = _count_note(fields[i])
+        if not note or (i > 0 and (_INVALID_COUNT.fullmatch(note) or _CANCEL.fullmatch(note))):
+            continue  # Keep explicit withdrawals for the replacement parser.
+        target = _NOTICE_SUBJECT.match(note)
+        deferred = conditional and "件" not in note and deferred_count(note)
+        if deferred and note.startswith("这批还在"):
+            target = None  # shipment in transit, not a group retraction
+        if target and (_UNSETTLED.fullmatch(note[target.end():]) or deferred):
+            fields[i] = note[:target.end()] + "未核实"
+        elif _UNSETTLED.fullmatch(note) or deferred:
+            if i+2 < len(fields) and fields[i+1] in "，," and re.fullmatch(
+                rf"(?:实际(?:是|为)?|改为|更正为|应该是|正确的是|现在是){_QUANTITY}件",
+                re.sub(r"\s+", "", fields[i+2])
+            ):
+                fields[i] = "别用这个数字"
+            elif (i == 0 or fields[i-1] in "。；;\n：:" or
+                  re.search(r"件(?:了)?\s*$", fields[i-2]) or
+                  _count_note(fields[i-2]) in ("已确认", "确认", "确认过了", "已核对", "确认无误", "已核实")):
+                fields[i] = "未核实"
+    return "".join(fields)
+
+
+def _pending_count(note):
+    return any(rule.fullmatch(note) for rule in (_PROVISIONAL_COUNT, _HOLD_COUNT, _REVIEW_PENDING))
+
+
+def _scoped_note(note):
+    order = _NOTE_ORDER.fullmatch(note)
+    if order:
+        return order[2] + ("作废" if order[1] in ("作废", "撤回", "撤销") else "未核实")
+    subject = _NOTICE_SUBJECT.match(note)
+    if not subject:
+        return None
+    tail = note[subject.end():]
+    invalid = _INVALID_COUNT.fullmatch(tail) or _CANCEL.fullmatch(tail)
+    if not (invalid or _pending_count(tail)):
+        return None
+    targets = re.split("[和与、及]", subject["items"]) if subject["items"] else ["以上均"]
+    return "，".join(target + ("作废" if invalid else "未核实") for target in targets)
+
+
+def scope_recount(text, *, qualify=False, distinguish_limit=False):
     """Resolve a warehouse heading and qualify only the count it describes."""
+    if qualify:
+        # Equivalent spoken warehouse headings retain their explicit region.
+        text = re.sub(r"^(华东|华南)仓(?:库)?刚盘完(?=[，,：:])", r"\1仓盘点", text)
+        text = re.sub(r"^刚复核过(华东|华南)仓(?:库)?(?=[，,：:])", r"\1仓盘点", text)
+        # A new, fully specified count after a qualifier starts a separate fact.
+        text = re.sub(rf"(件(?:了)?[，,。；;！？!?\n][^，,。；;！？!?\n]{{1,32}}[？?]?)[，,]"
+                      rf"(?=\s*{_AREA}\s*{_SKU}\s*(?:的\s*)?{_RECHECK})", r"\1。", text)
     text = re.sub(rf"(^|[。；;！!\n])([ \t]*{_AREA})[ \t]*[，,][ \t]*"
                   rf"(?={_SKU}\s*(?:的\s*)?(?:库存\s*)?{_RECHECK})", r"\1\2：", text)
     fields = re.split(r"([，,。；;！？!?\n])", text)
     for i in range(2, len(fields), 2):
-        if fields[i-1] in "?!？！" or (i+1 < len(fields) and fields[i+1] in "?!？！"):
+        if fields[i-1] in "?!？！":
+            continue
+        if i+1 < len(fields) and fields[i+1] in "?!？！":
+            if (qualify and re.search(r"件(?:了)?\s*$", fields[i-2]) and
+                    re.fullmatch(r"(?:这(?:个数|个结果|条数据)|仓库|仓管|库存|数字|数据|数量)?"
+                                 r"(?:已经|已|真的|是否|有没有)?(?:核实|确认|核对|复核|查清)"
+                                 r"(?:过|无误|好)?(?:了)?(?:吗|么|没|没有)?", re.sub(r"\s+", "",fields[i]))):
+                fields[i-1:i+2] = ["，", "消息还没确认", "。"]
             continue
         previous = fields[i-2].strip()
         if not re.search(r"件(?:了)?$", previous):
             continue
         note = re.sub(r"\s+", "", fields[i])
         note = re.sub(r"^(?:不过|但是|但|可是)", "", note)
+        # A proposed sales limit is not a stock count. Keep a trailing
+        # correction in the original sentence so it also applies to the
+        # preceding inventory claim, and retain separately named SKUs.
+        if distinguish_limit and re.search(
+            r"限(?:售)?量|活动(?:先)?放|建议上架|先按.*卖|(?:计划|活动|建议)(?:可以|可|能)?(?:卖|销售)",
+            re.sub(r"\s+", "", previous)
+        ):
+            continue
+        if qualify:
+            note = _count_note(fields[i])
+            scoped = _scoped_note(note)
+            if scoped:
+                # Let the existing named/list resolver match the right prior rows.
+                # Adjacent withdrawals must all be excluded, independent of order.
+                end = i
+                notes = [scoped]
+                while end+2 < len(fields) and fields[end+1] in "，,":
+                    if end+3 < len(fields) and fields[end+3] in "?!？！":
+                        break
+                    extra = _scoped_note(_count_note(fields[end+2]))
+                    if not extra:
+                        break
+                    notes.append(extra)
+                    end += 2
+                combined = "，".join(notes)
+                if "，" in combined:
+                    combined = combined.replace("作废", "未核实")
+                    fields[i+1:end+1] = [""] * (end-i)
+                fields[i] = combined
+                continue
         # A named qualification of another product cannot retract this count.
         named = re.match(r"^(?:商品)?([A-Za-z](?:\d{5})?)(?![A-Za-z0-9])(?:的)?", note)
         if named:
             if not re.search(rf"(?<![A-Z0-9]){named[1].upper()}(?![A-Z0-9])", previous.upper()):
                 continue
             note = note[named.end():]
+        if qualify:
+            # A trailing correction can follow a neutral acknowledgement.
+            if re.fullmatch(r"(?:已确认|确认|确认过了|已核对|确认无误|已核实)?", note) and i+2 < len(fields) and fields[i+1] in "，,":
+                tail = _count_note(fields[i+2])
+                if i+3 < len(fields) and fields[i+3] in "?!？！":
+                    continue
+                scoped = _scoped_note(tail)
+                if scoped:
+                    fields[i], fields[i+2] = scoped, ""
+                    continue
+                if _INVALID_COUNT.fullmatch(tail) or _pending_count(tail):
+                    if i+3 < len(fields) and fields[i+3] in "，,":
+                        fields[i+3] = "。"
+                    fields[i+2] = ""
+                    fields[i+1] = "。"
+                    note = tail
+            # Only explicit replacements can supply a new count for the same item.
+            if (i+2 < len(fields) and fields[i+1] in "，," and
+                    re.fullmatch(rf"\s*(?:实际(?:是|为)?|改为|更正为|应该是|正确的是|现在是)\s*{_QUANTITY}\s*件\s*", fields[i+2])
+                    and (_INVALID_COUNT.fullmatch(note) or _CANCEL.fullmatch(note))):
+                fields[i] = "别用这个数字"
+                fields[i+2] = re.sub(r"^\s*(?:现在是|应该是|正确的是)", "实际是", fields[i+2])
+                continue
+            amount = re.match(rf"^(?:刚才报的|刚才的|刚报的|这次的|上述)?({_QUANTITY}件)", note)
+            if amount and re.search(rf"(?<![0-9０-９零一二三四五六七八九十百千万两]){amount[1]}$", re.sub(r"\s+", "", previous)):
+                note = note[amount.end():]
+            invalid = _INVALID_COUNT.fullmatch(note)
+            if invalid or _pending_count(note):
+                fields[i] = "别用这个数" if invalid else "消息还没确认"
+                if i+1 < len(fields) and fields[i+1] in "，,":
+                    fields[i+1] = "。"
+                continue
         if re.fullmatch(r"(?:刚刚?|现在)?(?:才)?(?:发现)?(?:数字|数量|库存|复点结果|数据)?"
                         r"(?:有误|不准确|不属实|与实际不符|先不算|不作数|暂不作数|先别采纳)", note):
             fields[i] = "别用这个数"

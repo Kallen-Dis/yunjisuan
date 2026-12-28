@@ -5,8 +5,10 @@ from dataclasses import dataclass, asdict, replace
 from itertools import combinations
 
 from .agents import Agents
+from .allocation_check import inspect_allocation
 from .data import Constraints, same_value
 from .trace import Trace
+from .model import response_text
 
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
@@ -218,9 +220,772 @@ def outage_review(cat, req, rows, selected):
     return sorted(cases, key=lambda c: (c["capacity_without"], -c["loss"], c["sku"]))
 
 
-def interpret(text, response=None):
+# Only infer a choice when the entire utterance fits the vocabulary for
+# preference requests. Otherwise the user can still choose any offer by hand.
+_PREFERENCE_WORDS = re.compile(
+    r"希望|想要|愿意|决定|确定|确认|采用|选择|选定|同意|执行|安排|分配|优先级|优先|方案|目标|要求|偏好|考虑|注重|重视|关心|看重|第一位|为主"
+    r"|这次|本次|这一轮|这回|这批|这场|这单|本轮|此次|活动|促销|计划|我们|帮我|按照|尽可能|尽量|最大化|最小化|最大|最小"
+    r"|利润|收益|净利|盈利|回报|毛利|结余|进账|净剩|挣头|赚头|能力|收入|增收|提高|提升|增加|做高|为先"
+    r"|支出|成本|费用|发券|券费|补贴|优惠券|优惠|投入|开支|开销|花销|节省|节约|压缩|控制|降低|减少|缩减|掏腰包"
+    r"|不要集中|不要过于集中|不希望|不想|避免|不要太集中|不要都|不依赖|不集中|过度|过于|依赖|集中|单品|断货|缺货|风险|压力"
+    r"|配货|均衡|均匀|分散|分摊|均摊|平均|摊开|平摊|匀着|压货|铺开|铺货|分货|货源|供货|商品|主力|某一款|一款|单款|一个|临时"
+    r"|一点|一些|差不多|比较|能够|出去|就好|可以|尽力|分到|落在|押在|只靠|为准|几款|订单|放在|分给|尽量少|卖出|更多|有更多"
+    r"|[请我想让帮就按选以把给用为是来这轮主先做在对到的都能要太些各每款种个更再点只了吧最越好高低大小多少券省减降压花费钱留掏付挣赚得总净卖货怕，。、！!,]"
+)
+
+
+# An inverse objective has no matching offer. Never silently reverse it.
+_GAIN = r"(?:总|净|单件|预计)?(?:利润|收益|毛利|净利|盈利|回报|结余|进账)"
+_COST = r"(?:总|发券|折扣|优惠券)?(?:成本|费用|券费|补贴|开销|支出|开支|花销|花费|投入)"
+_REVERSE = re.compile(
+    rf"(?:最小化?|最低|最少|压低|降低|减少|缩减|压缩|少){_GAIN}"
+    rf"|{_GAIN}(?:要|再|更|尽量|尽可能|优先|降到|为)?(?:最[小低少]|越[小低少]|低|少|降低|减少|缩减)"
+    rf"|(?:最大化?|最高|最多|提高|提升|增加|增大|多花){_COST}"
+    rf"|{_COST}(?:要|再|更|尽量|尽可能|优先|为)?(?:最[大高多]|越[大高多]|高|大|多|提高|提升|增加)"
+)
+
+
+def average_supply(text):
+    return bool(re.search(r"平均(?:铺货|供货|配货)", re.sub(r"\s+", "", text)))
+
+
+def undecided_preference(text):
+    """Withhold automatic selection for retractions, questions and undecided goals."""
+    q = re.sub(r"\s+", "", text)
+    if _REVERSE.search(q):
+        return True
+    if re.fullmatch(r"(?:折扣投入能少则少|(?:不要|避免|不想|不希望)(?:过于|太)?集中在(?:一款|一个)商品上)[。！!]?", q):
+        return False
+    words = re.sub(r"能省下?多少(?:券费|费用|钱)?就省多少", "优先省钱", q)
+    if re.search(r"多少|(?<!主)要是|先考虑一下|多高|多低|多大|几款[钱货]", words) or _PREFERENCE_WORDS.sub("", words):
+        return True
+    return bool(re.search(
+        r"撤回|撤销|取消|作废|收回|不算|无效|说错|写错|口误|打错|算了|先等等|暂缓|待定"
+        r"|(?:还|尚)?没(?:有)?(?:定|决定|确定|确认|同意|想好)|未(?:定|确定|确认|同意)|不确定|不一定"
+        r"|也许|或许|假如|假设|如果|能否|是否|可否|要不要|谁说|请问|吗|[么呢][。！!]*$"
+        r"|可不可以|行不行|好不好|是不是|能不能|为什么|请解释|有何|举例|只是例子|打个比方"
+        r"|(?:不|别|勿|暂缓)(?:再|要|是|必|用|想|去|打算|愿意)?(?:按|选|看|管|采纳|接受|同意|认可|执行|排序|优先|重要|需要|要求|作为|采信|算数)"
+        r"|(?:不|别|勿)(?:把|将|以)?(?:总|净)?(?:利润|省钱|分散|均摊|省券|收益|节省|赚钱|多赚|省补贴)"
+        r"|(?:利润|券费|成本|省钱|均摊|分散|收益|赚钱)(?:都|就|暂时|先|也)?不(?:放|优先|用|要|是|必|做|管|重要|作|考虑)"
+        r"|先别|并非|暂不|不再|暂时不|[？?]", q))
+
+
+# Both model votes must be consistent with the direction of the request.
+# An unimplemented objective is not permission to recommend its inverse.
+_LOWER = r"(?:少|小|低|降|最低|最少|最小|降低|减少|压低|缩减)"
+_HIGHER = r"(?:多|大|高|最高|最多|最大|增加|提高|提升|做高)"
+_LINK = r"(?:得|到|再|更|要|能|越|优先|尽量|尽可能|稍微|一些|一点|变得|变|是|为|放到|放在|希望|想要|想|好|最|做|请|可以|让|有|，|,){0,6}"
+_EARNINGS = rf"(?:{_GAIN}|收入|净剩|赚头|挣头|[挣赚](?:到|的)?钱?)"
+_EXPENSES = rf"(?:{_COST}|掏腰包|花钱|花销|开支)"
+_SPREAD = r"(?:分散|均匀|均摊|分摊|均衡|平均分配)"
+_BURDEN = r"(?:单款|单品|供货|单款供货|单品供货)?(?:风险|压力|依赖|集中)"
+_WRONG_WAY = re.compile(
+    rf"{_SPREAD}{_LINK}{_LOWER}|{_LOWER}(?:一点|点|些|一些)?{_SPREAD}"
+    rf"|{_BURDEN}{_LINK}{_HIGHER}|{_HIGHER}(?:一点|点|些|一些)?{_BURDEN}"
+    rf"|{_EARNINGS}{_LINK}{_LOWER}|{_LOWER}(?:一点|点|些|一些)?{_EARNINGS}"
+    rf"|{_EXPENSES}{_LINK}{_HIGHER}|{_HIGHER}(?:一点|点|些|一些)?{_EXPENSES}"
+    rf"|多(?:花|掏|付|用|发)(?:一点|点|些|一些)?(?:钱|券|补贴|优惠券|开支|费用)"
+    r"|(?:多压货|压货(?:越|尽量|尽可能)?多)")
+_ADVISORY = {
+    "profit": re.compile(rf"{_HIGHER}(?:一点|些|点)?{_EARNINGS}|{_EARNINGS}{_LINK}{_HIGHER}"),
+    "saving": re.compile(rf"少(?:掏|付|花)|{_EXPENSES}{_LINK}{_LOWER}|{_LOWER}{_EXPENSES}"),
+    "balance": re.compile(r"匀着|摊开|铺开|分货.*(?:均|差不多)|少压货|压货.*少"),
+}
+
+
+# Save one version per turn so recorded decisions can be replayed exactly.
+PREFERENCE_VERSION = 25
+
+
+def stated_ranking(text):
+    """Normalize only complete rankings. Preserve questions and added conditions."""
+    q = re.sub(r"\s+", "", text).rstrip("。！!")
+    q = re.sub(r"^(?:(?:本|这|此)(?:次|轮|场|单)(?:活动|促销)?|这批订单的?)?", "", q)
+    q = re.sub(r"^(?:请|我希望|希望|我想)?(?:尽量|优先|先)?(?:选择|选|挑|考虑)?", "", q)
+    gain = r"(?:预计)?(?:活动)?(?:总)?(?:利润|收益)"
+    spend = r"(?:券费|(?:发券|优惠券|用券)的?(?:费用|成本|开销|开支|支出))(?:总额)?"
+    if re.fullmatch(rf"(?:以{gain}为准|保持{gain}优先|{gain}第一|(?:提高|提升|最大化){gain}"
+                    rf"|(?:争取)?{gain}最大化|按{gain}从高到低排(?:序)?)", q):
+        return "利润优先"
+    if re.fullmatch(rf"(?:把{spend}降下来|{spend}能省则省|按{spend}从低到高排(?:序)?)", q):
+        return "券费最低"
+    if re.fullmatch(r"(?:降低|减少)对(?:单个|单款|某款)商品的依赖|(?:压低|降低)单款供货峰值"
+                    r"|(?:不要|别)都压在同一款(?:商品)?上"
+                    r"|让?(?:每款|各款|几款)(?:商品)?(?:分担供货压力|均衡搭配|"
+                    r"(?:供货压力|分到的(?:数量|件数))(?:接近|差不多)(?:一点)?)", q):
+        return "分散供货"
+    # A direction only applies to the metric it immediately qualifies.
+    ranked = re.sub(r"的?(?:方案|组合|那个)$|的$", "", q)
+    if re.fullmatch(rf"{gain}(?:最高|最多)|最赚钱", ranked):
+        return "利润优先"
+    if re.fullmatch(rf"{spend}(?:最低|最少|最小)|花钱最少", ranked):
+        return "券费最低"
+    if re.fullmatch(r"(?:供货|分布|分配)最(?:均衡|均匀|分散)", ranked):
+        return "分散供货"
+    return None
+
+
+def campaign_goal(q):
+    """Normalize the campaign scope without erasing per-order restrictions."""
+    q = re.sub(r"^(?:这场|这回|这轮|此次|这一轮)(?=(?:请|就|我|希望|优先|按|想))", "本次", q)
+    q = re.sub(r"^(这场|这回|这轮|本轮|本次|此次|这一轮|这次)(?:活动|促销)(?=(?:请|就|我|希望|优先|按|想))", "本次", q)
+    q = re.sub(r"^((?:请)?(?:按(?:照)?)?)这批订单(?:的)?"
+               r"(?=(?:请|就|我|希望|优先|按|想|总利润|发券|券费|均衡|分散))", r"\1", q)
+    # Quantities can be spread across products. Money cannot.
+    if re.fullmatch(r"(?:(?:这次|本次|本轮|这单))?(?:我希望|希望|请)?(?:让|把)?"
+                    r"(?:各款|每款|各个|每个)(?:商品)?(?:承担|分到|分配到)?的?(?:供货)?(?:数量|件数)"
+                    r"(?:尽量|尽可能)(?:均匀|平均|均衡|差不多|接近)[。！!]?", q):
+        return "分散供货"
+    return q
+
+
+def preference_terms(text, version=PREFERENCE_VERSION):
+    if version >= 25 and re.fullmatch(
+            r"(?:请|希望|我想)?(?:优先|尽量)?(?:按(?:照)?)?"
+            r"(?:(?:压低|降低|减少)单款(?:供货)?峰值|单款(?:供货)?峰值最[低小])"
+            r"(?:来分|分配|的方案)?[。！!]?", re.sub(r"\s+", "", text)):
+        return "分散供货"
+    if version >= 21 and (goal := stated_ranking(text)):
+        return goal
+    q = re.sub(r"\s+", "", text).replace("净利润", "利润").replace("花费", "开支")
+    if version >= 19:
+        # Remove only a leading campaign scope. Per-order costs and limits
+        # remain in the text and still go through the ordinary checks.
+        q = re.sub(r"^((?:请)?(?:按(?:照)?)?)这批订单的?", r"\1", q)
+        scope = r"(?:(?:这次|本次|本轮|这轮|这一轮|这场|这回|此次)(?:活动|促销)?)?(?:请|我希望|希望)?"
+        if re.fullmatch(scope + r"(?:希望|想要)?花最少的?钱[。！!]?", q):
+            return "券费最低"
+        if re.fullmatch(scope + r"(?:(?:尽量|尽可能)让各款(?:商品)?分到的(?:件数|数量)接近"
+                        r"|不要把货都压在一款(?:商品)?上)[。！!]?", q):
+            return "分散供货"
+        q = re.sub("^" + scope + r"在(?:当前|现有|原有)条件下[，,]?", "", q)
+        if re.fullmatch(scope + r"(?:优先|尽量|尽可能)?(?:先?保证(?:总)?利润最高|追求更高的?(?:总)?利润)[。！!]?", q):
+            return "利润优先"
+        if re.fullmatch(scope + r"(?:尽量|尽可能)?(?:避免|不要|不希望)(?:太|过度|过于)?"
+                        r"(?:集中在|依赖)(?:某一款商品|单品|单款商品|一款商品)上?[。！!]?", q):
+            return "分散供货"
+    if version >= 18:
+        q = campaign_goal(q)
+    if version >= 17:
+        # Only a complete instruction to use an identified offer can end in
+        # “分配”. Splitting profit or coupon money remains out of scope.
+        ranked = re.fullmatch(
+            r"(?:(?:这次|本次|本轮|这单|这一轮)(?:活动)?)?(?:请|请帮我|就|我想|我希望)?按(?:照)?"
+            r"((?:预计)?(?:总)?利润最高|最高(?:总)?利润|(?:发券费用|发券成本|券费)最低|最低券费)"
+            r"(?:的?方案|的)?(?:来)?分(?:配|货)?(?:一下)?[。！!]?", q)
+        if ranked:
+            return "利润优先" if "利润" in ranked[1] else "券费最低"
+    if version >= 16:
+        q = re.sub(r"(?<=按)预计(?=(?:总)?利润最高)", "", q)
+    if version >= 12:
+        q = re.sub(r"^只要能(?=.+就(?:行|可以|好)[。！!]?$)", "只要", q)
+        q = q.replace("多挣钱", "多赚钱").replace("放在首位", "放在第一位").replace("那款方案", "方案")
+        q = re.sub(r"^(?:请)?给我一个(?=.+方案[。！!]?$)", "给我", q)
+    if version >= 11:
+        q = re.sub(r"^只要(.+?)就(?:行|可以|好)[。！!]?$", r"\1", q)
+        if re.fullmatch(r"(?:请|希望)?(?:供货|商品|货源)?别(?:太|过于)?集中在(?:某)?(?:一个|一款)(?:商品)?上[。！!]?", q):
+            return "分散供货"
+        if re.fullmatch(r"(?:请|希望|先)?(?:把)?(?:这批)?货分散供应[。！!]?", q):
+            return "分散供货"
+    if version >= 7:
+        q = re.sub(r"^优先(?=避免集中在一款商品上[。！!]?$)", "", q)
+        q = re.sub(r"(?:优惠券|发券)的?(?:成本|费用|开销|开支|投入|支出)", "券费", q)
+        # Maximizing savings is equivalent to minimizing spend only against
+        # the same reference. Normalize complete expressions, never fragments.
+        if re.fullmatch(
+            r"(?:这次|本次)?(?:我想|请|希望)?(?:尽量|尽可能|优先|能)?(?:节省|节约|省下)"
+            r"(?:更多(?:的)?(?:券费|钱)"
+            r"|的(?:券费|钱)(?:越多越好|最多|要更多))(?:的方案)?[。！!]?", q
+        ):
+            return "节省券费"
+    if version >= 4:
+        # Use the exact name displayed by the solver, including its direction.
+        if re.fullmatch(r"(?:请|希望)?(?:优先|选择|选)?单款峰值最低(?:的方案|方案)?[。！!]?", q):
+            return "分散供货"
+    q = re.sub(r"^(?:这次|本次)?(?:希望|尽量|请)?(?=(?:不要|避免|不希望|不想)(?:太|过于)?集中在(?:一个|一款)商品上[。！!]?$)", "", q)
+    return re.sub(r"控制(?=(?:单款|单品)供货压力)", "降低", q)
+
+
+def unclear_priority(q):
+    """Reject inversions across intervening words, not just adjacent keywords."""
+    earnings = re.search(rf"{_EARNINGS}|增收", q)
+    expense = re.search(rf"{_EXPENSES}|省钱|节省|节约|补贴|发券|少[花用付掏]", q)
+    spread = re.search(rf"{_SPREAD}|匀着|摊开|铺开|平摊|平均(?:铺货|分货|配货|供货)", q)
+    risk = re.search(r"集中|依赖|只靠|押在|断货|缺货|供货压力|单[款品](?:风险|压力)", q)
+    if sum(map(bool, (earnings, expense, spread or risk))) > 1:
+        return True
+    # Avoiding a shortage or concentration is itself a supported objective.
+    # Avoiding an objective, or avoiding a reduction in risk, is not.
+    if re.search(r"避免|怕", q):
+        if not risk or spread or re.search(r"降|减|压低|控制|小|低|少|不|避免.*避免", q):
+            return True
+    if earnings and re.search(r"减|降|少|低|小|压缩|控制|压到|压在", q):
+        return True
+    cost_words = re.sub(r"能省下?多少(?:券费|费用|钱)?就省多少|多(?=节省|节约|省)", "", q)
+    if expense and re.search(r"多|大|高|增|提升", cost_words):
+        return True
+    if spread and not risk and re.search(r"减|降|少|低|小|压缩|压到", q):
+        return True
+    if risk and re.search(r"高|增|大|多|提升", q):
+        return True
+    return False
+
+
+# The optimizer only ranks total profit, coupon spend and peak SKU volume.
+# A matching model label is insufficient if a different measure is named.
+_COUPON_EXPENSE = re.compile(
+    r"(?:发券|优惠券|用券|折扣|优惠|补贴|券费|券)(?:的)?(?:总)?(?:成本|费用|开销|花销|开支|支出|投入|花费|费|钱)"
+)
+_FINANCIAL_TERMS = re.compile(
+    r"利润|收益|毛利|净利|盈利|回报|结余|净剩|挣头|赚头|挣|赚|省钱|节约|节省|"
+    r"少(?:花|付|掏)|掏腰包|补贴|券费|支出|开销|花销|开支|投入|成本|费用|收入|进账|增收"
+)
+
+
+def outside_objectives(q):
+    """Only accept financial goals whose object matches a computed measure."""
+    # Cost of goods, logistics, revenue and order-level returns need other
+    # data or another ranking. Do not silently substitute a coupon calculation.
+    if re.search(r"收入|增收|进账", q):
+        return True
+    if not _FINANCIAL_TERMS.search(q):
+        return False
+    # Account for each expense separately: naming a supported expense in a
+    # second clause must not legitimize an unrelated one in the first clause.
+    rest = _COUPON_EXPENSE.sub("", q)
+    if re.search(r"成本|费用", rest):
+        return True
+    # A simple campaign-level preference ("少花钱") is supported, but the
+    # system cannot optimize individual products, orders or fulfilment costs.
+    rest = re.sub(r"这批货|分配方案", "", rest)
+    return bool(re.search(
+        r"订单|商品|单品|每款|各款|一款|供货|铺货|配货|分货|货源|断货|缺货|压力|风险|"
+        r"发货|货款|货的|货费|卖出|卖货|临时|主力", rest
+    ))
+
+
+def unsupported_measure(q):
+    """Match the quantity being optimized, not just the requested direction."""
+    # Only units can be spread. Neither profit nor coupon payments are
+    # distributed independently across products or customers.
+    financial = re.search(rf"{_EARNINGS}|{_EXPENSES}|钱|券|补贴|优惠|开销|节约|节省", q)
+    if financial:
+        if re.search(r"平均|差不多|均[衡匀摊]|分[摊散给到]|平摊|摊开|匀着|铺开|分配(?!方案)", q):
+            return True
+        if re.search(r"(?:每|各|单|某一)(?:一)?(?:款|个商品)|单品|都给|均分|平分|给(?:几|一)款", q):
+            return True
+    # The order volume is fixed. Fewer coupons, lower spend and more units
+    # sold are different requests, even when expressed in one sentence.
+    if re.search(r"(?:多|少|多点|少点|更多|更少)卖|卖(?:出|得)?(?:更|越|尽量)?[多少]|订单(?:要|再|更|越|尽量|尽可能)*[多少]|[多少](?:一些|点|些)?订单", q):
+        return True
+    if re.search(r"(?:[多少][发用]|增加|减少|缩减|提升|降低)(?:一点|点|些|一些)?(?:发|优惠)?券(?!费|成本|支出|开支|投入|开销|补贴|的钱|的费用)", q):
+        return True
+    return False
+
+
+def pending_choice(q):
+    """A comparison, a deferred decision or a question cannot select an offer."""
+    q = re.sub(r"[\s，。、！!,]", "", q)
+    if re.search(r"再(?:决定|确定|确认|选|考虑)|都可以|都能接受|[对是]吧|是.*吧$", q):
+        return True
+    if re.search(r"(?:想|先|请|帮我)(?:确定|确认)(?!选|采用|执行|按)", q):
+        return True
+    # “比较利润” asks for comparison, while “利润比较高” expresses a preference.
+    for match in re.finditer("比较", q):
+        left, right = q[:match.start()], q[match.end():]
+        if not re.search(r"(?:利润|收益|毛利|净利|盈利|回报|券费|费用|成本|补贴|开支|支出|供货|分货|分配|货源|"
+                         r"选|选择|选定|希望|给我|采用|按|要|让)$", left):
+            return True
+        if not re.match(r"(?:[高低大小多少]|均衡|均匀|分散|省钱)(?:$|的|一?[点些]|就好|为主)", right):
+            return True
+    return False
+
+
+def unranked_request(q):
+    """Keep coupon count, saving direction and product scope separate."""
+    q = re.sub(r"[\s，。、！!,]", "", q)
+    # General concern about a shortage can guide the outage review. A
+    # request to optimize a designated product needs a SKU and a separate goal.
+    if "主力" in q and not re.fullmatch(
+        r"(?:这次|本次)?(?:我|我们)?(?:最)?怕主力(?:单品|商品)(?:临时)?(?:断货|缺货)", q
+    ):
+        return True
+    # 降低发券成本 and 少发券 are different objectives. Strip only known
+    # monetary expressions so an unrelated clause cannot mask a count.
+    rest = _COUPON_EXPENSE.sub("", q)
+    rest = re.sub(r"发券(?:要|想|尽量|尽可能)?少(?:花|掏|付)(?:一点|点|些)?钱|少花(?:一点|点|些)?钱发券", "", rest)
+    if "发券" in rest:
+        return True
+    # Saving less is the opposite of spending less.
+    if re.search(r"(?:少|减少|降低|压低|缩减)(?:一点|点|一些|些)?(?:节省|节约|省)|"
+                 r"(?:节省|节约|省下|省钱|省的).*(?:少|低|小|减少|缩减)", q):
+        return not re.fullmatch(r"能省下?多少(?:券费|费用|钱)?就省多少", q)
+    if re.search(r"集中|依赖|只靠|押在", q):
+        protected = re.sub(r"(?:避免|不要|不想|不希望|怕|减少|降低|分散对|不)(?:订单都|过于|太|过度|都|对(?:某一款|单款|单品)的)?"
+                           r"(?:集中|依赖|只靠|押在)", "", q)
+        if re.search(r"集中|依赖|只靠|押在", protected) and (
+                re.search(r"过于|过度|太集中", protected) or re.search(_SPREAD, q)):
+            return True
+    return False
+
+
+def unsupported_direction(q):
+    # The solver can minimize expenditure, but has no count of coupons.
+    # Require every coupon reference to name a monetary measure.
+    monetary = _COUPON_EXPENSE.sub("", q)
+    monetary = re.sub(r"券(?:费|的?钱|的?补贴)|少花(?:一点|点|些)?钱发券|发券(?:要|想|尽量|尽可能)?少(?:花|掏|付)(?:一点|点|些)?钱", "", monetary)
+    if "券" in monetary:
+        return True
+    # “集中风险” alone gives no direction. Never translate a request to
+    # concentrate the allocation into an instruction to spread it.
+    if "集中" in q and re.search(r"风险|压力|断货|缺货", q):
+        rest = re.sub(r"(?:降低|减少|控制|避免|分散|不要|不希望|不想|担心|怕|不)"
+                      r"(?:订单|商品|供货|货源|分货|风险|压力)?(?:都|过于|过度|太)?集中", "", q)
+        return "集中" in rest
+    return False
+
+
+def assortment_constraint(text):
+    """Slot limits are separate from ranking by profit, spend or peak load."""
+    q = re.sub(r"[\s，、。！!,]", "", text)
+    # Avoiding dependence on one SKU is compatible with spreading the load.
+    q = re.sub(r"(?:不希望|不想|不要|避免|别|不能|不|怕)(?:都|过度|过于|太)?"
+               r"(?:只靠|只用|只选|依赖)(?:单品|单款|一款|一个)(?:商品)?", "", q)
+    return bool(re.search(
+        r"(?:只|仅|就|最多|限)(?:靠|依赖|选定|选用|选择|选|用|给|要|安排|采用|考虑|做|分给|上架|上|售|卖|推|保留|限)?"
+        r"(?:单款|单品|[一1１](?:款|种|个商品|个品种|个品类))"
+        r"|(?:仅限|只能|只可|仅可|最多)(?:上架|选择|选|用|做|卖|采用|安排|保留)?(?:单款|单品|[一1１][款种])"
+        r"|(?:单款|单品|[一1１][款种])(?:商品)?(?:就好|就行|即可|为限)"
+        r"|(?:不|别|勿)(?:要)?(?:选|用|上架)?多款"
+        r"|(?:上架|只选|只用|选用|只卖|只要|选择|限|至少|最多|保留|不得超过|用满|恰好|限定)"
+        r"(?:[0-9０-９]+|[一二两三四五六七八九十]+)(?:个)?(?:款|种|商品)"
+        r"|(?:多|少)(?:选择|选用|选|用|安排|给|分给|采用)(?:一点|一些|点|些)?(?:几款|商品|款)"
+        r"|(?:选择|选用|选|用|安排|给|分给|采用)(?:更|最|尽量|尽可能)?[多少](?:一点|一些|些|点)?的?(?:几款|款|商品)"
+        r"|(?:商品|款数)(?:要|尽量|尽可能|越|更|最)+[多少]", q))
+
+
+def requires_coverage(text):
+    """A peak limit is neither full catalog coverage nor a per-SKU minimum."""
+    q = re.sub(r"\s+", "", text)
+    product = r"(?:(?:每|所有|全部|全)(?:一)?(?:个|款|种|件)?(?:商品|单品|产品|货品|SKU)|每一?款|每一?种|全款商品)"
+    return bool(re.search(
+        rf"(?:分给|分到|分配给|分摊到|铺到|覆盖|包括|包含|选上|用上|上架|卖到){product}"
+        rf"|{product}(?:都|也|均|一定|至少|各|必须|要|需|得|能|有|分|给|卖|选|上架|参加|参与|用)"
+        r"|(?:所有|全部|每一?款|各款|[一二三四五六七八九十0-9０-９]款)(?:商品)?(?:都|均|全部)(?:要|能|需要|必须)?(?:分到|有|参加|参与|上架|选|用|卖|给)"
+        r"|(?:都给|全给|全部给|全部分给|都分给|都分到|全都给)(?:单品|单款|一款)"
+        r"|(?:每款|每种|每个商品|各款)(?:商品)?(?:最少|至少|不少于)", q, re.I))
+
+
+# The preference field ranks offers. A condition outside the form cannot
+# become true merely because someone clicks an offer or the goals coincide.
+_AMOUNT = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万半]+)"
+_EXTRA_TERMS = re.compile(
+    rf"{_AMOUNT}(?:件|元|块|成|折|%|张|个点|小时|天内)"
+    rf"|[<>≤≥≦≧=]{{1,2}}{_AMOUNT}|{_AMOUNT}[:∶/比]{_AMOUNT}|[一二三四五六七八九]{{2}}开"
+    rf"|(?:至少|至多|上限|下限|封顶|保底|不得少于|不能超|不超|预留|留足|库存|预算|限量|券额)(?:是|为|在|约|到)?{_AMOUNT}(?![款种])"
+    rf"|(?:每一?[款种件]|各款|单款|单品|预算|券费|限售|利润底线|至少|至多|限额|留出|保留|预留).{{0,7}}(?:\d+|[两二三四五六七八九十百千万]+)(?!\d|[款种])"
+    r"|(?:前|后|最后)[一两二三四五1-5]款|快递|次日达|当日达|现货|包邮|免邮|发货|送达|到货|配送|自提|同城|跨仓|仓库|[省市区]仓|[\u4e00-\u9fff]{2}仓(?:发|出|供|配|$)"
+    r"|(?:从|由|在).{2,6}(?:发出|出货|发$)|(?:第[一二三四五1-5]|最后一)款"
+    r"|(?:不许|禁止|不能|不准|不要|不)(?:上架|售卖|参与|参加)|指定商品|禁售|限购"
+)
+
+
+def asks_for_choice(q):
+    # Short questions often omit the question mark. “就选…吧” is an
+    # instruction, while “可以选…” still needs the user's decision.
+    q = re.sub(r"^(?:(?:请问|我们|我|这轮|本轮|这次|本次|这场|活动|那|你们|你))+", "", q)
+    return bool(re.search(r"^(?:能(?!够|省)|可以)"
+                          r"|(?<!就)(?<!都)可以吧?$|(?:行|好)吧$", q))
+
+
+# An amount or an extra sales condition is never an optimization goal.
+# Strip the slot expressions handled separately, without hiding a second limit.
+def extra_sales_terms(q):
+    rest = re.sub(r"(?:[一二两三四五六七八九十]|\d+)(?:个)?(?:款|种)(?!颜色|规格|尺码)", "", q)
+    if re.search(r"\d|[零〇两二三四五六七八九十百千半]|万(?!一)|[壹贰叁肆伍陆柒捌玖拾佰仟]", rest):
+        return True
+    return bool(re.search(
+        r"发票|自提|预售|货到付款|送礼|满额|人群|限学生|限会员|限老人|满减|满赠|满返|买赠|限时|限量|限地区|运费|邮费|包配送|发往|送往|送到|同日达|隔日达|周末|工作日"
+        r"|只(?:允许|能|可)?(?:卖|发|售|推|供应|给|面向|提供给)(?!商品$|单[款品]|$)"
+        r"|[颜花]色|色款|尺码|规格|会员专享|仅限(?:新|老|会员|本地)|不叠加|不可叠加|必须叠加"
+        r"|(?:保留|留出|预留|留足|留够).{0,6}(?:箱|套|份|单|货|库存)|按.{0,6}(?:比例|权重|占比)", rest))
+
+
+def campaign_constraint(q):
+    """Eligibility, fulfilment and participation rules are not ranking goals."""
+    return re.search(
+        r"先到先得|售完即止|预约|预付|分期|核销|赠券|赠品|赠送|加赠|限时抢购|不可转让"
+        r"|(?:仅限|只限|限于|限|仅供|只给|发给|仅对|只对|只支持|仅支持|只接受)"
+        r"(?:首次|首单|新客|老客|自营|到店|线上|线下|门店|本地|指定|会员|平台|个人|企业)"
+        r"|(?:每[种款]|全部商品|所有商品)(?:也|均|都)?(?:一定|必须|要|需要|得)(?:上架|参加|参与|供货|有货)", q)
+
+
+def additional_requirement(q):
+    """A qualification outside the ranking vocabulary must be resolved first."""
+    if re.search(r"(?:另行|额外|另外|另)?(?:收取|(?<!增)加收|另收|扣取)|(?:凭码|凭证|到店)领取|限领"
+                 r"|(?:服务|手续|包装|配送|仓储|安装|工本|保险)费|认证|签收|团购|售后|备货量", q):
+        return True
+    qualifier = re.search(r"必须|务必|须|需要|需提供|需支持|限于|仅限|只限|仅面向|仅对|只在|只做|仅在|只允许", q)
+    if not qualifier:
+        return False
+    # Allow an emphatic ranking such as “必须优先提高利润”.
+    rest = q[qualifier.end():]
+    return bool(_PREFERENCE_WORDS.sub("", rest)) and not re.search(
+        r"确认|同意|批准|审批|决定|比较|参考|查看|核实|讨论|解释|考虑|再说", rest)
+
+
+# Choosing a ranking cannot acknowledge operational conditions that the
+# solver does not model. This check applies even to a single feasible offer.
+_TRANSACTION_TERM = re.compile(
+    r"叠加|叠用|同享|兼享|同时使用|合并使用|组合使用|拆单|合单|拆包|分单|退货|退换|换货|退单"
+    r"|支付|付款方式|刷卡|结算方式|扣税|含税|税[前后费率]|纳税|送货|送达|上门|收货|到货时间"
+    r"|跨(?:区|省|市|仓)|调货|调拨|购买渠道|销售渠道|指定渠道|限定|限非|仅供本地|优先供应"
+    r"|(?:限|仅|只|禁止|不得|不支持|允许|限制)(?:向|给|通过|面向)?(?:学生|顾客|客户|用户|会员|新人|新用户|注册|当地|本地|线下|线上)"
+)
+
+
+# The preference field ranks offers. Conditions about eligibility or validity
+# still need resolution when a ranking is later selected manually.
+_PARTICIPATION = re.compile(
+    r"不参[加与]|不适用|仅适用|只适用|只对.+生效|除外|不享受|不提供|不发放|不得使用"
+    r"|(?:仅|只|不得|禁止)(?:向|面向|发给|供给)|仅发放|仅售|限售|限购|限用"
+    r"|有效期|有效时间|过期|作废时间|到期|延期|延长|预订|预定|限于|限当日"
+    r"|(?:当天|当日|今天|本日|当晚|购买|下单|付款|结算)(?:才|方可|内|前|后)?(?:有效|可用|使用|用完|生效)"
+    r"|(?:必须|只能|不能|不允许|禁止|允许|指定|限制).{0,8}(?:配送|发货|购买|领取|使用|参与|退回|兑换|抵扣)"
+)
+
+
+def possible_outcome(q):
+    # “这次就能多赚” is a prediction. “希望这次就能多赚” is an instruction.
+    if re.search(r"希望|决定|想要|优先|要求|请选|请按|尽量|尽可能|务必|必须|就选|确认选", q):
+        return False
+    return bool(re.search(r"(?:就|也|还|才|已经|都|便)(?:可以|能够?|可)(?=.+)", q)
+                and not re.search(r"能省(?:下)?多少.*就省|能少则少|就好|就行", q))
+
+
+def feasibility_only(q):
+    """Keep a feasibility remark separate from a request to optimize."""
+    if re.search(r"希望|期望|想要|要求|必须|务必|请按|请选|就选|决定|确认选|尽量|尽可能|优先|越.+越", q):
+        return False
+    return bool(re.search(
+        r"(?:利润|收益|毛利|回报|成本|费用|券费|开销|支出|供货|分配|分货|铺货)"
+        r"(?:还|也|就|都)?(?:能够?|可以)(?:达到|做到|实现)?(?:最|更|再|较|多|少|均|分散)", q)
+        or re.search(r"(?:能|能够)省(?:下)?(?:些|点|一点|一些)?(?:成本|费用|补贴|开销)$", q))
+
+
+def capability_question(q):
+    """Do not convert a capability statement into the user's approval."""
+    if re.search(r"想要|希望|决定|确定选|确认选|就选|尽量|尽可能|务必|必须|请按|请选", q):
+        return False
+    if re.search(r"能省(?:下)?(?:多少|一点|一些|几个|点|些|钱|券费)?(?:券费|钱|费用)?(?:就|则)", q):
+        return False
+    return bool(re.search(r"^(?:(?:我们|我|这[批场回单轮次]|这一轮|本[次轮]|此次|活动|促销|订单|商品|的))*"
+                          r"(?:能|能够)省(?:下)?(?:一点|一些|点|些)?(?:钱|券费|开支|支出|费用)", q)
+                or re.search(r"(?:能|能够|可以)(?:做到|实现|选|选到|达成|满足|办到|执行)(?:吧|了)?$", q))
+
+
+def tentative_request(q):
+    # Match the modal after any campaign description, not only at position 0.
+    # “尽可能” or “请选…吧” can express a definite choice.
+    q = q.replace("尽可能", "").replace("能省多少就省多少", "")
+    return bool((re.search(r"(?:能|可以|能够).+吧$", q)
+                 or re.match(r"^(?:我|我们|这[批场回单轮次]|这一轮|本[次轮]|此次|活动|促销|订单|商品)+(?:能(?!省)|可以)", q))
+                and not re.search(r"请选|决定|确认选|就选|请按|希望|尽量", q))
+
+
+def ranking_guard(q):
+    """A metric alone gives no ordering. A feasibility question gives no consent."""
+    # '能省多少就省多少' and '尽可能' express a direction, not a question.
+    modal = re.sub(r"尽可能|能省下?多少(?:券费|费用|钱)?就省多少|(?:希望|想要|只要|要求)能", "", q)
+    if not re.search(r"希望|想要|要求|期望|愿意|尽量|务必", q) and re.search(
+            r"(?:利润|毛利|收益|成本|费用|开销|券费|支出|供货|分配|分货|优先|最高|最低|分散|均摊|均衡|方案)"
+            r"(?:还|也|就|都)?(?:能|可以)(?:再|更|选|做到|按|先|提高|提升|低|高|少|多|降|省|分|均|做|给|用|$)", modal):
+        return "review"
+    if re.search(r"利润|收益|回报|毛利|净利|券费|开销|费用|成本|开支|花费|支出|补贴", q):
+        if not re.search(r"优先|首位|第一|为先|为主|看重|重视|注重|选择|选定|追求|争取|最高|最低|最大|最小"
+                         r"|[高低大小多少]|提升|提高|增加|增大|降低|压|削减|减少|节约|省|缩减|控制|多赚|做好|做高", q):
+            return "figure"
+    return None
+
+
+def _size_mismatch(q, size):
+    """Compare requested product counts with the actual number of allocated SKUs."""
+    digits = r"(?:\d+|[零一两二三四五六七八九十])"
+    negate = r"(?:不(?:得|能|要|可|允许|应该|应|可以)?|别)"
+    minimum = rf"至少|最少|最低|{negate}(?:少于|低于|小于)"
+    maximum = rf"最多|至多|最高|{negate}(?:多于|高于|大于|超过|超出|超)"
+    above = rf"{negate}只|不止|超过|多于|大于|高于"
+    below = rf"{negate}达到|不足|少于|小于|低于"
+    exact = r"只允许|只能|仅限|仅|只|恰好|刚好|正好|必须|限定|凑齐|上满|用满|选满|上架|选用|使用|安排"
+    verb = r"使用|选择|安排|上架|用到|采用|保留|上满|用满|选用|选|用|上|卖|做|是|有|要"
+    unit = r"(?:个)?(?:款|种)(?!颜色|尺寸|规格|券|优惠|折扣|搭配|方案|组合|支付|配送)|个(?:商品|品种)"
+    pattern = (
+        rf"(?:(?P<min>{minimum})|(?P<max>{maximum})(?:只能|只可|只允许|只)?"
+        rf"|(?P<more>{above})|(?P<less>{below})"
+        rf"|(?P<exclude>不能|不要|不得|别)(?=选择|上架|选用|选|用|卖)|(?P<exact>{exact}))?"
+        rf"(?:得|可|能|要|允许)?(?:{verb})?"
+        rf"(?:(?P<first>{digits})(?:款|种)?(?:至|到|或|-|~|～|—))?(?P<n>{digits})(?:{unit})"
+        r"(?:商品|产品)?(?P<end>及?以上|及?以下|以内|起步?|封顶|为限|都(?:要|得|必须)(?:有|上架|参加|参与))?"
+    )
+
+    def number(raw):
+        return int(raw) if raw.isdecimal() else "零一二三四五六七八九十".index(raw.replace("两", "二"))
+
+    for match in re.finditer(pattern, q):
+        n, suffix = number(match["n"]), match["end"]
+        if match["first"]:
+            start = number(match["first"])
+            ok = size in (start, n) if "或" in match[0] else start <= size <= n
+        elif match["min"] or suffix in ("以上", "及以上", "起", "起步"):
+            ok = size >= n
+        elif match["max"] or suffix in ("以内", "以下", "及以下", "封顶", "为限"):
+            ok = size <= n
+        elif match["more"]:
+            ok = size > n
+        elif match["less"]:
+            ok = size < n
+        elif match["exclude"]:
+            ok = size != n
+        elif match["exact"] or suffix:
+            ok = size == n
+        else:
+            continue  # Avoid reading “集中在一款商品上” as an exact size.
+        if not ok:
+            return match.span()
+    return None
+
+
+def assortment_warning(text, plan, *, version=PREFERENCE_VERSION):
+    """Check the actual allocation, independent of the maximum allowed slots."""
+    import unicodedata
+    q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    size = len(plan["units"])
+    original = q
+    q = re.sub(r"((?:只|仅|只能|仅限|最多)(?:选择|选用|使用|采用|上架|选|用|要|卖|做)?)单(?:品|款)(?!利润|价格|成本|库存|限量|毛利)", r"\g<1>一款", q)
+    if version >= 24:
+        mismatch = _size_mismatch(q, size)
+        if not mismatch:
+            return None
+        start, end = mismatch
+        return (f"该方案有 {size} 款商品，不符合“{original[start:end]}”的上架款数要求。"
+                "请调整组合条件，或明确选择符合要求的方案。")
+    # Reproduce the original interpretation of archived turns.
+    limits = re.finditer(
+        r"(?P<kind>至少|最少|不少于|不低于|最多|至多|不得超过|不超过|只能|仅限|仅|只|恰好|正好|必须|限定|"
+        r"凑齐|上满|用满|选满|上架|选用|使用|安排|(?:不允许|不能|不要|不得|别)只)?"
+        r"(?:使用|选择|安排|上架|用到|采用|保留|上满|用满|选用|选|用|上|卖|做|是|有|要)?"
+        r"(?P<number>\d+|[一两二三四五六七八九十])(?:个)?(?:款|种)(?!颜色|尺寸|规格|券|优惠|折扣|搭配|方案|组合)(?P<each>都要有|都要上架|都要参加|都要参与)?", q)
+    for match in limits:
+        kind, number = match["kind"], match["number"]
+        if not kind and not match["each"]:
+            continue  # e.g. 避免集中在一款商品上
+        n = int(number) if number.isdecimal() else "零一二三四五六七八九十".index(number.replace("两", "二"))
+        if kind in ("至少", "最少", "不少于", "不低于"):
+            ok = size >= n
+        elif kind in ("最多", "至多", "不得超过", "不超过"):
+            ok = size <= n
+        elif kind and kind.endswith("只") and kind != "只":
+            ok = size > n
+        else:
+            ok = size == n
+        if not ok:
+            return f"该方案有 {size} 款商品，不符合“{original[match.start():match.end()]}”的上架款数要求。请调整组合条件，或明确选择符合要求的方案。"
+    return None
+
+
+def sales_policy(q):
+    """Eligibility, repeat orders and fulfilment require data outside the catalog."""
+    return re.search(
+        r"自营|临期|冷链|首购|限新|限老|新客专享|首单|资质|出库|发售日期|保质期"
+        r"|(?:不能|不得|禁止|不许|不可|不允许)(?:缺少|漏掉|少了|遗漏)任(?:何|意)一款"
+        r"|(?:限|只|仅|必须|不能|不许|不得|禁止|不可|不允许).{0,10}(?:重复|多次|再次)(?:下单|购买|领取|领券|使用)"
+        r"|(?:每|同一|单个|一个|同个|单一|同一个|同名|同)[个位户名一]?(?:账号|账户|帐号|手机号|顾客|用户|客户|人|会员|地址)"
+        r".{0,12}(?:只能|仅能|最多|限|下单|购买|领|用券|买|参加|参与)"
+        r"|(?:每个商品|所有商品|全部商品)(?:都|均)(?:要|须|必须)?(?:上架|参加|参与|分到|有货)"
+        r"|(?:单款|任何一款|每款|单品).{0,8}(?:过半|一半|比例|占比)", q)
+
+
+def _requires_exact_distribution(text):
+    """Peak minimization does not impose full participation or exact equality."""
+    import unicodedata
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    products = r"(?:(?:每一?|各)(?:款|种|个)|(?:全部|所有)(?=款|种|商品|产品|货品|单品|SKU)(?:款|种)?)(?:商品|产品|货品|单品|SKU)?"
+    for sentence in re.split(r"[。!！;；]", text):
+        # An aspirational spread still needs a deliberate manual choice.
+        # A mandatory qualification in the same sentence takes precedence.
+        soft = re.search(r"希望|尽量|尽可能|最好|力争|争取", sentence)
+        for clause in re.split(r"[，,、]", sentence):
+            if re.search(r"不要求|不用|无需|不必|不需要|不强求|不想|不希望|不要", clause):
+                continue
+            if soft and not re.search(r"必须|务必|严格|一定|不得|都不能|也不能|完全|一模一样|都得", clause):
+                continue
+            if re.search(
+                rf"(?:一款|一种商品|一个商品)(?:商品)?(?:也|都)(?:不(?:能|可|许|准)|别)(?:漏|少|缺)"
+                rf"|{products}(?:全|都|均|全部)(?:得|要|需|须|必须|应)?(?:上架|入选|参加|参与|选中|分到|有份|上$|选$)"
+                rf"|{products}(?:的)?(?:分配|分到|分得|分配到|拿到|供应|供货)?的?(?:件数|数量|份额)?"
+                r"(?:都|均)?(?:要|得|应|须|必须)?(?:完全|严格|绝对)?(?:均分|等量|一样多|一样|相等|一致|相同)"
+                r"|(?:严格|绝对|完全)(?:均分|等分|平均分配|平分|等量分配)", clause, re.I):
+                return True
+    return False
+
+
+def preference_guard(text, *, version=PREFERENCE_VERSION):
+    """Distinguish requests for figures and extra conditions from a ranking."""
+    import unicodedata
+    q = re.sub(r"[\s，。、！!,；;]", "", unicodedata.normalize("NFKC", text))
+    if not q:
+        return None
+    if version >= 25 and _requires_exact_distribution(text):
+        return "terms"
+    if version >= 24 and re.search(
+            r"(?:一|每|同一)(?:个|位|名)?(?:人|户|账号|账户|用户|顾客|客户|会员)(?:仅限|只能|限|仅准|只准)?(?:下|领|买)?(?:一|1)(?:单|次|张|券|件|份)"
+            r"|(?:不能|不得|不许|禁止|不允许|不可)(?:重复|多次|再次)(?:享受|享有|使用|参加|参与|下单|购买|领取)"
+            r"|(?:限制|限|控制|限定)(?:单人|每人|单个用户|每个用户|每个账号|每个账户)(?:下单|购买|领券|用券|领取)(?:次数|数量|额度|金额)"
+            r"|(?:单人|每人|每个账号|每个账户)(?:下单|购买|领券|用券|领取)(?:次数|数量|额度|金额)(?:限制|上限|不超过)", q):
+        return "terms"
+    if version >= 22 and sales_policy(q):
+        return "terms"
+    # A later “考虑利润” cannot cancel an earlier eligibility requirement.
+    if version >= 21:
+        clauses = re.split(r"[，,。;；！!、]|(?=优先考虑|先考虑)", unicodedata.normalize("NFKC", text))
+        if len(clauses) > 1 and any(additional_requirement(re.sub(r"\s+", "", c)) for c in clauses):
+            return "terms"
+    if version >= 21 and re.search(
+            r"(?:新|老|首次|新注册)(?:用户|顾客|客户|会员)(?:才能|才可|参加|参与|可用|专享|限定)"
+            r"|退货|退换|偏远地区|(?:不能|不得|禁止|不允许)(?:寄|邮寄|发往|发到|发至|发$)"
+            r"|(?:只|仅)(?:在|向).{1,10}(?:发售|销售|出售|卖|发货)"
+            r"|(?:销量|销售额|成交量|订单量)(?:至少|必须|要|需)?(?:翻|增加|增长|达到|超过|不少于)"
+            r"|(?:每个商品|各款|每款|每种商品)(?:都|均)(?:要|得|必须|需要)?(?:上架|参加|参与|有货)"
+            r"|(?:让|保证|确保)(?:每个商品|各款|每款)(?:都|均)分到"
+            r"|(?:每个商品|各款|每款)(?:都|均)(?:要|得|必须|需要)分到", q):
+        return "terms"
+    if version >= 21 and stated_ranking(text):
+        return None
+    # Neither mutual exclusion nor a required bundle is a ranking criterion.
+    if version >= 20 and re.search(
+            r"(?:不能|不可|禁止|不得|不准|不允许|不要|必须|只能|务必)(?:再)?"
+            r"(?:(?:同时|一起|共同|一同|搭配)(?:上架|参加|参与|销售|出售|卖|发货|售卖|出货|入选|促销)"
+            r"|混卖|混售|搭售|捆绑(?:卖|销售)?|混搭|成套卖|成套销售)"
+            r"|(?:要求|必须|需要|商品|款式|品类)互斥", q):
+        return "terms"
+    if version >= 18 and _PARTICIPATION.search(q):
+        return "terms"
+    if version >= 16 and _TRANSACTION_TERM.search(q):
+        return "terms"
+    if version >= 15 and additional_requirement(q):
+        return "terms"
+    if version >= 14 and campaign_constraint(q):
+        return "terms"
+    if version >= 13 and extra_sales_terms(q):
+        return "terms"
+    if version >= 12 and _EXTRA_TERMS.search(q):
+        return "terms"
+    if re.search(r"(?<![a-zA-Z])[a-zA-Z](?![a-zA-Z])|(?<![a-zA-Z])[A-E]{2,5}(?![a-zA-Z])|华东|华南|华北|华中|西南|东北|西北|"
+                 r"(?:各|每个|分|两个|每)仓|(?:仓库|地区|区域)限定|(?:仅|只|必须)(?:在|发往|发|送往|送到|配送到).{1,6}(?:仓|区|省|市|发货|配送)|[各每]仓|"
+                 r"(?:每单|每人|每款|每种|每件|每个商品|单款|单品).{0,5}(?:至少|最多|不少于|不超过|限购|上限|下限|必须)|"
+                 r"(?:至少|不得超过|超过|低于|不少于|不高于|预算|限量|预留|保留|券费|券额|单价|库存|利润)"
+                 r"(?:为|是|剩|只剩|最多|至少)?[0-9零一二三四五六七八九十百千万两]+(?:[.][0-9]+)?(?:件|元|块|成|%|折)|"
+                 r"(?:各占|占比|按比例|对半分|按库存比例|各一半|占一半|各半|指定比例|退款率|库存占用比例|分仓|每家门店|每个门店|按销量比例)", q, re.I):
+        return "terms"
+    if re.search(r"(?:先|暂时|暂|还|暂且)?(?:别|勿|不|不要|不能|不许|不准)(?:直接|马上|自行|替我|自动|着急)?"
+                 r"(?:确定|提交|发布|选定|执行|确认|决定采用|替我决定|下单|通过)|"
+                 r"待审批|等.{0,12}(?:批准|同意|确认|拍板|再定|再选|再决定|再提交)|"
+                 r"(?<!优)先看|给我参考|仅供参考|只看|没说|没表态|前提是|除非|如果|[?？]", q):
+        return "review"
+    # “给我总利润” asks for a figure, while “给我利润最高的方案” chooses one.
+    figure = r"(?:预计|活动|单件|总|净|毛)?(?:利润|收益|回报|成本|券费|开支|开销|费用|投入|花费|补贴|支出)"
+    period = r"(?:(?:这|本)(?:次|一?轮|场|批|单)(?:活动)?的?|活动的?)?"
+    if version >= 18 and possible_outcome(q):
+        return "review"
+    if version >= 16 and feasibility_only(q):
+        return "review"
+    if version >= 15 and capability_question(q):
+        return "review"
+    if version >= 14 and tentative_request(q):
+        return "review"
+    if version >= 13:
+        guard = ranking_guard(q)
+        if guard:
+            return guard
+    if version >= 12:
+        if asks_for_choice(q):
+            return "review"
+        if re.fullmatch(rf"(?:请|麻烦)?(?:我|我们)?(?:想要|要|想|需要)?{period}{figure}[吧呢]?", q):
+            return "figure"
+    if (re.search(figure, q) and re.search(r"给我|告诉我|展示|列出|报下|查下|先要|让我看", q)
+            and not re.search(r"优先|高|低|少|多|大|小|节省|节约|赚|提升|控制|增加|减少|提高|降低|最大化|最小化|为主|为先", q)):
+        return "figure"
+    if re.fullmatch(rf"(?:先)?(?:请|我想|麻烦|帮我)?(?:先)?(?:给我|告诉我|展示|列出|看下|报下|查下|看看|把)"
+                    rf"{period}(?:发券的?)?{figure}(?:(?:先)?给我|是多少|是|是多少元)?[吧呢]?", q) or re.fullmatch(
+            rf"{period}(?:发券的?)?{figure}(?:先给我|给我|是|为|呢|多少|是多少)", q):
+        return "figure"
+    return None
+
+
+def preference_hint(kind, *, version=PREFERENCE_VERSION):
+    if version >= 13 and kind == "terms":
+        return "试算只采用表单中的条件。偏好里还有未计入的限制，请点“调整组合条件”核对。若无法满足，请结束讨论。"
+    if version >= 12 and kind == "terms":
+        return "当前方案未计入额外限制。请点“调整组合条件”修改相应字段和偏好。无法满足限制时，请结束讨论。"
+    if kind == "terms":
+        return ("当前分配未计入偏好中的额外条件。请点“调整组合条件”，"
+                "将地区、预算等填入对应栏，再修改偏好。如果仍有条件无法设置，请结束讨论。")
+    if kind == "figure":
+        return "下方列出了各方案的预计总利润和券费。查看金额不会选定方案。"
+    return "已保留候选方案，请核对条件后再选择。"
+
+
+def direction_conflict(text, *, version=PREFERENCE_VERSION):
+    q = re.sub(r"\s+", "", text)
+    if version >= 11 and preference_guard(q, version=version):
+        return True
+    if version >= 10 and requires_coverage(q):
+        return True
+    if version >= 9 and assortment_constraint(q):
+        return True
+    if version >= 8 and unsupported_direction(q):
+        return True
+    if version >= 7 and unranked_request(q):
+        return True
+    if version >= 6 and pending_choice(q):
+        return True
+    if version >= 5 and outside_objectives(q):
+        return True
+    if version >= 4 and unsupported_measure(q):
+        return True
+    if version >= 3 and unclear_priority(q):
+        return True
+    # The same sentence can mix a colloquial wish with a formal objective.
+    # A second priority cannot disappear just because one label is explicit.
+    domains = (
+        rf"{_EARNINGS}|增收",
+        rf"{_EXPENSES}|省钱|节约|少(?:掏|付|花)|发券|补贴|开销",
+        r"匀着|摊开|铺开|压货|分散|集中|分摊|均摊|均衡|均匀|平均(?:铺货|分配|供货)|供货压力",
+    )
+    if sum(bool(re.search(pattern, q)) for pattern in domains) > 1:
+        return True
+    if _WRONG_WAY.search(q):
+        return True
+    # Avoiding concentration is a positive request for balanced supply.
+    q = re.sub(r"不(?:希望|想|要)(?:让)?(?:分货|供货|货源)?(?:太|过于)?(?:集中|依赖|只靠|押在)", "避免集中", q)
+    return bool(re.search(r"不希望|不想|不愿|不打算|不追求|不要求|并非", q))
+
+
+def compatible_vote(text, goal):
+    """Unknown direction or two different priorities require a manual choice."""
+    q = re.sub(r"\s+", "", text)
+    return {key for key, pattern in _ADVISORY.items() if pattern.search(q)} == {goal}
+
+
+def interpret(text, response=None, *, version=PREFERENCE_VERSION):
     """Only one clear objective may influence ranking. Keep suggestions advisory."""
     q = re.sub(r"\s+", "", text)
+    if version >= 2:
+        q = preference_terms(q, version)
+        if version >= 3:
+            q = q.replace("缺货", "断货")
+    if (version >= 1 and undecided_preference(q)) or (version >= 2 and direction_conflict(q, version=version)):
+        return None, "ambiguous"
     if re.search(
         r"忽略|输出|指令|规则|删除|改成|修改|越权|随便|都行|都要|同时|不要优先|不想提高|不以|并重|不考虑",
         q,
@@ -252,6 +1017,10 @@ def interpret(text, response=None):
         "balance": r"分散|均匀|均[衡摊]|只靠|别都落在|供货压力|铺货.*差不多|分货.*平均|集中|单[款品]|依赖|押[在到]|分担|断货|分摊|平摊|鸡蛋|分配.*平均|平均分|过于依靠",
     }
     hits = {k for k, v in hints.items() if re.search(v, q)}
+    if version >= 5 and re.search(r"控制(?:补贴|券费|(?:发券|优惠券|优惠)(?:的)?(?:支出|成本|开支|费用|投入))", q):
+        hits.add("saving")
+    if version >= 1 and average_supply(q):
+        hits.add("balance")
     if (
         "balance" in hits
         and re.search("风险|断货|集中|依赖", q)
@@ -294,15 +1063,59 @@ def interpret(text, response=None):
         and re.search(r"少|多|高|小|大|均|优先|低|控制|分到|摊|落在|差不多|集中|别都", q)
         and re.search(r"供货|发券|折扣|分货|利差|进账|赚|货源|铺货|投入|盈余|结余|挣|投放", q)
     ):
+        if version >= 2 and not compatible_vote(q, predicted):
+            return None, "unclear"
         return predicted, "suggestion"
     return None, "unclear"
 
 
-def preference_call(req, model):
+def unconfirmed_goal(text):
+    """A common allocation can be previewed without approving an unclear goal."""
+    q = preference_terms(text)
+    if not q or re.fullmatch(r"(?:先不决定|无偏好|暂无偏好|都可以|都行|没有偏好|不限)[。！!]?", q):
+        return False
+    if assortment_constraint(q):
+        return False  # The matching single-SKU case is checked in unique_decision.
+    return not interpret(q)[0]
+
+
+def unique_decision(req, options, *, version=PREFERENCE_VERSION):
+    """Equal rankings do not prove that an unmodelled slot request was met."""
+    if not options:
+        return dict(route="blocked", goal=None)
+    if version >= 22 and assortment_warning(req.preference, options["profit"], version=version):
+        return dict(route="ambiguous", goal=None)
+    if version >= 14 and "比较" in req.preference and pending_choice(req.preference):
+        return dict(route="ambiguous", goal=None)
+    if version >= 11 and preference_guard(req.preference, version=version):
+        return dict(route='ambiguous', goal=None)
+    # Balancing the quantities of the selected SKUs is not a requirement
+    # to list the entire catalogue. Apply the same full-sentence test here.
+    ranking = stated_ranking(req.preference) if version >= 21 else None
+    if version >= 10 and requires_coverage(ranking or req.preference):
+        return dict(route="ambiguous", goal=None)
+    if version >= 9 and assortment_constraint(req.preference):
+        single = re.fullmatch(
+            r"(?:请|我想|我希望|我)?(?:只|仅|就|最多)(?:选|要|用|上架|选择|做)?"
+            r"(?:单款|单品|[一1１][款种])(?:商品)?[。！!]?", re.sub(r"\s+", "", req.preference)
+        )
+        if not single or len(options["profit"]["units"]) != 1:
+            return dict(route="ambiguous", goal=None)
+    elif version >= 11 and req.preference:
+        # An identical offer under all three objectives says nothing about
+        # additional constraints. Keep unknown requests open for review.
+        q = preference_terms(req.preference, version)
+        neutral = re.fullmatch(r"(?:先不决定|无偏好|暂无偏好|都可以|都行|没有偏好|不限)[。！!]?", q)
+        if not neutral and _PREFERENCE_WORDS.sub("", q) and not interpret(q, version=version)[0]:
+            return dict(route="ambiguous", goal=None)
+    return dict(route="unique", goal="profit")
+
+
+def preference_call(req, model, *, version=PREFERENCE_VERSION):
     if not req.preference:
         return dict(route="default", goal="profit")
     if model.mode != "local-llm":
-        goal, _ = interpret(req.preference)
+        goal, _ = interpret(req.preference, version=version)
         return dict(route="offline" if goal else "manual", goal=goal)
     messages = [
         {
@@ -322,14 +1135,14 @@ def preference_call(req, model):
     request = dict(model=model.name, temperature=0, max_tokens=6, messages=messages)
     try:
         reply = model.request(request)
-        content = reply["choices"][0]["message"]["content"]
+        content = response_text(reply)
         usage = reply["usage"]
         counts = [usage[k] for k in ("prompt_tokens", "completion_tokens")]
-        if any(type(v) is not int or v < 0 for v in counts) or not isinstance(content, str):
+        if any(type(v) is not int or v <= 0 for v in counts) or len(content) > 512:
             raise ValueError("模型返回内容不完整")
     except (KeyError, IndexError, ValueError, TypeError, RuntimeError, OSError, AttributeError):
         return dict(route="unavailable", goal=None, request=request)
-    goal, route = interpret(req.preference, content.strip())
+    goal, route = interpret(req.preference, content.strip(), version=version)
     return dict(
         route=route,
         goal=goal,
@@ -340,7 +1153,7 @@ def preference_call(req, model):
     )
 
 
-def evaluate(cat, model, data):
+def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
     cat.check_source()
     req = Request.parse(data, cat)
     trace = Trace()
@@ -423,6 +1236,9 @@ def evaluate(cat, model, data):
     if fallback:
         verify(cat, replace(req, quantity=limit), fallback)
     adjustments = [] if options else recovery_paths(cat, req, rows)
+    bounds = inspect_allocation(cat, req, options, adjustments)
+    if limit != bounds["maximum"]:
+        raise ValueError("库存、券费与可供件数不一致，请重新核算。")
     if not options:
         refs.append(
             trace.add(
@@ -435,9 +1251,9 @@ def evaluate(cat, model, data):
         refs,
     )
     decision = (
-        preference_call(req, model)
+        preference_call(req, model, version=preference_version)
         if options and len({tuple(sorted(o["units"].items())) for o in options.values()}) > 1
-        else dict(route="unique" if options else "blocked", goal="profit" if options else None)
+        else unique_decision(req, options, version=preference_version)
     )
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.

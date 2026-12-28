@@ -15,12 +15,12 @@ def read(name):
     return json.loads((ROOT/name).read_text("utf8"))
 
 
-def speech():
+def speech(*, policy=CLAIM_POLICY):
     cat = Catalog()
     rows = []
     for sample in read("cases.json"):
         reports = []
-        c, notes = parse_message(sample["input"], cat, "华东", reports=reports)
+        c, notes = parse_message(sample["input"], cat, "华东", reports=reports, policy=policy)
         seen = [r["count"] for r in reports if r["region"]=="华东" and r["sku"]=="B"]
         rows.append(dict(sample, actual=seen, matches=seen==sample["expected"],
                          reasons=[e["reason"] for e in notes]))
@@ -100,7 +100,8 @@ def orders(out=None):
 def main():
     tests = speech()
     assert all(row["matches"] for row in tests)
-    assert tests==read("language-after.json")
+    # Compare the original wording of reasons under its recorded grammar.
+    assert speech(policy=24) == read("language-after.json")
     actual = orders()
     assert actual==read("after.json")
     old = read("before.json")

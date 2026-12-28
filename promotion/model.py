@@ -12,13 +12,28 @@ from .brief import yuan
 from .data import unique_fields
 from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fallback_note, compact, matches_stock_rows, matches_price_rows,
                         matches_resolutions,
-                        missing_results, uncited_results)
+                        missing_results, normal_width, uncited_results)
+
+
+def response_text(reply):
+    """Use the same completion contract for explanations, labels and stock counts."""
+    choices = reply.get("choices") if isinstance(reply, dict) else None
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        raise UnverifiedSummary("模型须返回一条完整回答")
+    choice = choices[0]
+    message = choice.get("message")
+    if (choice.get("finish_reason", "stop") != "stop" or not isinstance(message, dict)
+            or message.get("role", "assistant") != "assistant"
+            or any(message.get(key) for key in ("refusal", "tool_calls", "function_call"))
+            or not isinstance(message.get("content"), str) or not message["content"].strip()):
+        raise UnverifiedSummary("未收到完整的模型文本")
+    return message["content"]
 
 
 def amounts_and_counts(text):
     """Compare explicit amounts and counts, allowing 36 and 36.00 to match."""
     return {(Decimal(value), unit) for value, unit in
-            re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", text.replace("−", "-"))}
+            re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", normal_width(text))}
 
 
 def token_usage(usage, *, failed=False):
@@ -97,6 +112,7 @@ class Model:
     separate_area = False
     keyed_prices = False
     numbered_price_instruction = KEYED_INSTRUCTION
+    single_margin_instruction = None
     url: str = ""
     name: str = ""
     key: str = ""
@@ -146,7 +162,10 @@ class Model:
         allowed = refs
         context = {}
         checks = (output or {}).get("resolutions", [])
+        margin_fields = None
         rows = (output or {}).get("rows", {})
+        local_price = (self.mode == "local-llm" and len(rows) == 1
+                       and "coupon" in output and len(next(iter(rows))) == 1)
         batch = 1 < len(rows) <= 5 and any(map(numbered, rows))
         separate = (self.separate_area and self.mode == "local-llm" and len(rows) == 5
                     and set(rows) == set("ABCDE") and "region" in output)
@@ -161,9 +180,21 @@ class Model:
             # and the original control experiment reproducible.
             stock_review = (self.mode == "local-llm" and self.separate_area
                             and all(row["metric"] == "stock" for row in checks))
-            payload["messages"][0]["content"] = resolution_instruction(checks)
-            payload["messages"][1]["content"] = json.dumps(
-                {row["id"]: resolution_prompt(row, stock_review=stock_review) for row in checks}, ensure_ascii=False)
+            # Free text can drop the SKU or reverse a profit comparison.
+            row = checks[0]
+            if (self.single_margin_instruction and len(checks) == 1 and row["metric"] == "margin"
+                    and row["verified"] is not None and not numbered(row["sku"])):
+                margin_fields = {row["id"]: {
+                    "商品": row["sku"], "主张利润": f"{row['claimed'] / 100:.2f}元",
+                    "实际利润": f"{row['verified'] / 100:.2f}元",
+                    "结论": "主张成立" if row["status"] == "verified" else "主张不成立",
+                }}
+                payload["messages"][0]["content"] = self.single_margin_instruction
+                payload["messages"][1]["content"] = json.dumps(margin_fields, ensure_ascii=False, separators=(",", ":"))
+            else:
+                payload["messages"][0]["content"] = resolution_instruction(checks)
+                payload["messages"][1]["content"] = json.dumps(
+                    {row["id"]: resolution_prompt(row, stock_review=stock_review) for row in checks}, ensure_ascii=False)
         elif keyed_plan:
             allowed = [selection]
             context["summary_ref"] = selection
@@ -214,8 +245,9 @@ class Model:
                 "只返回一个 JSON 对象，键是原证据编号，值为完整中文字符串。"
             )
             payload["messages"][1]["content"] = json.dumps(by_id, ensure_ascii=False)
-        elif output and len(output.get("rows", {})) == 1 and len(next(iter(output["rows"]))) == 1:
-            # A single SKU can keep the full rule summary within the reply budget.
+        elif len(rows) == 1 and len(next(iter(rows))) == 1 and not local_price:
+            # Local pricing uses the keyed row below even for one product. A
+            # free reply may restate only the coupon and omit the result.
             payload["messages"][0]["content"] = (
                 "你是促销助手。请用一句中文完整复述 verified_summary 的内容，保留商品编号、单位、数字及结论。"
                 "只返回 JSON 对象，summary 字段为中文字符串，evidence_ids 是给定的编号数组。"
@@ -234,6 +266,15 @@ class Model:
                 )
                 if keyed:
                     payload["messages"][0]["content"] = "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+                elif local_price:
+                    # Keep the verdict in a separate field. In free text, small
+                    # models sometimes stop after the amount or lose its sign.
+                    sku, row = next(iter(prices.items()))
+                    by_id = {row["fact_id"]: {
+                        "商品": sku, "单件利润": f"{row['margin'] / 100:.2f}元",
+                        "结论": "达标" if row["eligible"] else "不达标",
+                    }}
+                    payload["messages"][0]["content"] = self.numbered_price_instruction
                 elif batch:
                     payload["messages"][0]["content"] = self.numbered_price_instruction
                 elif len(prices) == 1:
@@ -241,8 +282,13 @@ class Model:
                         "请原样输出以下 JSON 对象，保留原编号和完整中文原句，不增删任何内容。"
                         "每个值必须保留商品编号、利润金额和达标或不达标结论。只输出 JSON。"
                     )
+                # On mixed zero/negative batches a compact prompt can elicit
+                # product letters alone. Keep the full amounts and verdicts.
+                margins = [row["margin"] for row in prices.values()]
+                spaced = keyed and 0 in margins and min(margins) < 0
                 payload["messages"][1]["content"] = json.dumps(
-                    by_id, ensure_ascii=False, separators=(",", ":") if keyed else None)
+                    by_id, ensure_ascii=False,
+                    separators=(",", ":") if (keyed or local_price) and not spaced else None)
             else:
                 rows = "；".join(f"{sku}单件利润{yuan(row['margin'])}，" + ("达标" if row["eligible"] else "不达标")
                                 for sku, row in prices.items())
@@ -260,9 +306,12 @@ class Model:
             usage = result.get("usage") or {}
             if not isinstance(usage, dict):
                 usage = {}
-            content = result["choices"][0]["message"]["content"].strip()
+            content = response_text(result).strip()
             if content.startswith(chr(96) * 3) and content.endswith(chr(96) * 3):
-                content = content.partition("\n")[2][:-3].strip()
+                header, _, body = content.partition("\n")
+                if header.strip().lower() not in (chr(96) * 3, chr(96) * 3 + "json"):
+                    raise UnverifiedSummary("模型说明包含额外文字")
+                content = body[:-3].strip()
             reply = json.loads(content, object_pairs_hook=unique_fields)
             if separate:
                 if reply != {"地区": output["region"], **by_id}:
@@ -275,9 +324,17 @@ class Model:
                 citations = [row["id"] for row in checks] if checks else list(by_id)
                 if not isinstance(reply, dict) or set(reply) != set(citations):
                     raise UnverifiedSummary("核查编号缺失或多余")
-                if context.get("per_price") and keyed and reply != by_id:
+                if context.get("per_price") and (keyed or local_price) and reply != by_id:
                     raise UnverifiedSummary("逐商品定价说明与对应证据不符")
                 parts = [reply[ref] for ref in citations]
+                if margin_fields:
+                    if reply != margin_fields:
+                        raise UnverifiedSummary("主张、核实利润或对应结论不符")
+                    item = parts[0]
+                    parts = [f"{item['商品']} 主张利润 {item['主张利润']}，实际利润 {item['实际利润']}，{item['结论']}"]
+                if local_price and context.get("per_price"):
+                    item = parts[0]
+                    parts = [f"{item['商品']} 单件利润 {item['单件利润']}，{item['结论']}"]
                 if context.get("numbered_stock"):
                     valid = matches_stock_rows(parts, output)
                 elif keyed_plan:
@@ -293,11 +350,14 @@ class Model:
                     raise UnverifiedSummary("核查编号与对应说明不符")
                 summary = "；".join(part.strip().rstrip("。.!") for part in parts)
             else:
+                if not isinstance(reply, dict) or set(reply) != {"summary", "evidence_ids"}:
+                    raise UnverifiedSummary("模型说明字段缺失或多余")
                 summary, citations = reply["summary"], reply["evidence_ids"]
             if (not isinstance(summary, str) or not summary.strip().strip(" .。…！!") or len(summary) > 300
                 or summary.strip().rstrip("。.!！") in {"核验结论", "摘要", "核验结果", "summary", "verified_summary"}
                 or not isinstance(citations, list) or not citations
-                or any(not isinstance(ref, str) or ref not in allowed for ref in citations)):
+                or any(not isinstance(ref, str) or ref not in allowed for ref in citations)
+                or len(citations) != len(set(citations))):
                 raise ValueError("模型结论结构或证据引用无效")
             # A short pending fallback omits the proposed number. Only the original
             # claim may supply it, after checking each ID and its missing-data verdict.

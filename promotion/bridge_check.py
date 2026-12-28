@@ -39,7 +39,7 @@ def collect(cat, scenario, strategy, version, recorded=None):
         # Use the parser of the archived experiment.
         from unittest.mock import patch
         with patch("promotion.joint.CLAIM_POLICY", 17):
-            m.step(event,ReplyTape(Model()))
+            m.step(event,ReplyTape(Model(), stock_control=1))
     send("conditions",dict(quantity=400,held_sku="B",hold=32))
     for text in initial:
         send("message",text)

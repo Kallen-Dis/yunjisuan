@@ -19,7 +19,7 @@ sections.after(root);
 const modal=document.createElement("dialog");
 modal.id="j-modal";
 modal.innerHTML=`<form id="j-form"><header><h2>组合促销条件</h2><button type="button" id="j-close" class="chip-button">取消</button></header>
-<p>首次试算沿用单品方案的地区、券额和单件利润底线。这里的调整只影响组合方案。</p>
+<p>首次试算沿用单品方案的地区、券额和单件利润底线。经营偏好只用于选择目标，件数和金额请填入对应栏。</p>
 <div class="j-grid">
 <label>地区<select name="region"><option>华东</option><option>华南</option></select></label>
 <label>目标件数<input type="number" name="quantity" min="1" max="100000" required></label>
@@ -65,7 +65,7 @@ function sync(){
     for(const e of root.querySelectorAll("button,input,textarea"))e.disabled=busy;
     if(!busy)for(const form of log.querySelectorAll(".recount-form"))form.refreshStatus();
     $("j-download").disabled=busy||!current;
-    $("j-ok").disabled=busy||!current?.selected||disputed(current,current?.selected).length>0||current?.route==="suggestion"||!state.view?.editable;
+    $("j-ok").disabled=busy||!!current?.condition_warning||!current?.selected||disputed(current,current?.selected).length>0||current?.route==="suggestion"||!state.view?.editable;
     for(const e of log.querySelectorAll(".j-choice"))e.disabled=busy||e.dataset.limited==="true"||(!state.view?.editable&&!!e.closest(".j-options"));
 }
 function edit(){
@@ -89,6 +89,18 @@ function proof(id){
     for(const ref of Object.values(current.parent.artifacts)){
         const item=state.view.records.find(r=>r.id===ref);
         parent.append(el("pre",JSON.stringify(item,null,2)));
+    }
+    const check=list[0]?.data?.bounds;
+    if(check){
+        const lines=Object.entries(check.capacity).map(([k,n])=>k+" "+n+" 件");
+        panel.append(el("p",lines.length?"满足利润底线且库存已核实的可用量："+lines.join("、")+"。":"暂无满足利润底线且有可用库存的商品。"));
+        if(check.maximum_profit!==undefined){
+            panel.append(el("p","按库存、成本和券费分别复核三种目标。最高预计利润为 "+money(check.maximum_profit)+
+                "，最低券费为 "+money(check.minimum_spend)+"，分散供货时单款最少需承担 "+check.minimum_peak+" 件。"));
+        }else{
+            panel.append(el("p","按现有条件最多可供 "+check.maximum+" 件。"+
+                (check.minimum_spend===null?"仅增加预算无法达到目标。":"保持目标件数至少需要 "+money(check.minimum_spend)+" 券费。")));
+        }
     }
     panel.append(parent);
     for(const rec of list.filter(row=>row.kind==="source_stock")){
@@ -118,7 +130,42 @@ function proof(id){
 function choice(text,callback){
     const b=el("button",text,"chip-button j-choice");b.type="button";b.onclick=callback;return b;
 }
-function show(previous=0){
+// Compare the same objective before and after a stock review. A draft may
+// exceed the budget, so only the planner's reviewed choice is a baseline.
+function changes(s) {
+    if(s.route!=="stock_review" || !Object.keys(s.options).length)return null;
+    for(let i=s.records.length-1;i>=0;i--){
+        const r=s.records[i];
+        if(r.kind==="terms" || r.kind==="review_limit")break;
+        if(r.kind!=="message" || r.data.role!=="planner")continue;
+        const v=r.data.value;
+        if(!v || !Object.hasOwn(v,"choice"))continue;
+        const a=v.choice, b=s.options[v.goal];
+        if(!a||!b||a.quantity!==b.quantity)return null;
+        const delta=[];
+        for(const sku of [...new Set([...Object.keys(a.units),...Object.keys(b.units)])].sort()){
+            const x=a.units[sku]||0,y=b.units[sku]||0;
+            if(x!==y)delta.push(sku+" 从 "+x+" 件改为 "+y+" 件");
+        }
+        if(!delta.length)return null;
+        const change=n=>n===0?"不变":(n>0?"增加 ":"减少 ")+money(Math.abs(n));
+        return "与上次选定的分配相比，按“"+targets[v.goal]+"”重算后，"+delta.join("，")+"。券费"+change(b.spend-a.spend)+"，预计总利润"+change(b.profit-a.profit)+"。";
+    }
+    return null;
+}
+function goalSource(s){
+    if(!s.goal)return s.route==="unavailable"?"模型未返回可用结果，请手动选择。":null;
+    const name=targets[s.goal];
+    switch(s.route){
+    case "manual": return "已按手动选择的“"+name+"”复核。";
+    case "default": return "未指定经营偏好，按预计总利润最高选取。";
+    case "agreement": return "模型与填写的经营偏好一致，按“"+name+"”复核。";
+    case "explicit": case "offline": return "按填写的经营偏好“"+name+"”复核。";
+    case "suggestion": return "模型建议“"+name+"”。请选择分配方案后再确认。";
+    default: return null;
+    }
+}
+function show(){
     const s=current, q=s.terms;
     sections.hidden=true;root.hidden=false;panel.hidden=false;
     document.body.classList.add("joint-on");
@@ -139,6 +186,17 @@ function show(previous=0){
         header.append(el("strong",terms?terms.region+" · "+terms.quantity+" 件 · 最多 "+terms.slots+" 款 · 券费上限 "+money(terms.budget):
             m.kind==="message"?"用户　"+m.value:m.kind==="choose"?"已选择　"+targets[m.value]:m.kind==="finish"?"确认本次组合":"结束本次讨论，未采纳方案"));
         if(terms)header.append(el("p","通用券 "+money(terms.coupon)+"，商品 B 追加券 "+money(terms.extra)+"，最低单件利润 "+money(terms.floor)+"，商品 "+terms.held_sku+" 额外预留 "+terms.hold+" 件。"+(terms.preference?"偏好："+terms.preference:"")));
+        if(terms && at>part.length && s.parent.allocation_check){
+            const roles=part.filter(r=>r.kind==="message").map(r=>r.id);
+            const reviewed=part.findLast(r=>r.kind==="message" && r.data.role==="planner" && r.data.bounds);
+            if(reviewed){
+                const notes=Object.entries({inventory:"库存",pricing:"定价"}).map(([role,label])=>{
+                    const ref=reviewed.refs.find(id=>s.records.some(r=>r.id===id && r.kind==="message" && r.data.role===role));
+                    return ref ? label+(roles.includes(ref)?"重新核算":"沿用")+" "+ref : "";
+                }).filter(Boolean);
+                if(notes.length)header.append(el("small",notes.join("，")+"。"));
+            }
+        }
         const actions=part.filter(r=>r.kind==="dispatch");
         const counts=turn.calls.reduce((n,c)=>n+c.inputs+c.outputs,0);
         const usage=turn.calls.some(c=>c.failed)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token";
@@ -209,6 +267,7 @@ function show(previous=0){
         log.append(note);
     }
     if(!s.closed){
+        if(s.condition_warning&&!log.textContent.includes(s.condition_warning))list.append(el("p",s.condition_warning,"j-origin"));
         if(s.stock_limits && s.route!=="stock_review"){
             for(const [sku,c] of Object.entries(s.stock_limits)){
                 if(s.stock_disputes?.[sku])continue;
@@ -216,7 +275,11 @@ function show(previous=0){
             }
         }
         if(s.route==="stock_review")list.append(el("strong","按盘点结果重新计算的方案"));
-        if(state.view.editable&&s.route==="suggestion")list.append(el("p","模型已提出建议，请选择一种分配方案后再确认。"));
+        const bounds=s.records.at(-1)?.data?.bounds;
+        const difference=changes(s);
+        if(difference)list.append(el("p",difference,"j-origin"));
+        const source=s.condition_warning||s.route==="unique"?null:goalSource(s);
+        if(source&&(s.route!=="suggestion"||state.view.editable))list.append(el("p",source,"j-origin"));
         const left=s.parent.budget-s.turns;
         // A completed selection ends on the planner for either strategy.
         const need=s.parent.strategy==="round-robin"?3:2;
@@ -224,25 +287,54 @@ function show(previous=0){
         if(state.view.editable && Object.keys(s.options).length && (full||left<need)){
             list.append(el("p",(full?"本次讨论已达到记录上限。":
                 "重新选择需要 "+need+" 个回合，当前只剩 "+left+" 个。")+
-                (s.selected && !disputed(s,s.selected).length && s.route!=="suggestion"?"仍可确认已核查的分配，或结束讨论。":
+                (s.selected && !s.condition_warning && !disputed(s,s.selected).length && s.route!=="suggestion"?"仍可确认已核查的分配，或结束讨论。":
                  "当前方案不能确认。请结束讨论后新建会话。"),"j-origin"));
         }
-        for(const goal of Object.keys(targets)){
-            const o=s.options[goal];if(!o)continue;
-            const item=el("div","","j-option"+(s.goal===goal?" selected":""));
-            item.append(el("strong",targets[goal]),el("p",units(o)),el("p","券费 "+money(o.spend)),el("p","预计利润 "+money(o.profit)),el("p","单款最多 "+o.peak+" 件"),
-                choice("选择"+targets[goal],()=>send({kind:"choose",value:goal})));
+        const goals=Object.keys(targets).filter(g=>s.options[g]);
+        const first=s.options[goals[0]];
+        const same=goals.length===3 && goals.every(g=>{
+            const o=s.options[g];
+            return units(o)===units(first) && o.spend===first.spend && o.profit===first.profit && o.peak===first.peak;
+        });
+        for(const group of same?[goals]:goals.map(g=>[g])){
+            const o=s.options[group[0]];
+            const selected=group.includes(s.goal)&&!s.condition_warning;
+            const item=el("div","","j-option"+(selected?" selected":""));
+            const title=same?(s.pending_terms?"三种目标的试算结果相同":"三种目标的分配相同"):targets[group[0]];
+            item.append(el("strong",title),el("p",units(o)),el("p","券费 "+money(o.spend)),
+                el("p","预计利润 "+money(o.profit)),el("p","单款最多 "+o.peak+" 件"));
+            if(bounds)item.append(el("p","剩余券费预算 "+money(q.budget-o.spend)));
+            const warning=s.option_warnings?.[group[0]];
+            if(warning)item.append(el("p",warning,"j-origin"));
             const hold=disputed(s,o);
-            if(hold.length)item.insertBefore(el("p","商品 "+hold.join("、")+" 库存待核实，暂不能确认。"),item.lastChild);
-            item.querySelector("button").dataset.limited=String(full||left<need||hold.length>0);
+            if(hold.length)item.append(el("p","商品 "+hold.join("、")+" 库存待核实，暂不能确认。"));
+            const actions=same?el("div","","chat-actions"):item;
+            for(const goal of group){
+                const button=choice("选择"+targets[goal],()=>send({kind:"choose",value:goal}));
+                button.dataset.limited=String(!!s.pending_terms||!!warning||full||left<need||hold.length>0);
+                actions.append(button);
+            }
+            if(same)item.append(actions);
             list.append(item);
         }
-        for(const a of s.paths)list.append(choice("试算最多 "+a.slots+" 款 · "+(a.increase?"追加预算 "+money(a.increase):"预算不变"),()=>{edit();field("slots").value=a.slots;field("budget").value=((q.budget+a.increase)/100).toFixed(2);}));
+        if(bounds && !goals.length){
+            const n=bounds.maximum;
+            const gap=bounds.minimum_spend===null?"仅增加预算无法补足缺口。":
+                "保持现有款数上限和目标件数，券费预算至少还需增加 "+money(bounds.minimum_spend-q.budget)+"。";
+            list.append(el("p","目前最多可供 "+n+" 件，比目标少 "+(q.quantity-n)+" 件。"+gap,"j-origin"));
+            if(!full && left>0 && n>0 && !s.pending_terms){
+                list.append(choice("试算减至 "+n+" 件",()=>{edit();field("quantity").value=n;}));
+            }
+        }
+        if(!full && left>0 && !s.pending_terms){
+            for(const a of s.paths)list.append(choice("试算最多 "+a.slots+" 款 · "+(a.increase?"追加预算 "+money(a.increase):"预算不变"),()=>{edit();field("slots").value=a.slots;field("budget").value=((q.budget+a.increase)/100).toFixed(2);}));
+        }
     }else{
         const final=s.records.at(-1).data;
         list.append(el("strong",final.approved?"已确认 "+units(final.plan)+" · 券费 "+money(final.plan.spend)+" · 预计利润 "+money(final.plan.profit):"讨论已结束，未确认分配方案。"));
     }
     log.append(list);
+
     for(const k of ["j-ok","j-end","j-edit","j-talk"])$(k).hidden=s.closed||!state.view.editable;
     if(!s.closed&&!state.view.editable)list.append(el("p","组合尚未确认。此历史记录仅供查看，继续操作请新建会话。"));
     $("j-hint").textContent="组合讨论已用 "+s.turns+" / "+s.parent.budget+" 回合 · 单品会话单独保存";
@@ -307,12 +399,21 @@ async function send(event,keepDraft=false){
 }
 start.onclick=()=>send();
 $("j-close").onclick=()=>modal.close();
-$("j-return").onclick=()=>setView(state.view);
+$("j-return").onclick=async()=>{
+    const view=state.view;
+    if(!view||busy||state.busy)return;
+    if(!view.editable)return setView(view);
+    try{
+        const latest=await request("/api/sessions/"+view.id);
+        if(state.view===view&&!busy&&!state.busy)setView(latest);
+    }catch(e){showError(e.message);}
+};
 $("j-end").onclick=()=>{if(window.confirm("结束后将保留讨论记录，不确认任何分配方案。确定结束吗？"))send({kind:"stop"});};
 $("j-edit").onclick=edit;
 $("j-ok").onclick=()=>send({kind:"finish"});
 $("j-download").onclick=()=>{
-    const a=el("a","");a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:"application/json"}));
+    const {condition_warning,pending_terms,option_warnings,...archive}=current;
+    const a=el("a","");a.href=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:"application/json"}));
     a.download="组合会话-"+current.parent.session+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 };
 form.onsubmit=e=>{

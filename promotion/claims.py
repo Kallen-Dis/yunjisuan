@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 24
+CLAIM_POLICY = 41
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -377,6 +377,18 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
     if policy >= 14:
         from .stock_alerts import count_headers
         source_text = text
+        if policy >= 37:
+            from .count_language import remaining_stock
+            text = remaining_stock(text, batch=policy >= 38)
+        if policy >= 28:
+            from .count_language import partial_counts
+            text, _ = partial_counts(text, region, scoped=policy >= 29, chains=policy >= 30, details=max(0, policy - 30))
+        if policy >= 26:
+            from .count_language import qualify_stock_status
+            text = qualify_stock_status(text, conditional=policy >= 27)
+        if policy >= 25:
+            from .count_language import mixed_counts
+            text = mixed_counts(text)
         if policy >= 24:
             from .count_language import explicit_result
             text = explicit_result(text)
@@ -392,7 +404,7 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
             text = recount_context(text, subset=policy >= 21)
         if policy >= 19:
             from .count_language import scope_recount
-            text = scope_recount(text)
+            text = scope_recount(text, qualify=policy >= 25, distinguish_limit=policy >= 35)
         if policy >= 18:
             from .count_language import normalize_recount
             text = normalize_recount(text)
@@ -627,6 +639,19 @@ def parse_clause(clause, stop, subjects, catalog, pattern=HEAD, policy=1, quanti
         clause = availability(clause)
     stock = STOCK.fullmatch(clause)
     limit = LIMIT.fullmatch(clause)
+    if policy >= 40 and "元" in clause:
+        # Accept an exact per-unit amount only. Do not convert bounds, totals,
+        # negative questions or estimated losses into a signed profit.
+        gain = re.fullmatch(
+            r"(?:(?:单件|每件)?利润(?:为|是|只有|仅有|只剩|仅剩|正好为|恰好是)?"
+            r"|(?:每件|单件)(?:能赚|可赚|净赚|赚))\s*([+负−-]?)\s*([0-9]{1,10}(?:\.[0-9]{1,2})?)\s*元", clause)
+        loss = re.fullmatch(
+            r"(?:每件|单件|每卖出[一1]件)(?:要|就)?(?:亏损|亏|赔)\s*([0-9]{1,10}(?:\.[0-9]{1,2})?)\s*元", clause)
+        if gain:
+            sign = "-" if gain[1] in ("负", "−", "-") else ""
+            clause = f"单件利润{sign}{gain[2]}元"
+        elif loss:
+            clause = f"单件利润-{loss[1]}元"
     margin = MARGIN.fullmatch(clause)
     if limit and int(limit[1]) == 0:
         return "限量必须大于零"

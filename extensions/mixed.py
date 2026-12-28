@@ -46,14 +46,14 @@ def capture(weights):
     return model
 
 
-def run(out, model, baseline=False):
+def run(out, model, baseline=False, *, legacy_priority=False):
     out.mkdir(parents=True, exist_ok=False)
     path = out / "catalog.json"
     path.write_text(
         json.dumps(numbered_catalog(), ensure_ascii=False, indent=2), encoding="utf8"
     )
     cat = Catalog(path)
-    s = Session(cat, cat.defaults, model, "dynamic", max_turns=12)
+    s = Session(cat, cat.defaults, model, "dynamic", max_turns=12, legacy_priority=legacy_priority)
     s.start()
     s.apply_event(update(coupon=3500))
     s.apply_event({"type": "message", "message": MESSAGE})
@@ -107,7 +107,7 @@ def replay_responses(folder):
     expected = read_trace(original)
     with TemporaryDirectory() as name:
         dst = Path(name) / "check"
-        result = run(dst, Replay(name="qwen2.5-0.5b-instruct"))
+        result = run(dst, Replay(name="qwen2.5-0.5b-instruct"), legacy_priority=True)
         (trace,) = dst.glob("*/trace.jsonl")
         actual = read_trace(trace)
         require(not queue, "归档存在未使用的响应")

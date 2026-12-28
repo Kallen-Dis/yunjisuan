@@ -215,6 +215,7 @@ class Workspace:
         self.views = {}
         self.sessions = {}
         self._saved = {}
+        self.combinations = set()
         self.lock = RLock()
         self.archive_errors = {}
         self.scenarios = Scenarios(catalog, model, self.directory)
@@ -243,8 +244,14 @@ class Workspace:
             view.pop("combination_status", None)
             if not expected and not path.is_file():
                 continue
+            self.combinations.add(key)
             try:
-                result = process(self, {"session": key})
+                check = next((r["data"] for r in view["records"] if r["kind"] == "joint_stock"), None)
+                actual = {}
+                lookup = (check["region"], check["sku"], actual) if check else None
+                result = process(self, {"session": key}, single=lookup)
+                if check and not same_value(check, actual):
+                    raise ValueError("单品归档与组合盘点依据不符")
                 if result is None:
                     raise ValueError("找不到组合记录")
                 json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -350,9 +357,39 @@ class Workspace:
                      **({"combination_error": view["combination_error"]} if view.get("combination_error") else {})}
                     for view in recent]
 
+    def stock_review(self, key, snapshot):
+        """Read the verified combination in the same lock as the single-item view."""
+        from .joint import process
+        current = self.views[key]
+        plan = current.get("output") or {}
+        if not (self.directory / "joint" / (key + ".json")).is_file():
+            if key in self.combinations or current.get("hasCombination"):
+                raise ValueError("缺少关联的组合记录，暂时无法核对库存。")
+            return None
+        if plan.get("status") != "ready":
+            return process(self, {"session": key})
+        region, sku = current["constraints"]["region"], plan["sku"]
+        return process(self, {"session": key}, single=(region, sku, snapshot))
+
     def view(self, session_id):
         with self.lock:
-            return self.views[session_id]
+            view = self.views[session_id]
+            if not view.get("editable") or (view.get("output") or {}).get("status") != "ready":
+                return view
+            snapshot = {}
+            try:
+                self.stock_review(session_id, snapshot)
+            except (ValueError, OSError):
+                return dict(view, combination_error="组合库存未通过核验，暂不能提交单品")
+            if not snapshot:
+                return view
+            from .stock_alerts import linked_plan
+            output = linked_plan(view["output"], snapshot, None)
+            if output["status"] != "ready":
+                return dict(view, output=output, review=None, joint_count=snapshot, hasCombination=True)
+            if snapshot["sku"] in view.get("stock_limits", {}) and view["stock_limits"][snapshot["sku"]]["count"] == snapshot["count"]:
+                return view
+            return dict(view, joint_count=snapshot, hasCombination=True)
 
     @staticmethod
     def scenario_label(key):
@@ -426,9 +463,8 @@ class Workspace:
 
     def check_combination_before_finish(self, key, payload):
         """An unfinished allocation becomes read-only when its parent is archived."""
-        from .joint import process
-        path = self.directory / "joint" / (key + ".json")
-        meeting = process(self, {"session": key}) if path.exists() else None
+        snapshot = {}
+        meeting = self.stock_review(key, snapshot)
         expected = payload.get("archive_joint_revision")
         if meeting and not meeting["closed"]:
             if (type(expected) is not int or expected != meeting["revision"]
@@ -436,6 +472,12 @@ class Workspace:
                 raise SessionChanged("组合讨论尚未结束或已更新，请核对最新记录后再决定是否归档。")
         elif expected is not None:
             raise SessionChanged("组合讨论状态已变化，请核对后再操作。")
+        prior = self.views[key].get("stock_limits", {}).get(snapshot.get("sku"))
+        if prior and prior["count"] == snapshot["count"]:
+            snapshot = {}
+        if "seen_joint_stock" in payload and not same_value(payload["seen_joint_stock"], snapshot):
+            raise SessionChanged("组合库存已更新，请重新打开单品会话核对。")
+        return snapshot
 
     def apply(self, session_id, payload, *, preview=False):
         with self.lock:
@@ -480,7 +522,9 @@ class Workspace:
                     raise ValueError(f"调整需要 {estimate['turns']} 回合，只剩 {estimate['remaining']} 回合，已保留原方案。")
                 session.apply_event({"type": "update", "changes": changes, "message": label})
             elif action == "finish":
-                self.check_combination_before_finish(session_id, payload)
+                snapshot = self.check_combination_before_finish(session_id, payload)
+                if snapshot and (snapshot["count"] is None or snapshot["count"] < session.constraints.quantity):
+                    session.trace.add("joint_stock", snapshot, [session.artifacts["planner"].id])
                 plan = session.artifacts.get("planner")
                 if plan and session.candidate()["status"] == "ready":
                     session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
@@ -508,7 +552,7 @@ class Workspace:
                 self.sessions[session_id] = session
             else:
                 self.sessions.pop(session_id, None)
-            return saved
+            return self.view(session_id) if saved["editable"] else saved
 
     def spot(self, payload):
         role = payload.get("role")
@@ -652,6 +696,20 @@ def handler_for(workspace):
                     from .joint import process
                     with workspace.lock:
                         result = process(workspace, payload)
+                    if result and not result["closed"]:
+                        from .portfolio import assortment_warning, preference_guard, preference_hint, unconfirmed_goal
+                        note = result["terms"]["preference"]
+                        warnings = {goal: reason for goal, option in result["options"].items()
+                                    if (reason := assortment_warning(note, option))}
+                        if warnings:
+                            result = dict(result, option_warnings=warnings)
+                            if result["goal"] in warnings:
+                                result["condition_warning"] = warnings[result["goal"]]
+                        guard = preference_guard(result["terms"]["preference"])
+                        if not guard and result["route"] == "unique" and unconfirmed_goal(result["terms"]["preference"]):
+                            guard = "review"
+                        if guard == "terms" or (guard and result["goal"] and result["route"] != "manual"):
+                            result = dict(result, condition_warning=preference_hint(guard), pending_terms=guard == "terms")
                     self.reply(result)
                 elif path == "/api/portfolio":
                     from .portfolio import evaluate

@@ -14,7 +14,7 @@ def exercise(strategy, budget, message, *, check=True):
         event = dict(kind=kind)
         if value is not None:
             event["value"] = value
-        m.step(event, ReplyTape(Model()))
+        m.step(event, ReplyTape(Model(), stock_control=1))
 
     act("conditions", dict(quantity=400, held_sku="B", hold=32))
     first = m.turns
