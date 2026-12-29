@@ -24,6 +24,7 @@ class HardPreferenceTests(unittest.TestCase):
         for strategy in ("dynamic", "round-robin"):
             settings = dict(parent(strategy), review_policy=CLAIM_POLICY, dispute_version=3,
                             confirmed_only=5, allocation_check=1, coordination_version=1)
+            settings["comparison_version"] = 1
             s = Meeting(self.cat, settings)
             terms = dict(quantity=400, slots=3, preference=note, extra=1000, coupon=2000,
                          budget=900000, held_sku="B", hold=32, floor=1500)
@@ -45,13 +46,44 @@ class HardPreferenceTests(unittest.TestCase):
                 self.assertEqual(saved, s.dump())
                 self.step(s, "choose", "saving")
                 self.step(s, "finish")
+                self.assertIsNone(s.trace.index[s.last]["data"]["comparison"])
                 self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
                 self.check_replay(s)
+
+    def test_subsidy_rules_follow_recipients_and_comparison(self):
+        for text in ("不可以叠券，利润优先", "通用券和额外补贴不能同时用", "每款优惠金额保持一致"):
+            for s in self.meetings(text):
+                before = deepcopy(s.dump())
+                with self.assertRaises(ValueError):
+                    self.step(s, "choose", "profit")
+                self.assertEqual(s.dump(), before)
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
+                self.assertIsNone(s.trace.index[s.last]["data"].get("comparison"))
+                self.check_replay(s)
+
+    def test_no_stacking_allows_a_single_voucher(self):
+        for extra, coupon in ((0, 2000), (1000, 0), (0, 0)):
+            for s in self.meetings("不能叠加优惠券", extra=extra, coupon=coupon):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.assertIn("B", s.selected["units"])
+                self.check_replay(s)
+
+    def test_uniform_discount_is_not_a_ban_on_product_b(self):
+        from promotion.portfolio import Request, assortment_warning
+        q = Request(preference="要求各款商品优惠金额一致")
+        for units, mismatch in (({"B": 120}, False), ({"A": 50, "B": 70}, True),
+                                ({"A": 50, "C": 70}, False)):
+            plan = dict(units=units, spend=sum(q.discount(k)*n for k, n in units.items()))
+            self.assertEqual(bool(assortment_warning(q.preference, plan, terms=q, budget=q.budget)), mismatch)
 
     def test_strict_equal_shares_and_no_subsidies(self):
         for note in ("三款平分", "严格平均分给三款商品", "利润优先，但三种商品一定要平分",
                      "不发补贴", "一分钱券都不发", "每款都卖一样多", "要求每款平均卖相同件数",
-                     "活动里不放无线鼠标", "不要扩展坞，利润优先", "不得重复发放优惠券"):
+                     "活动里不放无线鼠标", "不要扩展坞，利润优先", "不得重复发放优惠券",
+                     "只送广州市区", "不允许分开下单", "江浙沪以外不发"):
             for s in self.meetings(note):
                 saved = deepcopy(s.dump())
                 for target in ("profit", "saving", "balance"):

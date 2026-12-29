@@ -1261,8 +1261,10 @@ class Meeting:
         # Preserve pre-upgrade turns. Fresh messages in reopened discussions
         # use today's grammar and record it without rewriting the old snapshot.
         version = {}
-        backup = 6 if tape.saved is None else tape.saved.get("backup_control", 0)
-        require(type(backup) is int and backup in (0, 1, 2, 3, 5, 6), "未知替代方案核验版本")
+        # Archived comparisons use the policy that produced them. A new
+        # comparison must use the same constraints as selection and approval.
+        backup = PREFERENCE_VERSION - 26 if tape.saved is None else tape.saved.get("backup_control", 0)
+        require(type(backup) is int and 0 <= backup <= PREFERENCE_VERSION - 26 and backup not in (4, 7), "未知替代方案核验版本")
         self.strict_review = bool(backup)
         self.review_version = 26 + max(1, backup)
         stock_control = tape.stock_control if tape.saved is None else tape.saved.get("stock_control", 0)

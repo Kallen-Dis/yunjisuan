@@ -95,6 +95,10 @@ function proof(id,openPanel=true){
     if(check){
         const lines=Object.entries(check.capacity).map(([k,n])=>k+" "+n+" 件");
         panel.append(el("p",lines.length?"满足利润底线且库存已核实的可用量："+lines.join("、")+"。":"暂无满足利润底线且有可用库存的商品。"));
+        const terms=list.find(r=>r.kind==="terms")?.data.current || list[0]?.data?.terms;
+        if(terms?.preference){
+            panel.append(el("p","下列数值按表单条件试算，尚未计入经营偏好中的额外限制。请以各方案的核对结果为准。"));
+        }
         if(check.maximum_profit!==undefined){
             panel.append(el("p","按库存、成本和券费分别复核三种目标。最高预计利润为 "+money(check.maximum_profit)+
                 "，最低券费为 "+money(check.minimum_spend)+"，分散供货时单款最少需承担 "+check.minimum_peak+" 件。"));

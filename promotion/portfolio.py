@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 33
+PREFERENCE_VERSION = 34
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -218,7 +218,7 @@ def backup_limits(req, *, version=PREFERENCE_VERSION):
     if not allowed(sizes[0], ceiling):
         ceiling = ceiling - 1 if allowed(sizes[0], 1) else 0
     note = _hard_aliases(req.preference, version) if version >= 29 else req.preference
-    restrictions = voucher_rules(note) if version >= 28 else set()
+    restrictions = voucher_rules(note, version=version) if version >= 28 else set()
     if len(sizes) != req.slots or ceiling != req.budget or restrictions:
         return sizes, ceiling, restrictions
     return None
@@ -255,6 +255,8 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
     best = rank = None
     for size in sizes:
         for group in combinations(live, size):
+            if _voucher_conflict(req, group, restrictions):
+                continue
             base = size * req.coupon + (req.extra if "B" in group else 0)
             if base > budget or size > req.quantity:
                 continue
@@ -981,6 +983,29 @@ def _limit_clause(clause, version):
     return None
 
 
+def _coupon_clause(clause):
+    """Only complete directives about this campaign's two voucher types."""
+    clause = re.sub(r"^(?:要求|必须|一定要|务必|请)+", "", clause)
+    ban = r"(?:不能|不可以|不可|不要|不得|禁止|不允许|不许|不准|别|不)"
+    base = r"通用(?:优惠)?券"
+    extra = r"(?:额外|追加)(?:优惠券|券|补贴)"
+    pair = rf"(?:{base}(?:和|与|及|、){extra}|{extra}(?:和|与|及|、){base})"
+    if re.fullmatch(
+            rf"(?:{pair}|(?:两种|两张)?(?:优惠券|优惠|补贴|券))?{ban}"
+            r"(?:叠券|券上加券|叠加(?:使用|发放|优惠券|优惠|补贴)?|叠用|同享|兼享)"
+            rf"|{pair}{ban}(?:同时|一起|合并)(?:使用|用|发放?|享受)"
+            rf"|{ban}(?:同时|一起|合并)(?:使用|用|发放?){pair}"
+            rf"|{pair}(?:只能选一种|二选一)"
+            r"|(?:所有商品|同一件商品|每件商品|每件|每款)?(?:只能|只允许|仅限)(?:享受|使用|用)(?:同)?一种(?:优惠|优惠券|券)", clause):
+        return "通用券与追加券不可叠加"
+    if re.fullmatch(
+            r"(?:每款|各款|每件|所有|不同|全部)(?:商品)?(?:的)?(?:每件|单件)?(?:优惠金额|优惠额|优惠额度|优惠|券额|补贴金额)"
+            r"(?:都|均)?(?:必须|要|应|须)?(?:保持|完全)?(?:一致|相同|一样|相等)"
+            r"|全场统一优惠(?:金额)?", clause):
+        return "各款每件优惠金额相同"
+    return None
+
+
 def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
@@ -995,9 +1020,15 @@ def _hard_aliases(text, version):
         if re.search(r"取消|不再要求|解除限制|不强求|不做硬性要求|"
                      r"如果|假设|假如|要是|请问|能否|是否|比如|例如|[?]|[吗呢][。!]?$", sentence):
             continue
-        parts = re.split(r"([,。;!]|但是|并且|而且|且|同时|但)", sentence)
+        separator = (r"([,。;!]|但是|并且|而且|且|同时(?!使用|发|用|享受)|但)"
+                     if version >= 34 else r"([,。;!]|但是|并且|而且|且|同时|但)")
+        parts = re.split(separator, sentence)
         for i in range(0, len(parts), 2):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
+            if version >= 34 and (directive := _coupon_clause(clause)):
+                parts[i] = directive
+                changed = True
+                continue
             if version >= 31:
                 normalized = _limit_clause(clause, version)
                 if normalized:
@@ -1026,7 +1057,7 @@ def _voucher_clauses(text):
     return re.split(r"[,。;!]|但是|不过|但(?=不|要|必须)|并且|而且|且|同时|也(?=不(?:能|要|发|用|使|得))", text)
 
 
-def voucher_rules(text):
+def voucher_rules(text, *, version=PREFERENCE_VERSION):
     """Only explicit prohibitions apply. Do not turn a wish or question into a ban."""
     rules = set()
     for clause in _voucher_clauses(text):
@@ -1034,6 +1065,10 @@ def voucher_rules(text):
         clause = clause.replace("优惠券预算", "券费预算")
         if re.search(r"希望|尽量|最好|能否|能不能|如果|假设|不要求|不必|不是|并非|是否|[？?]|吗$", clause):
             continue
+        if version >= 34 and clause == "通用券与追加券不可叠加":
+            rules.add("no_stack")
+        if version >= 34 and clause == "各款每件优惠金额相同":
+            rules.add("uniform")
         if re.fullmatch(
                     r"(?:请|一定要|要|需|必须|务必)?(?:把|将)?(?:券费)?预算(?:一定要|必须|务必|要|需)?(?:全部|都|全)?(?:花光|花完|用完|用满|用光|一分(?:钱)?不能剩)"
                     r"|(?:请|一定要|要|需|必须|务必)?(?:全部)?(?:用尽|用完|用满|用光|花光|花完)(?:全部|所有)?(?:券费)?预算", clause):
@@ -1055,6 +1090,19 @@ def voucher_rules(text):
     return rules
 
 
+def _voucher_conflict(req, skus, rules):
+    # B alone can receive the extra voucher. Test actual recipients, not
+    # just whether the input form has a non-zero amount.
+    if rules.isdisjoint(("uniform", "no_stack")):
+        return None
+    if req.extra and "B" in skus:
+        if "no_stack" in rules and req.coupon:
+            return "商品 B 同时使用了通用券和追加券。请取消其中一种券，或选择不含商品 B 的方案。"
+        if "uniform" in rules and len(skus) > 1:
+            return "商品 B 每件比其他商品多用一张追加券。请取消追加券，或选择每件优惠金额相同的方案。"
+    return None
+
+
 def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, terms=None):
     """Check the actual allocation, independent of the maximum allowed slots."""
     import unicodedata
@@ -1065,7 +1113,9 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
     if version >= 26 and _requires_all_products(q):
         return None  # The terms guard requests clarification for every option.
     if version >= 28 and terms is not None:
-        rules = voucher_rules(q)
+        rules = voucher_rules(q, version=version)
+        if problem := _voucher_conflict(terms, plan["units"], rules):
+            return problem
         if "full" in rules and plan["spend"] != terms.budget:
             return (f"该方案券费为 {plan['spend']/100:.2f} 元，未用完 {terms.budget/100:.2f} 元预算。"
                     "请改选符合要求的方案，或调整券费条件。")
@@ -1186,8 +1236,8 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     if version >= 28:
         # These complete clauses are checked against the actual allocation.
         # Keep all other clauses for the generic unsupported-terms check.
-        if voucher_rules(text):
-            text = "，".join(c for c in _voucher_clauses(text) if not voucher_rules(c))
+        if voucher_rules(text, version=version):
+            text = "，".join(c for c in _voucher_clauses(text) if not voucher_rules(c, version=version))
         # A minimized peak does not guarantee equal shares.
         for clause in re.split(r"[，,。；;！!]", re.sub(r"\s+", "", text)):
             if re.search(r"[?？]|吗$|能否|尽量|希望|不必|不用|无需|不要求|不需要|不要|不许|不能|不得|禁止|别|不想", clause):
@@ -1205,6 +1255,12 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     if version >= 26 and _requires_all_products(q):
         return "terms"
     if version >= 25 and _requires_exact_distribution(text, version=version):
+        return "terms"
+    if version >= 34 and re.search(
+            r"(?:只|仅|限定|限)(?:允许|能|可)?(?:发货|送货|配送|送|寄送|寄|运|发(?:到|往|至|给))(?:到|往|至|给)?[一-龥]{2,}"
+            r"|(?:优惠力度|优惠比例|折扣力度|折扣率)(?:都|均)?(?:必须|要|应|须)?(?:保持)?(?:一致|相同|一样)"
+            r"|(?:以外|之外|外地|外省|省外|市外)(?:一律)?不(?:发|送|寄|配送)"
+            r"|(?:不能|不得|不许|禁止|不允许|不可)分开(?:下单|发货|配送)", q):
         return "terms"
     if version >= 33:
         # The form supports an overall SKU count, not per-product exclusions
@@ -1646,7 +1702,7 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
     decision = check_allocation(req, options, decision, version=preference_version)
     if preference_version >= 30 and req.preference and options:
         warnings = {goal: problem for goal, plan in options.items()
-                    if (problem := assortment_warning(req.preference, plan, budget=req.budget, terms=req))}
+                    if (problem := assortment_warning(req.preference, plan, budget=req.budget, terms=req, version=preference_version))}
         if warnings:
             decision["excluded"] = warnings
             if len(warnings) == len(options):
