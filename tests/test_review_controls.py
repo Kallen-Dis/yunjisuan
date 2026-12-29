@@ -738,6 +738,73 @@ class ReviewControls(unittest.TestCase):
                   "现在B没有断货", "当前华南仓B临时断供", "B临时缺货，尚未核实", "现在B可能断货"):
             self.assertEqual(partial_counts(q, "华东", details=12)[1], set(), q)
 
+    def test_partial_margin_cannot_verify_the_current_net_profit(self):
+        for qualifier in ("不考虑优惠券", "没有扣掉券额", "用券之前", "未抵扣优惠券",
+                          "没扣掉券钱", "券还没扣", "没算佣金", "不考虑手续费"):
+            text = f"B单件利润21元，{qualifier}，A利润6元"
+            claims, unclear = parse_message(text, self.cat, "华东", coupon=3500)
+            self.assertEqual([(c["sku"], c["claimed"]) for c in claims], [("A", 600)], text)
+            self.assertTrue(any("暂不采纳" in u["reason"] for u in unclear))
+        for clause in ("B利润21元，已扣除优惠券", "B利润21元，已计入手续费",
+                       "B利润21元，费用保持不变"):
+            self.assertTrue(parse_message(clause, self.cat, "华东", coupon=3500)[0])
+
+    def test_followups_compare_the_right_measure_and_conditions(self):
+        from copy import deepcopy
+        from promotion.joint import ReplyTape, Meeting
+        from unittest.mock import Mock
+        model = Mock(mode="local-llm")
+        model.name = "test"
+        model.request.return_value = dict(choices=[dict(message=dict(content="财务"))],
+                                          usage=dict(prompt_tokens=50, completion_tokens=1))
+        for strategy in ("dynamic", "round-robin"):
+            for text, expected in (("如果不发券，能多赚多少？", "重新计算"),
+                                   ("如果把券费减半，利润会增加吗？", "重新计算"),
+                                   ("如果没有优惠券，利润会是多少？", "重新计算"),
+                                   ("假设多给点优惠，能多赚多少？", "重新计算"),
+                                   ("如果把活动总量翻倍，利润是多少？", "重新计算"),
+                                   ("预算不变，如果仓库多供一些，能增加多少利润？", "重新计算"),
+                                   ("如果C和B同时断供，能补齐吗？", "单款"),
+                                   ("如果两款同时断货能否补齐？", "单款"),
+                                   ("利润最高和分散供货之间，差多少件？", "总量均为")):
+                s = self._question_session(strategy)
+                before = deepcopy((s.selected, s.options, s.caps, s.issue, s.probe))
+                tape = ReplyTape(model)
+                s.step(dict(kind="message", value=text), tape)
+                self.assertIn(expected, s.trace.index[s.last]["data"]["text"])
+                if "多少件" not in text:
+                    self.assertFalse(tape.log)
+                self.assertEqual(before, (s.selected, s.options, s.caps, s.issue, s.probe))
+                replay = Meeting(self.cat, s.parent)
+                for turn in s.history:
+                    replay.step(turn["event"], ReplyTape(None, turn))
+                self.assertEqual(s.dump(), replay.dump())
+            for text, field in (("这次活动总利润是多少？", "profit"),
+                                ("按现在选的方案，能赚多少钱？", "profit"),
+                                ("当前方案发券总共花了多少元？", "spend")):
+                s = self._question_session(strategy)
+                s.step(dict(kind="choose", value="saving"), ReplyTape(Model()))
+                s.step(dict(kind="message", value=text), ReplyTape(model))
+                self.assertIn(f"{s.selected[field]/100:.2f} 元", s.trace.index[s.last]["data"]["text"])
+
+    def test_lost_profit_threshold_uses_actual_substitution_and_strict_greater_than(self):
+        from promotion.joint import ReplyTape
+        from unittest.mock import Mock
+        for st in ("dynamic", "round-robin"):
+            for label in ("库存", "财务"):
+                model = Mock(mode="local-llm")
+                model.name = "test"
+                model.request.return_value = dict(choices=[dict(message=dict(content=label))],
+                                                  usage=dict(prompt_tokens=50, completion_tokens=1))
+                for amount, result in [("一千", "降幅超过"), ("1754.99", "降幅超过"),
+                                       ("1755", "降幅未超过"), ("1755.01", "降幅未超过")]:
+                    s = self._question_session(st)
+                    prev = s.selected.copy()
+                    text = f"如果C缺货，利润减少会超过{amount}元吗？"
+                    s.step(dict(kind="message", value=text), ReplyTape(model))
+                    self.assertIn(result, s.trace.index[s.last]["data"]["text"])
+                    self.assertEqual(prev, s.selected)
+
     def test_cost_and_outage_questions_leave_plan_intact(self):
         from copy import deepcopy
         from promotion.joint import ReplyTape

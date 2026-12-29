@@ -85,6 +85,13 @@ def _different_basis(clause, product, discount, fields):
     return False
 
 
+_OMITTED = re.compile(
+    r"(?:不|未|没|没有)(?:再)?(?:考虑|抵扣|扣除|扣掉|扣减|计入|减掉|减去|算上|算入|算|含|包含|包括|计算|使用|发放?|用)?"
+    r"(?:了|这张|本次的?)?(?:优惠券|通用券|券额|券费|券钱|券|优惠|"
+    r"(?P<fee>佣金|手续费|服务费|税费?|平台扣点|抽成|物流费|运费|配送费|包装费))"
+    r"|(?:用券|发券|抵扣优惠券)(?:之|以)前|(?:优惠券|券额|券费|券)(?:还)?(?:没|未)(?:扣|抵扣|算|用)")
+
+
 def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
     """A margin only verifies against the same catalog and campaign terms."""
     margins = {c["sku"] for c in claims if c["metric"] == "margin"}
@@ -106,7 +113,8 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
         # a margin it belongs to the claim parser, not to the cost basis.
         changed = price_field and _UPDATE.match(clause)
         component = policy >= 54 and _unpriced_component(clause)
-        price_field = component or bool(fields.search(clause))
+        omissions = list(_OMITTED.finditer(clause)) if policy >= 57 else []
+        price_field = component or bool(omissions) or bool(fields.search(clause))
         if not (price_field or _DIFFERENT_RULE.search(clause) or changed):
             scope = named if "利润" in clause else set()
             continue
@@ -115,7 +123,8 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
             covered.add(part.strip())
         for sku in margins & scope:
             discount = coupon(sku) if callable(coupon) else coupon
-            if changed or component or _different_basis(clause, catalog.products[sku], discount, fields):
+            if (changed or component or any(m["fee"] or discount != 0 for m in omissions)
+                    or _different_basis(clause, catalog.products[sku], discount, fields)):
                 held.add(sku)
                 covered.add(part.strip())
     kept = [c for c in claims if c["metric"] != "margin" or c["sku"] not in held]

@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 37
+PREFERENCE_VERSION = 38
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -985,9 +985,30 @@ def _spending_warning(text, plan, budget):
     return None
 
 
+def _prohibition(clause, size):
+    """Keep the scope of a negation before splitting compound preferences."""
+    ban = r"(?:不能|不要|不许|不准|不得|不可|禁止|不允许|别|勿)"
+    action = r"(?:上架|选择|选用|使用|选|用|卖|上|参加|参与)"
+    together = r"(?:一起|同时|一同|一块儿?)"
+    match = re.fullmatch(ban + rf"(?:再)?(?:只|仅)(?:能|允许)?{action}?" + size, clause)
+    if match:
+        return f"超过{match[1]}款"
+    # A leading subject ("两款不能同时卖") may refer to two particular
+    # products. Preserve the existing mutual-exclusion clarification.
+    match = (re.fullmatch(ban + together + action + size, clause)
+             or re.fullmatch(ban + size + together + action + r"(?:活动)?", clause))
+    if match:
+        return f"少于{match[1]}款"
+    match = re.fullmatch(ban + action + size, clause)
+    if match:
+        return f"不能选{match[1]}款"
+
+
 def _limit_clause(clause, version):
     """Normalize explicit instructions, not hypotheticals or soft preferences."""
     size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
+    if version >= 38 and (limit := _prohibition(clause, size)):
+        return limit
     head = r"(?:商品|产品)?(?:上架|参与|参加活动|选用|使用|活动)?(?:商品|产品)?(?:款数|种类|数量)?"
     if version >= 33:
         clause = re.sub(r"(?:只|仅)(?:准许?|许|可|允许|能|限)(?=上|选|用|使用|挑|卖|搭配|包含|放|推荐|安排|有|[0-9一二两三四五])",
@@ -1054,6 +1075,19 @@ def _limit_clause(clause, version):
         return "不发通用券" if disabled[1].startswith("通用") else "不发追加券"
     budget = r"(?:券费|优惠券|发券)?预算"
     ban = r"(?:不能|不要|不可|不允许|不得|禁止|别|不许|不准)"
+    if version >= 38:
+        # Only qualitative reserves mean at least one cent. A stated amount
+        # or percentage must never be weakened into a symbolic balance.
+        reserve = r"(?:预留|保留|留出|留有|留下|剩下|留|剩)"
+        part = r"(?:一点儿?|一些|一部分|部分|点儿?|些|少量)"
+        must = r"(?:至少|一定要|务必|必须|应当|需要|要|需|得|还要){0,2}"
+        balance = r"(?:余量|余额|结余|余地|剩余|余款|钱|空间|机动资金)"
+        if re.fullmatch(
+                rf"(?:给|为)?{budget}{must}(?:{reserve}(?:{part}{balance}?|{balance})|有{balance})|"
+                rf"{must}{reserve}{part}(?:的)?{budget}(?:作为备用|备用|应急)?|"
+                rf"券费{ban}(?:刚好|正好|恰好)?等于{budget}|"
+                rf"{ban}(?:花掉|用掉|用完|花完)(?:全部|所有|整笔)的?{budget}", clause):
+            return "预算不能用完"
     if re.fullmatch(ban + r"(?:再)?(?:追加|增加|额外发放?)(?:任何|额外的?)?(?:补贴|优惠券|券)", clause):
         return "不发追加券"
     spend = r"(?:(?:全部|都|全)?(?:用尽|花尽|耗尽|用光|花光|用完|花完|用满)|(?:全部|都|全)(?:花|用)(?:掉|了))"
@@ -1134,7 +1168,9 @@ def _hard_aliases(text, version):
                      r"如果|假设|假如|要是|请问|能否|是否|比如|例如|[?]|[吗呢][。!]?$", sentence):
             continue
         simultaneous = "同时"
-        if version >= 35:
+        if version >= 38:
+            simultaneous += r"(?!使用|发|用|享受|核销|抵扣|上|选|卖|参加|参与)"
+        elif version >= 35:
             simultaneous += r"(?!使用|发|用|享受|核销|抵扣)"
         elif version == 34:
             simultaneous += r"(?!使用|发|用|享受)"
@@ -1354,6 +1390,11 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
             if re.search(r"如果|假设|假如|举例|比如|例如|请问|能否|是否|[?？]|[吗呢]$|取消|撤回|作废|"
                          r"不要求|没有要求|没要求|不强求|不用限制|不限制|不必|无需|不需要|尽量|最好|希望|可以不", clause):
                 continue
+            if version >= 38 and "预算" in clause and re.search(
+                    r"预留|保留|留出|留有|留[个点一几些部]|留得|余额|余量|有剩余|剩下|有结余", clause):
+                # Never resolve an unparsed reserve by choosing a ranking.
+                if not re.search(r"不用留|不必留|无需留|不留|不需要留|不用预留", clause):
+                    return "terms"
             if re.search(r"最多|至多|至少|最少|不超过|不得超过|只让|只允许|只准|只能|必须|"
                          r"(?:不能|不得|别|不许|不要|不允许).{0,6}(?:让|超过|少于|多于|低于)", clause) and re.search(
                     r"[一二两三四五六七八九十0-9]+个?(?:款|种)(?:商品|产品)?(?:参与|参加|入选|加入)", clause):

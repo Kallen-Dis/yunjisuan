@@ -20,7 +20,30 @@ LABELS.update(dict.fromkeys(("支出", "节省", "费用", "花费", "券费", "
 LABELS.update(dict.fromkeys(("库存", "备货", "供货", "数量"), "peak"))
 
 
-def pair(text, current):
+def needs_new_terms(text):
+    """A financial comparison is meaningful only at constant campaign terms."""
+    # Remove explicit names so that switching to 券费最低 is never a change of coupon.
+    rest = PLAN.sub("", text)
+    outage = re.search(r"断供|停供|断货|缺货|没货|供不上", rest)
+    if outage:
+        # The cost change is an output of this simulation.
+        rest = re.sub(r"(?:券费|补贴)(?:会)?(?:提高|降低|增加|减少)多少", "", rest)
+    if re.search(
+        r"(?:取消|停发|去掉|不再|不|没有|免除|调整|改|换|提高|降低|增加|减免|少发|多发)"
+        r"(?:发放?|使用|提供|用|给|掉)?(?:任何|所有|一半)?(?:优惠券|通用券|追加券|券额|券费|预算|补贴|券)"
+        r"|(?:优惠券|通用券|追加券|券额|券费|券|预算|补贴|成本|售价|利润底线|限量|总量|目标|数量)"
+        r"(?:再|都|全部|分别)?(?:取消|减半|翻倍|加倍|调高|调低|提高|降低|不发|停发|少发|多发|为零|清零|变成|改为|改成|涨到|降到)"
+        r"|无券|零补贴|打折|涨价|降价|换券", rest
+    ):
+        return True
+    # Unknown financial assumptions must not fall through to the default
+    # profit-vs-saving comparison. Named offers and outages have their own checks.
+    return bool(not outage and not PLAN.search(text)
+                and re.search(r"如果|假如|假设|若|要是|倘若|万一|一旦", text)
+                and re.search(r"券|优惠|预算|补贴|利润|挣|赚|收入|费用|成本|开销", text))
+
+
+def pair(text, current, *, quantity_query=False):
     """Keep the operands grounded in the message, separate from the measure."""
     text = re.sub(r"\s+", "", text)
     if re.search(r"断供|停供|缺货|断货|没货|供不上|盘点|复点|售罄|库存|预算|折扣|优惠券|预留|限量"
@@ -45,6 +68,8 @@ def pair(text, current):
     query = re.sub(r"^(?:的?(?:方案|办法|分法)|相比|比起来|比|[，,、]|到底|预计|能|会)*", "", tail)
     rest = prefix + middle + tail
     explicit = [k for k, cue in CUES.items() if re.search(cue, rest)]
+    if quantity_query and "peak" not in explicit and re.search(r"(?:多少|几)件", rest):
+        explicit.append("peak")
     # For conversational questions the model may suggest which figure to lead
     # with. Keep both financial figures when the wording is inconclusive.
     soft = re.search(r"落袋|进账|到手|烧钱|垫|开支|掏|贴钱|钱包|负担|压力|压货|压在|扛|集中|挤在", rest)

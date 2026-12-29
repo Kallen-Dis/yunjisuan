@@ -226,6 +226,42 @@ class HardPreferenceTests(unittest.TestCase):
             self.assertIsNone(assortment_warning(text, dict(units="ABC", spend=900000),
                                                 budget=900000, version=36))
 
+    def test_hard_limits_survive_choice_replay_and_recalculation(self):
+        for s in self.meetings("两款不能同时卖", quantity=100):
+            for goal in ("profit", "saving", "balance"):
+                with self.assertRaisesRegex(ValueError, "未计入"):
+                    self.step(s, "choose", goal)
+        for text in ("不许选三款", "禁止选择三款", "不要三款一起上", "不能同时上三款",
+                     "至少留一点预算", "券费不能等于预算", "预算留点余量",
+                     "预留部分预算，利润优先", "不准三款同时参加，预算至少要留一点"):
+            for s in self.meetings(text):
+                before = deepcopy(s.dump())
+                with self.assertRaises(ValueError, msg=text):
+                    self.step(s, "choose", "profit")
+                self.assertEqual(before, s.dump())
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.assertEqual(s.selected["spend"], 800000)
+                self.check_replay(s)
+
+    def test_zero_supply_gaps_are_not_reported_as_a_unique_worst_outage(self):
+        for s in self.meetings(""):
+            self.step(s, "choose", "balance")
+            self.assertTrue(all(r["capacity_without"] == 400 for r in s.probe))
+            text = " ".join(r["data"]["text"] for r in s.trace.records if r["kind"] == "message")
+            self.assertIn("缺口均为 0 件", text)
+            self.assertNotIn("影响最大", text)
+            self.check_replay(s)
+
+    def test_negation_applies_to_only_not_to_the_number(self):
+        for s in self.meetings("不许只选一款", quantity=100):
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "profit")
+            self.step(s, "choose", "balance")
+            self.assertGreater(len(s.selected["units"]), 1)
+            self.step(s, "finish")
+            self.check_replay(s)
+
     def test_limits_do_not_turn_questions_into_orders(self):
         for text in ("最多只让两款参与活动吗？", "如果预算不要刚好花完呢？", "尽量只让两款参与活动",
                      "最多只让两款参与活动，撤回这个要求", "预算不要刚好花完，取消这个限制",
