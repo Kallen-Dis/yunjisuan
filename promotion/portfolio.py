@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 41
+PREFERENCE_VERSION = 42
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -243,9 +243,30 @@ def exact_spend(req, rows, group, maximum, other):
     return 0, None
 
 
-def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
-    # Only B carries an extra charge. Reserve one unit per required SKU,
-    # maximize units first, then fill by decreasing margin at that quantity.
+def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION, goal="profit"):
+    """Maximize supply, then apply the requested ranking under the original limits."""
+    if goal not in GOALS:
+        raise ValueError("未知的组合排序目标。")
+    if goal == "balance":
+        # Spending the whole budget can rule out intermediate quantities.
+        # Instead, find the maximum once and search the *peak*, which is
+        # monotone even with exact spending and a fixed number of SKUs.
+        best = constrained_backup(req, rows, limits, version=version)
+        if not best:
+            return None
+        lo, hi = 1, best["peak"]
+        while lo < hi:
+            peak = (lo + hi) // 2
+            clipped = {k: dict(row, free=min(row["free"] or 0, peak)) for k, row in rows.items()}
+            trial = constrained_backup(req, clipped, limits, version=version)
+            if trial and trial["quantity"] == best["quantity"]:
+                best, hi = trial, trial["peak"]
+            else:
+                lo = peak + 1
+        return best
+    # Only B carries an extra charge. Reserve one unit per required SKU
+    # and allocate the remaining units at the chosen price or profit priority.
+    saving = goal == "saving"
     sizes, budget = limits[:2]
     restrictions = limits[2] if len(limits) > 2 else set()
     if "base" in restrictions and req.coupon:
@@ -277,7 +298,8 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
             if fixed:
                 take["B"] = fixed
             left = units - sum(take.values())
-            for k in sorted(group, key=lambda k: (-rows[k]["margin"], rows[k]["coupon"])):
+            for k in sorted(group, key=lambda k: (rows[k]["coupon"] if saving else 0,
+                                                   -rows[k]["margin"], rows[k]["coupon"])):
                 if k == "B" and fixed:
                     continue
                 cap = rows[k]["free"]
@@ -289,7 +311,7 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
             plan = offer(take, rows)
             if left or assortment_warning(req.preference, plan, budget=req.budget, version=version):
                 raise ValueError("替代分配未满足原活动条件。")
-            score = (units, plan["profit"], -plan["spend"], -size)
+            score = (units, -plan["spend"] if saving else 0, plan["profit"], -plan["spend"], -size)
             if best is None or score > rank:
                 best, rank = plan, score
     return best
@@ -387,24 +409,31 @@ def allocation_note(req, trial):
     return text + "此分配仅供核对，未选为活动方案。"
 
 
-def outage_review(cat, req, rows, selected, *, enforce=True, version=PREFERENCE_VERSION):
+def outage_review(cat, req, rows, selected, *, enforce=True, version=PREFERENCE_VERSION, goal="profit"):
     """Try each single outage separately, including tied allocations."""
+    if goal not in GOALS:
+        raise ValueError("未知的组合排序目标。")
     cases = []
     limits = backup_limits(req, version=version) if enforce else None
     for sku, loss in selected["units"].items():
         reduced = dict(rows)
         reduced[sku] = dict(rows[sku], free=0)
         if limits is not None:
-            fallback = constrained_backup(req, reduced, limits, version=version)
+            fallback = constrained_backup(req, reduced, limits, version=version, goal=goal)
             cap = fallback["quantity"] if fallback else 0
         else:
             cap = maximum(req, reduced)
-            fallback = solve(replace(req, quantity=cap), reduced) if cap else None
+            fallback = solve(replace(req, quantity=cap), reduced, goal) if cap else None
         if cap:
             target = replace(req, quantity=cap)
             if not fallback or sku in fallback["units"]:
                 raise ValueError("断供商品未正确排除。")
             verify(cat, target, fallback)
+            if any(n > (reduced[k]["free"] or 0) for k, n in fallback["units"].items()):
+                raise ValueError("替代分配超过已核实的可售量。")
+            if enforce and req.preference and assortment_warning(
+                    req.preference, fallback, version=version, terms=req, budget=req.budget):
+                raise ValueError("替代分配未满足原活动条件。")
         cases.append(dict(sku=sku, loss=loss, capacity_without=cap, backup=fallback))
     return sorted(cases, key=lambda c: (c["capacity_without"], -c["loss"], c["sku"]))
 
@@ -1280,6 +1309,54 @@ def _limit_clause(clause, version):
     return None
 
 
+def _stopped_voucher(clause, previous, following):
+    """Only a definite stop for the whole named voucher affects the offer."""
+    if "券" not in clause:
+        return None
+    clause = re.sub(r"^(?:本次活动|这次活动|本次|这次|本轮|全场|目前|现在|请|要求|必须)+", "", clause)
+    clause = re.sub(r"(通用|基础|额外|追加|附加)(?=[和与及、](?:通用|基础|额外|追加|附加)(?:优惠)?券)",
+                    r"\1券", clause)
+    base = r"(?:通用|基础)(?:优惠)?券"
+    extra = r"(?:追加|额外|附加)(?:优惠)?券"
+    pair = rf"(?:{base}[和与及、]{extra}|{extra}[和与及、]{base}|双券|两种券)"
+    name = rf"(?:{pair}|{base}|{extra}|(?:所有|全部)?(?:优惠)?券)"
+    stop = r"(?:停发|停用|暂停(?:发放|使用)?|停止(?:发放|使用)|取消(?:发放|使用)?|作废|停)"
+    exhausted = r"(?:发完|用完|领完|用光|发光|耗尽|没(?:有)?了)"
+    state = r"(?:已经|已|现在|目前|本次|本轮|暂时|先)?"
+    after = re.fullmatch(rf"({name})(?:都|均|全部)?{state}(?:{stop}|{exhausted})了?", clause)
+    before = re.fullmatch(rf"{state}(?:{stop}|{exhausted}|没(?:有)?)了?({name})了?", clause)
+    if not (after or before):
+        return None
+    subject = (after or before)[1]
+    # An empty result means this is not an active restriction. Do not let
+    # older, context-free aliases reapply the same stop.
+    if (re.match(r"^(?:如果|假如|假设|若|万一|要是|比如|例如|假定|仅当|当|请问|是否)", previous)
+            or re.fullmatch(r"(?:是吗|对吗|行吗|可以吗|可行吗|能做到吗|真的吗)[?]*", following)):
+        return ""
+    following = re.sub(r"^(?:不过|但是|但|现在|目前|现|刚才|后来|我)+", "", following)
+    if re.fullmatch(r"(?:已|已经)?(?:撤回(?:这(?:条|项|个)(?:限制|要求|说法))?|说错了)了?[。!]?", following):
+        return ""
+
+    def scope(voucher):
+        if re.fullmatch(extra, voucher):
+            return {"extra"}
+        if re.fullmatch(base, voucher):
+            return {"base"}
+        return {"base", "extra"}
+
+    # Restoring only one of two stopped vouchers must leave the other off.
+    stopped = scope(subject)
+    restored = re.fullmatch(rf"({name})?(?:已经|已|又|重新)?"
+                            rf"(?:恢复(?:使用|发放)?|可以(?:使用|发放|用))了?({name})?[。!]?", following)
+    if restored:
+        stopped -= scope(restored[1] or restored[2] or subject)
+    if not stopped:
+        return ""
+    if len(stopped) == 2:
+        return "不发券"
+    return "不发追加券" if "extra" in stopped else "不发通用券"
+
+
 def _voucher_scope(clause):
     """Distinguish a ban on all vouchers from a ban on using two together."""
     clause = re.sub(r"^(?:请|要求|必须|一定要|务必|本次活动|这次活动|本次|这次|全场|一律)+", "", clause)
@@ -1455,6 +1532,8 @@ def _hard_aliases(text, version):
                        r"(?:不许|不要|禁发|取消|不准|不发|不再)(?!求)|"
                        r"(?:每件|每款|各款|单件|全场)|(?:这)?[两二2](?:种|类|张)(?:优惠)?券|"
                        r"双券|(?:通用|优惠|额外|追加)券(?=和|与|及|均|都|不得|不能|禁用|取消))")
+        if version >= 42:
+            subject = rf"(?:{subject}|停发|停用|暂停|(?:通用|追加|额外|优惠)券(?:已经|已|停|暂停|取消|用完|发完))"
         compact, count = re.subn(
             rf"(?:并且|而且|但是|但|并|且|以及|还要|还需|同时|、)(?:要|需)?(?={subject})", ",", compact)
         changed = changed or bool(count or joined)
@@ -1480,6 +1559,14 @@ def _hard_aliases(text, version):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
             # Only a complete directive such as 取消优惠券 can change a
             # voucher rule. 取消这个要求 still withdraws the previous clause.
+            if version >= 42 and "券" in clause:
+                previous = next((v for v in reversed(parts[:i:2]) if v), "")
+                following = next((v for v in parts[i+2::2] if v), "")
+                stopped = _stopped_voucher(clause, previous, following)
+                if stopped is not None:
+                    parts[i] = stopped
+                    changed = True
+                    continue
             if version >= 41 and (directive := _voucher_scope(clause)):
                 parts[i] = directive
                 changed = True
@@ -2114,7 +2201,8 @@ def preference_call(req, model, *, version=PREFERENCE_VERSION):
         content = response_text(reply)
         usage = reply["usage"]
         counts = [usage[k] for k in ("prompt_tokens", "completion_tokens")]
-        if any(type(v) is not int or v <= 0 for v in counts) or len(content) > 512:
+        if (any(type(v) is not int or v <= 0 for v in counts)
+                or counts[1] > request["max_tokens"] or len(content) > 512):
             raise ValueError("模型返回内容不完整")
     except (KeyError, IndexError, ValueError, TypeError, RuntimeError, OSError, AttributeError):
         return dict(route="unavailable", goal=None, request=request)

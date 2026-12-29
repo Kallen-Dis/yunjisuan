@@ -1,5 +1,8 @@
 """Read-only comparisons between two offers in the same promotion."""
 import re
+from dataclasses import replace
+
+from .portfolio import backup_limits, interpret
 
 
 NAMES = {"profit": "利润优先", "saving": "券费最低", "balance": "分散供货"}
@@ -18,6 +21,63 @@ CUES = {
 LABELS = dict.fromkeys(("利润", "利润差", "收益", "收入", "亏损"), "profit")
 LABELS.update(dict.fromkeys(("支出", "节省", "费用", "花费", "券费", "补贴", "开销"), "spend"))
 LABELS.update(dict.fromkeys(("库存", "备货", "供货", "数量"), "peak"))
+
+
+_OUTAGE_RANKING = re.compile(
+    r"(?P<saving>(?:券费|发券成本)(?:最低|最少|优先|最小化)|省钱|最少钱|最低券费|(?:最省|节省|少花|少用)券费)"
+    r"|(?P<profit>(?:总)?利润(?:最高|最大化?|优先)|最高利润|最赚钱|赚得最多)"
+    r"|(?P<balance>分散(?:供货|分配|方案)?|均衡(?:供货|分配|方案)?|均摊|平均(?:分配|供货)|单款峰值最低|匀着卖|摊开卖)"
+    r"|(?P<current>(?:仍|继续|照旧|依旧|还是)?(?:沿用|保留|照|按|用|维持|遵循|保持)"
+    r"(?:原来|原先|原有|原|现在|现有|当前|之前|已选)的?(?:目标|优先级|偏好|排序|策略|方案|原则|标准))"
+)
+
+
+def outage_ranking(text, current, request, version):
+    """Keep the requested ranking separate from the metric being asked about."""
+    q = re.sub(r"\s+", "", text)
+    # These conditions would require a different feasible set. The present
+    # trial removes one SKU and keeps the campaign's other terms unchanged.
+    fixed = r"(?:实际)?(?:券费(?!预算)|发券费用|用券金额|补贴支出|分配比例|各款件数|配比|占比)"
+    if re.search(
+        rf"{fixed}(?:仍然?|保持|维持|必须|需要|要|都|也)?(?:不变|一样|相同|不增加|不多花|不能增加)"
+        rf"|(?:保持|保留|维持|沿用|按照?)(?:原来|原有|原|现有|当前|之前)?的?{fixed}(?!最低|最少|优先)"
+        r"|(?:只|仅|至少|至多|最多|不少于|不超过|限定|必须|限)(?:保留|上架|使用|选用|选择|选|用|上|留|卖)?"
+        r"(?:单|[两一二三四五六七八九十\d]+)(?:款|种|个商品|个产品)"
+        r"|(?:预算|库存|余量|单价|可售量|可供量|供货量|目标|数量|限量|预留|成本|底线|券额|上架款数)"
+        r"[^,，。；;利润券费]{0,5}(?:一半|减半|翻倍|加倍|打折|打[一二三四五六七八九\d]折|降低|上调|下调|降至|提高|减少|缩小|减到|涨|减去|改为|改成)"
+        r"|(?:取消|禁用|不再|不用|不要|停发|禁止|不发|不能用|不许)(?:使用|发放|发|用)?(?:任何|所有)?"
+        r"(?:优惠券|通用券|追加券|额外补贴|补贴|叠券|叠加)"
+        r"|(?:追加券|通用券|补贴|优惠券)(?:也|都|已)?(?:停发|用完|取消|不用|不能用)"
+        r"|(?:不变|保持|原有|原来|固定).{0,4}(?:比例|占比|配比)"
+        r"|(?:券费|预算|补贴)(?:应当|要|必须|仍|需|需要)?(?:有剩余|留余量|用完|花完|用尽|维持原样|保持原样)"
+        r"|(?:不|禁止|不要)(?:再)?(?:额外|另外|单独)(?:补贴|发券|加券|用券)"
+        r"|(?:各款|每款)(?:优惠|券额|补贴)(?:相同|一致|一样)", q
+    ):
+        return None, "请先在“调整组合条件”中核对附加限制，再单独询问一款商品断供的影响。"
+    goals = set()
+    for match in _OUTAGE_RANKING.finditer(q):
+        if re.search(r"(?:不|不要|不再|别|不必|无需|禁止|不用|不想|不允许|不考虑|排除)"
+                     r"(?:再|优先|按|选|选择|用|采用|考虑|以|追求|继续){0,3}$", q[:match.start()]):
+            return None, "请明确断供后要采用的分配目标。"
+        goals.add(current if match.lastgroup == "current" else match.lastgroup)
+    # Separate instructions from the metric requested. “利润会降多少” does
+    # not mean the user wishes to lower profit. Reuse the campaign parser for
+    # standalone instructions instead of treating new constraints as goals.
+    for clause in re.split(r"[,，。；;]|(?:断供|停供|断货|缺货|没货|供不上)了?", q):
+        if not clause or re.search(r"[A-Za-z？?]|多少|几件|能否|怎么办|够不够|吗|哪款|哪种", clause):
+            continue
+        if backup_limits(replace(request, preference=clause), version=version) is not None:
+            return None, "请先核对上架款数、券种和券费限制，再试算断供影响。"
+        if _OUTAGE_RANKING.search(clause):
+            continue
+        goal, route = interpret(clause, version=version)
+        if route == "explicit":
+            goals.add(goal)
+        elif re.search(r"按|以.+为|优先|不许|不得|希望|要求|务必|必须|尽量|至少|最多|只用|只要|维持", clause):
+            return None, "请先说明要按利润最高、券费最低还是分散供货试算，并在组合条件中核对其他限制。"
+    if len(goals) > 1 or None in goals:
+        return None, "请一次指定一个断供后的分配目标，可选利润最高、券费最低或分散供货。"
+    return next(iter(goals), "profit"), None
 
 
 def needs_new_terms(text):

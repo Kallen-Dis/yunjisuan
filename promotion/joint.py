@@ -74,15 +74,55 @@ class ReplyTape:
         self.log = []
         self.mode = saved["mode"] if saved is not None else model.mode
         self.name = saved["name"] if saved is not None else getattr(model, "name", "offline")
+        self.prior = ()
+        self.reused = 0
+        if saved is not None:
+            require(isinstance(saved["calls"], list), "模型调用记录格式无效")
+            for call in saved["calls"]:
+                self.check_call(call)
+
+    @staticmethod
+    def check_call(call):
+        """Check the accounting independently of the business decision."""
+        require(isinstance(call, dict) and isinstance(call.get("request"), dict), "模型请求记录无效")
+        limit = call["request"].get("max_tokens")
+        a, b = call.get("inputs"), call.get("outputs")
+        require(all(type(n) is int for n in (limit, a, b)) and limit > 0, "模型用量格式无效")
+        fields = {"request", "inputs", "outputs"}
+        if call.get("failed") is True:
+            fields.add("failed")
+            if call.get("truncated") is True:
+                fields.add("truncated")
+                require(a > 0 and b == limit, "截断记录无效")
+            elif call.get("discarded") is True:
+                fields.add("discarded")
+                require(a > 0 and 0 <= b <= limit, "未采纳的模型回复用量无效")
+            else:
+                require(a == b == 0, "失败请求的用量状态无效")
+        else:
+            fields.add("reply")
+            text = call.get("reply")
+            require(a > 0 and 0 < b <= limit and isinstance(text, str) and text.strip()
+                    and len(text) <= 512, "模型原答或用量无效")
+        require(set(call) == fields, "模型记录字段不符")
 
     def request(self, payload, *, record_limit=False):
+        # Only the previous preference classification in this meeting is eligible.
+        # Compare the entire request, including model, examples and output limit.
+        if self.reused < len(self.prior) and same_value(self.prior[self.reused]["request"], payload):
+            rec = self.prior[self.reused]
+            self.reused += 1
+            return self.response(rec)
+        self.prior = ()
         if self.saved is None:
+            metered = False
             try:
                 reply = self.model.request(payload)
                 usage = reply["usage"]
                 a, b = usage["prompt_tokens"], usage["completion_tokens"]
+                metered = (type(a) is int and a > 0 and type(b) is int and 0 <= b <= payload["max_tokens"])
                 choices = reply.get("choices")
-                if (record_limit and isinstance(choices, list) and len(choices) == 1
+                if (isinstance(choices, list) and len(choices) == 1
                         and isinstance(choices[0], dict) and choices[0].get("finish_reason") == "length"
                         and all(type(i) is int and i > 0 for i in (a, b)) and b == payload.get("max_tokens")):
                     # The incomplete text is never used as a vote, even if it starts with a valid role.
@@ -90,7 +130,7 @@ class ReplyTape:
                 else:
                     text = response_text(reply)
                     require(
-                        len(text) <= 512 and all(type(i) is int and i > 0 for i in (a, b)),
+                        len(text) <= 512 and metered and b > 0,
                         "模型返回无效",
                     )
                     rec = dict(request=payload, reply=text, inputs=a, outputs=b)
@@ -103,15 +143,16 @@ class ReplyTape:
                 OSError,
                 AttributeError,
             ):
-                rec = dict(request=payload, failed=True, inputs=0, outputs=0)
+                rec = (dict(request=payload, failed=True, discarded=True, inputs=a, outputs=b)
+                       if metered else dict(request=payload, failed=True, inputs=0, outputs=0))
         else:
             rec = self.saved["calls"][len(self.log)]
             require(same_value(rec["request"], payload), "模型请求与原输入不符")
-            if "truncated" in rec:
-                require(record_limit and rec["truncated"] is True and rec.get("failed") is True
-                        and type(rec.get("inputs")) is int and rec["inputs"] > 0 and "reply" not in rec
-                        and same_value(rec.get("outputs"), payload["max_tokens"]), "截断记录无效")
         self.log.append(rec)
+        return self.response(rec)
+
+    @staticmethod
+    def response(rec):
         if rec.get("failed"):
             raise RuntimeError("模型不可用")
         return dict(
@@ -145,6 +186,7 @@ class Meeting:
         self.turns = 0
         self.active = {}
         self.history = []
+        self.preference_source = None
         self.strict_review = True
         self.review_version = PREFERENCE_VERSION
         self.req = None
@@ -383,11 +425,11 @@ class Meeting:
             peer = opts.get("balance") if role == "pricing" else None
             if peer and other:
                 verify(self.cat, q, peer)
-                delta = peer["spend"] - other["spend"]
+                savings = peer["spend"] - other["spend"]
                 msg += "库存建议的分配也满足预算。" + (
                     "两案券费相同。"
-                    if not delta
-                    else "与库存建议相比可再节约" + money(delta) + "。"
+                    if not savings
+                    else "与库存建议相比可再节约" + money(savings) + "。"
                 )
             review.append(
                 self.say(role, msg, dict(issues=issues, alternative=other, peer=peer), [d])
@@ -399,6 +441,14 @@ class Meeting:
                     verify(self.cat, q, candidate)
                     opts[goal] = candidate
         require(len(opts) in (0, 3), "三种目标的可行性不一致")
+        source = self.preference_source
+        if "preference" in delta or not opts or self.explicit:
+            source = self.preference_source = None
+        if source and (tape.saved is None or "preference_source" in tape.saved):
+            prior = self.history[source["turn"] - 1]
+            if (tape.mode == prior["mode"] == "local-llm" and tape.name == prior["name"]
+                    and prior.get("preference_control") == version):
+                tape.prior = prior["calls"]
         decision = dict(route="blocked", goal=None)
         if opts and self.explicit:
             decision = dict(goal=self.explicit, route="manual")
@@ -485,9 +535,21 @@ class Meeting:
         decision = check_allocation(q, opts, decision, version=version)
         if decision.get("constraint"):
             self.explicit = None
+        if tape.reused:
+            # This decision still runs against the freshly solved offers.
+            # Keep the original usage on the source turn, never charge it twice.
+            decision.pop("input_tokens", None)
+            decision.pop("output_tokens", None)
+            decision["source"] = source["objective"]
+            review.append(source["objective"])
         proof = self.trace.add(
             "objective", dict(decision=decision, offers=opts), [self.event, *review]
         )
+        if tape.log:
+            self.preference_source = None
+            if (not tape.reused and decision["route"] in ("agreement", "suggestion")
+                    and all(not c.get("failed") for c in tape.log)):
+                self.preference_source = dict(turn=len(self.history) + 1, objective=proof)
         self.goal = decision["goal"]
         self.options = opts
         self.issue = decision["route"]
@@ -780,11 +842,13 @@ class Meeting:
         current_profit = False
         loss_limit = None
         compare_supply = False
+        outage_goal = "profit"
         if policy >= 42 and len(text) <= 100:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
             compact = re.sub(r"\s+", "", text)
-            if policy >= 57 and self.selected and re.search(r"[?？]|多少|能否|吗$", compact):
+            query = r"[?？]|多少|哪款|怎么办|够不够|能否|哪种|吗" if policy >= 62 else r"[?？]|多少|能否|吗$"
+            if policy >= 57 and self.selected and re.search(query, compact):
                 # The three offers have identical terms. They cannot price a
                 # different activity, even if the classifier votes for finance.
                 if comparison.needs_new_terms(compact):
@@ -792,6 +856,13 @@ class Meeting:
                                          "现有方案的差额不适用于这次假设。当前方案未变。",
                                          dict(reviewer=None), [self.event, self.last, self.scope])
                     return True
+                if policy >= 62 and re.search(r"断供|停供|断货|缺货|没货|供不上", compact):
+                    outage_goal, reason = comparison.outage_ranking(compact, self.goal, self.req,
+                                                                   self.review_version)
+                    if reason:
+                        self.last = self.say("planner", reason + "当前方案未变。",
+                                             dict(reviewer=None), [self.event, self.last, self.scope])
+                        return True
                 if (re.search(r"如果|假如|假设|万一|若|要是", compact)
                         and re.search(r"断供|停供|断货|缺货|没货|供不上", compact)
                         and (len(set(re.findall("[A-Z]", compact.upper()))) > 1
@@ -884,7 +955,10 @@ class Meeting:
         if not (finance or supply) or (supply and not target and not compare_supply and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
             return False
         if target and target not in self.selected["units"]:
-            self.last = self.say("planner", f"当前方案没有分配商品 {target}，该商品单独断供不影响已选分配。",
+            note = f"当前方案没有分配商品 {target}，该商品单独断供不影响已选分配。"
+            if policy >= 62 and outage_goal != self.goal:
+                note += "如需按其他目标试算，请先选择对应方案。"
+            self.last = self.say("planner", note,
                                  dict(unassigned=target), [self.event, self.last, self.scope])
             return True
         # Reserve enough turns for either explicit choice, also in round robin.
@@ -926,6 +1000,7 @@ class Meeting:
                                 ("利润降多少？", "财务"), ("停供影响几件？", "库存")], record_limit=policy >= 42)
             role = reviewer(check)
         ref = self.trace.add("question_route", dict(reply=vote, second=check, reviewer=role,
+                             **({"outage_goal": outage_goal} if supply and policy >= 62 else {}),
                              **({"follow_up": follow_up} if follow_up else {}), **({"sku": target} if target else {})),
                              [self.event, self.last, self.scope, self.capacity_ref, *self.active.values()])
         if not role:
@@ -934,7 +1009,8 @@ class Meeting:
             return True
         if mixed:
             msg, conclusion = self.review_outage_cost(role, ref, target, text if policy >= 42 else "",
-                                                       follow_up=bool(follow_up), loss_limit=loss_limit)
+                                                      follow_up=bool(follow_up), loss_limit=loss_limit,
+                                                      goal=outage_goal, show_goal=policy >= 62)
             if policy >= 59:
                 conclusion = conclusion.replace("比当前方案不变", "与当前方案相同")
         elif role == "pricing" and current_profit:
@@ -971,7 +1047,7 @@ class Meeting:
                               f"比券费最低多花 {money(balanced['spend']-cheap['spend'])} 券费。")
         else:
             d = self.dispatch(role, f"模拟商品 {target} 断供" if target else "模拟当前分配中的单款断供", [ref])
-            trials = self.outage_cases(target)
+            trials = self.outage_cases(target, goal=outage_goal)
             detail = "；".join(f"商品 {c['sku']} 断供时可完成 {c['capacity_without']} 件" for c in trials)
             msg = self.say(role, ("按当前条件试算，" if target else "逐款试算，") + detail + "。", trials, [d])
             worst = trials[0]
@@ -990,25 +1066,30 @@ class Meeting:
                 conclusion += "可改配为 " + amounts(worst["backup"]) + "。"
             elif worst["backup"]:
                 conclusion += f"以商品 {worst['sku']} 断供为例，可改配为 " + amounts(worst["backup"]) + "。"
+        if supply and policy >= 62 and outage_goal != "profit":
+            criterion = "降低单款供货峰值" if outage_goal == "balance" else "降低券费"
+            conclusion = f"先尽量补足件数，再{criterion}。" + conclusion
         d = self.dispatch("planner", "汇总试算结果", [msg])
         self.last = self.say("planner", conclusion + "本次只做比较，当前方案未变。", dict(reviewer=role), [d, msg])
         return True
 
-    def outage_cases(self, target):
+    def outage_cases(self, target, *, goal="profit"):
         trials = outage_review(self.cat, self.req, self.rows, self.selected, enforce=self.strict_review,
-                               version=self.review_version)
+                               version=self.review_version, goal=goal)
         return [case for case in trials if not target or case["sku"] == target]
 
-    def review_outage_cost(self, first, ref, target=None, question="", *, follow_up=False, loss_limit=None):
+    def review_outage_cost(self, first, ref, target=None, question="", *, follow_up=False, loss_limit=None,
+                           goal="profit", show_goal=False):
         # Both roles cite the same substitutions, regardless of the proposed order.
-        trials = self.outage_cases(target)
+        trials = self.outage_cases(target, goal=goal)
         cases = []
         for c in trials:
             backup = c["backup"] or dict(profit=0, spend=0)
             cases.append(dict(sku=c["sku"], quantity=c["capacity_without"],
                               profit=backup["profit"], spend=backup["spend"],
                               loss=self.selected["profit"] - backup["profit"]))
-        basis = self.trace.add("outage_trials", dict(original=self.selected, trials=trials), [ref])
+        basis = self.trace.add("outage_trials", dict(original=self.selected, trials=trials,
+                               **({"goal": goal} if show_goal else {})), [ref])
         refs = [basis]
         for role in (first, "inventory" if first == "pricing" else "pricing"):
             if role == "inventory":
@@ -1030,7 +1111,8 @@ class Meeting:
         worst = max(cases, key=lambda c: c["loss"])
         change = ("减少 " + money(worst["loss"]) if worst["loss"] > 0 else
                   "增加 " + money(-worst["loss"]) if worst["loss"] < 0 else "不变")
-        note = (f"当前方案预计利润 {money(self.selected['profit'])}。逐款模拟断供，优先补足件数，再选利润最高的分配。"
+        method = "逐款模拟断供。" if goal != "profit" else "逐款模拟断供，优先补足件数，再选利润最高的分配。"
+        note = (f"当前方案预计利润 {money(self.selected['profit'])}。{method}"
                 f"其中商品 {worst['sku']} 断供时预计利润最低，可完成 {worst['quantity']} 件，"
                 f"预计利润比当前方案{change}。")
         if target:
@@ -1477,7 +1559,10 @@ class Meeting:
                 version["preference_control"] = control
             elif control == 1 and (undecided_preference(self.req.preference) or average_supply(self.req.preference)):
                 version["preference_control"] = 1
+            source = self.preference_source
             self.negotiate(tape, delta, [], version=control)
+            if tape.reused:
+                version["preference_source"] = dict(**source, requests=tape.reused)
         elif kind == "choose":
             self.explicit = data
             self.goal = data

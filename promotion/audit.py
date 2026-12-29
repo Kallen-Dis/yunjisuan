@@ -9,6 +9,7 @@ from .claims import CLAIM_POLICY, parse_message
 from .grounding import (check_summary, fallback_note, matches_stock_rows, matches_price_rows, matches_resolutions,
                         missing_results, uncited_results)
 from .data import Catalog, Constraints, same_value, unique_fields
+from .model import LOCAL_REPLY_LIMIT
 from .reuse import ROTATION, WITH_HISTORY, snapshot
 
 # Reference dependencies are deliberately independent of scheduler configuration.
@@ -347,10 +348,12 @@ def check_turn(records, session, dispatch):
     if "reply_limit" in call:
         size = len(output.get("resolutions", []))
         require(session["model_mode"] == "local-llm" and call.get("per_resolution") is True
-                and size >= 3 and same_value(call["reply_limit"], min(384, size * 48))
-                and (call.get("output_tokens") is None or (
-                    type(call["output_tokens"]) is int and call["output_tokens"] <= call["reply_limit"])),
-                rid, "多项核查的生成上限或用量与记录不符")
+                and size >= 3 and same_value(call["reply_limit"], min(384, size * 48)),
+                rid, "多项核查的生成上限与记录不符")
+    if session["model_mode"] == "local-llm" and call.get("output_tokens") is not None:
+        require(type(call["output_tokens"]) is int
+                and call["output_tokens"] <= call.get("reply_limit", LOCAL_REPLY_LIMIT),
+                rid, "本地模型输出用量与生成上限不符")
     if call["status"] == "failed":
         require(all(k in call and (call[k] is None or (type(call[k]) is int and call[k] >= 0))
                     for k in ("input_tokens", "output_tokens")), rid, "失败调用的用量记录不符")
@@ -454,7 +457,7 @@ def replay_chat(records, catalog, *, finished):
                         rid, "另计在途数量与复点记录不一致")
                 notice = separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3))
             if "partial_control" in data:
-                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34)), rid, "未核实的部分库存缺少来源")
+                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34, 36)), rid, "未核实的部分库存缺少来源")
             if "pending_stock" in data:
                 from .count_language import pending_notices
                 require(data["type"] == "message", rid, "待核实库存来源错误")

@@ -1544,6 +1544,24 @@ _OUTAGE_QUESTION = re.compile(
     r"还差|差多少|有替代|影响|会影响|会少赚|利润会|券费会|还剩|用哪|换哪|选哪|拿哪|要换|要怎么|该怎么|有备选)"
 )
 
+# A confirmed outage remains a fact when the next clause asks how much
+# revenue, coupon cost, or supply changes. A question about the report itself
+# still qualifies the entire assertion.
+_OUTAGE_IMPACT = re.compile(
+    r"(?:(?:利润|收益|收入|券费|发券|用券|优惠券|支出|费用|成本|预算|补贴|销量|供货量|缺口)"
+    r"|(?:剩余|其余|剩下的?)?库存(?:还)?(?:能|可以|够)|(?:会|将)?(?:受到|受|造成|产生)"
+    r"|少赚|多花|少卖|亏|赚|损失|多付|还差|差几|缺几|剩下|卖出)"
+    r"[^，,。？?]{0,18}(?:多少|多大|什么影响|几件|几元|怎么样|怎样|如何|够不够|能否|吗|呢|么)"
+)
+_OUTAGE_CHECK = re.compile(
+    r"核实|核对|确认|确定|真假|属实|查证|消息|可靠|可信|作废|撤回|是否真|真的吗|说错|报错|假设|传闻|存疑"
+)
+_OUTAGE_UNCERTAIN = re.compile(
+    r"^(?:但|不过|可是|这条|这个消息|消息|我|我们|仓库|仓管|目前|还|尚){0,5}"
+    r"(?:不确定|存疑|(?:尚未|还没|没|未|没有|待)(?:核实|确认|证实|核对)|"
+    r"(?:已|已经)?(?:撤回|作废|说错|报错)|不属实|不是真的|只是假设|仅为假设)"
+)
+
 
 _OUTAGE_TIME = re.compile(r"^(?:目前|现在|当前|今天|今日|刚刚|刚才|刚|已经确认|已确认|仓库确认){1,3}[:：]?")
 _OUTAGE_MODIFIER = re.compile(r"^(?:突然|临时|刚刚|刚才|已经|已|目前|现在|暂时|刚|也){1,4}")
@@ -1558,7 +1576,7 @@ _DEPLETED = re.compile(
 )
 
 
-def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False):
+def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False):
     """Exclude named unavailable stock without inventing a physical count."""
     from .claims import WIDTH
     # Preserve existing numerical reports. The fallback handles named status
@@ -1573,6 +1591,9 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
         if extended and re.match(r"(?:请问|那么|现在|那|我们|先|再)*(?:如果|假如|假设|万一|要是|假定|据说|听说)", sentence):
             area = region
             continue
+        if effects and re.match(r"^(?:我|我们|有人)?(?:有人说|据传|传闻|传言|听说|据说|举例|比如|例如|假使|若)", sentence):
+            area = region
+            continue
         if depletion:
             # A question about tomorrow's replenishment does not cancel today's outage.
             for comma in re.finditer("[，,]", sentence):
@@ -1581,9 +1602,13 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                     break
         if sentence.endswith(("?", "？")):
             parts = re.split("[，,]", sentence[:-1])
+            if effects and len(parts) > 2 and re.fullmatch(r"(?:请|麻烦)?(?:帮我|给我)?(?:算算|算一下|看看|看一下)", parts[-1]):
+                parts.pop()
             if modifiers:
                 parts[-1] = re.sub(r"^(?:所以|现在|那么|接下来|接着){1,3}", "", parts[-1])
-            if (not extended or len(parts) < 2 or not _OUTAGE_QUESTION.match(parts[-1])
+            if (not extended or len(parts) < 2
+                    or not (_OUTAGE_QUESTION.match(parts[-1]) or effects and _OUTAGE_IMPACT.search(parts[-1]))
+                    or effects and _OUTAGE_CHECK.search(parts[-1])
                     or re.search(r"核实|确认|真假|属实|查证|消息|可靠|作废|撤回|是否真", parts[-1])
                     or re.search(r"如果|假如|假设|万一|要是|可能|听说|据说", sentence)):
                 area = region
@@ -1603,6 +1628,8 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                 continue
             if modifiers:
                 item = _OUTAGE_TIME.sub("", item)
+                if effects and where:
+                    item = re.sub(r"^(?:确认|核实|反馈|报告)[:：]?", "", item)
                 if item.startswith("确认") and item.endswith("了"):
                     item = item[2:]
             if depletion:
@@ -1615,8 +1642,11 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                 state = _OUTAGE_MODIFIER.sub("", state)
             zero = match["field"] not in ("", "的") and _ZERO_STOCK.fullmatch(state)
             following = items[i + 1] if i + 1 < len(items) else ""
+            if effects and _OUTAGE_UNCERTAIN.match(following):
+                continue
             depleted = depletion and (
                 _DEPLETED.fullmatch(state)
+                or (effects and match["field"] not in ("", "的") and state in ("没有了", "没了"))
                 or ("库存" in match["field"] and state in ("不足", "已不足", "不够", "不够了")
                     and re.fullmatch(r"(?:已|暂时)?(?:无法|不能)(?:供货|参与|参加)(?:本次|这次)?(?:活动|促销)?", following))
             )
@@ -2118,11 +2148,34 @@ def bind_count_context(text, region):
     return "".join(lines), waiting
 
 
+_CONFIRM = r"(?:(?:已经|经|已|现)?确认)?"
+_CONFIRMED_COUNT = re.compile(
+    rf"(?:(?P<area>{_AREA})(?:的)?)?"
+    rf"(?:{_COUNT}[，,：:]?{_CONFIRM}(?P<after>{_SKU})(?:的)?{_CONFIRM}"
+    rf"|(?P<before>{_SKU})(?:的)?{_COUNT}[，,：:]?{_CONFIRM})"
+    rf"(?:当前|实际)?(?:可售库存|可售量|可售)(?:为|是|有)?(?P<count>{_QUANTITY})件[。！!]?"
+)
+
+
+def confirmed_count(text):
+    """Attach the warehouse and count to a single, explicit recount result."""
+    # Never delete intervening qualifiers, other claims, questions or quantities.
+    # A list or a correction belongs to the regular contextual parser.
+    if "确认" not in text or "可售" not in text or "\n" in text.strip():
+        return text
+    m = _CONFIRMED_COUNT.fullmatch(re.sub(r"[ \t]+", "", text.strip()))
+    if not m:
+        return text
+    return f"{m['area'] or ''}{m['before'] or m['after']}复点确认可售{m['count']}件"
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
     waiting_context = set()
     list_holds = set()
+    if details >= 33 and not separate_only:
+        text = confirmed_count(text)
     if details >= 28 and not separate_only:
         expanded = mixed_counts(inline_count_lists(text), with_pending=True)
         if expanded != text:
@@ -2142,7 +2195,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
             rf"(?:(?:假如|如果|假设)(?:再)?(?:卖|售出|卖出)(?:了)?\s*{_QUANTITY}\s*件(?:呢)?[？?]?"
             rf"|还(?:可以|能)卖\s*{_QUANTITY}\s*件吗[？?]?)\s*$", r"\1", text)
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
-                                  depletion=details >= 16)
+                                  depletion=details >= 16, effects=details >= 33)
                     if details >= 9 and not separate_only else set())
     status_holds.update(follow_up, waiting_context, list_holds)
     if details >= 31 and not separate_only:

@@ -14,6 +14,8 @@ from .grounding import (CitationMismatch, UnverifiedSummary, check_summary, fall
                         matches_resolutions,
                         missing_results, normal_width, uncited_results)
 
+LOCAL_REPLY_LIMIT = 128
+
 
 def response_text(reply):
     """Use the same completion contract for explanations, labels and stock counts."""
@@ -36,12 +38,14 @@ def amounts_and_counts(text):
             re.findall(r"([+-]?\d+(?:\.\d+)?)\s*(元|件)", normal_width(text))}
 
 
-def token_usage(usage, *, failed=False):
+def token_usage(usage, *, failed=False, reply_limit=None):
     """Missing or malformed token counts stay unknown, never estimated as zero."""
     counts = {}
     for source, target in (("prompt_tokens", "input_tokens"), ("completion_tokens", "output_tokens")):
         n = usage.get(source)
         counts[target] = n if type(n) is int and n >= (0 if failed else 1) else None
+    if reply_limit is not None and (counts["output_tokens"] or 0) > reply_limit:
+        counts["output_tokens"] = None
     if not failed and None in counts.values():
         counts["usage_incomplete"] = True
     return counts
@@ -300,6 +304,7 @@ class Model:
                     "evidence_ids 是原编号数组。"
                 )
                 payload["messages"][1]["content"] = json.dumps(dict(facts, verified_summary=rows), ensure_ascii=False)
+        limit = payload.get("max_tokens", LOCAL_REPLY_LIMIT) if self.mode == "local-llm" else None
         usage = {}
         try:
             result = self.request(payload)
@@ -376,12 +381,12 @@ class Model:
                 context["missing_results"] = missing_results(summary, output)
         except (URLError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RuntimeError) as exc:
             failure = {**context, "role": role, "model": self.name, "status": "failed",
-                       "error": type(exc).__name__, **token_usage(usage, failed=True)}
+                       "error": type(exc).__name__, **token_usage(usage, failed=True, reply_limit=limit)}
             trace.add("model_call", failure, refs)
             return {"text": fallback_note(fallback, failure),
                     "evidence_ids": [], "origin": "fallback"}
         trace.add("model_call", {**context, "role": role, "model": self.name, "status": "ok", "checked_summary": output is not None,
-                                 **token_usage(usage)}, refs)
+                                 **token_usage(usage, reply_limit=limit)}, refs)
         return {"text": summary.strip(), "evidence_ids": list(dict.fromkeys(citations)), "origin": "llm"}
 
     def request(self, payload):

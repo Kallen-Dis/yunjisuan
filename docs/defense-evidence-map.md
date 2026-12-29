@@ -39,6 +39,8 @@
 
 [动态](../evidence/joint/dynamic.json)与[固定轮询](../evidence/joint/round-robin.json)的终稿分别为 r0112 与 r0130。来源见[动态初稿](../evidence/joint/dynamic-parent.json)和[轮询初稿](../evidence/joint/round-robin-parent.json)。运行 `python -B -m promotion.joint_check` 逐次检查调度、复核意见、模型用量和分配。
 
+另用 [6 条偏好](../evidence/intent-review/README.md)分别比较逐次分类和沿用首次判断。运行 `python -B -m promotion.intent_review` 逐步核对分配、调度与确认。这里仅统计偏好分类请求，与第 8.3 节的 8 次输入分开计量。
+
 ## 多条主张与复测
 
 [原始日志和核查步骤](../evidence/recheck/README.md)。配对试验逐步核对库存、利润、选品与纠偏。两个角色都需要核查时，优先查看上次入选商品受影响的指标。

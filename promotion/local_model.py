@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from .model import Model
+from .model import LOCAL_REPLY_LIMIT, Model
 
 
 class LocalModel(Model):
@@ -44,7 +44,7 @@ class LocalModel(Model):
             return_dict=True, return_tensors="pt",
         ).to(self.device)
         input_count = inputs["input_ids"].shape[-1]
-        limit = payload.get("max_tokens", 128)
+        limit = payload.get("max_tokens", LOCAL_REPLY_LIMIT)
         with self.torch.inference_mode():
             output = self.generator.generate(
                 **inputs, do_sample=False, max_new_tokens=limit,

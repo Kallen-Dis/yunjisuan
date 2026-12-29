@@ -206,13 +206,19 @@ function show(){
         }
         const actions=part.filter(r=>r.kind==="dispatch");
         const counts=turn.calls.reduce((n,c)=>n+c.inputs+c.outputs,0);
-        const usage=turn.calls.some(c=>c.failed&&!c.truncated)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token"+(turn.calls.some(c=>c.truncated)?"（含截断回复）":"");
+        const usage=turn.calls.some(c=>c.failed&&!c.truncated&&!c.discarded)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token"+(turn.calls.some(c=>c.truncated)?"（含截断回复）":turn.calls.some(c=>c.discarded)?"（含未采纳回复）":"");
         header.append(el("small",actions.length+" 回合 · 等待 "+actions.filter(x=>!x.data.active).length+" 次 · "+turn.calls.length+" 次模型请求 · "+usage));
+        if(turn.preference_source){
+            header.append(el("small","沿用第 "+turn.preference_source.turn+" 次操作的经营偏好判断（"+turn.preference_source.objective+"），分配按当前条件重算。"));
+        }
         if(turn.calls.length){
             const fold=el("details","");fold.append(el("summary","查看模型输入、原始回复和用量（以核验结果为准）"),el("pre",JSON.stringify(turn.calls,null,2)));header.append(fold);
         }
         log.append(header);latest=header;
         for(const r of part){
+            if(r.kind==="question_route" && r.data.reviewer && r.data.outage_goal==="profit"){
+                log.append(el("p","断供试算先尽量补足件数，件数相同时选预计利润最高的分配。","j-origin"));
+            }
             if(r.kind==="stock_import" && r.data.text){
                 log.append(el("p",r.data.text,"j-origin"));
             }
