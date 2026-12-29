@@ -186,3 +186,98 @@ class MessageContext(unittest.TestCase):
                             and r["data"].get("metric") == "margin" and r["data"]["status"] == "verified"]
                 self.assertEqual([d["sku"] for d in verified], ["B"])
                 self.replay()
+
+    def test_regional_total_does_not_release_stock_hold(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.create(strategy)
+            self.w.apply(self.key, dict(action="coupon", coupon="35"))
+            self.message("B只剩100件")
+            for note in ("华东和华南合计", "这是两个仓的总数", "两仓加起来的", "其中华南仓占85件",
+                         "含华南的90件", "包含华南仓的库存", "华南、华东共计205件"):
+                with self.subTest(strategy=strategy, note=note):
+                    result = self.message("B复点205件，" + note)
+                    self.assertEqual(result["output"]["status"], "blocked")
+                    self.assertNotEqual((result.get("stock_limits") or {}).get("B", {}).get("count"), 205)
+            valid = self.message("华东仓商品B复点可售205件")
+            self.assertEqual(valid["output"]["status"], "ready")
+            self.replay()
+
+    def test_separate_warehouse_fact_keeps_valid_count(self):
+        for note in ("不是两个仓合计", "华南仓另有50件", "华东和华南合计320件", "华东仓的合计数"):
+            with self.subTest(note=note):
+                self.create()
+                self.w.apply(self.key, dict(action="coupon", coupon="35"))
+                self.message("B只剩100件")
+                result = self.message("B复点205件，" + note)
+                self.assertEqual(result["stock_limits"]["B"]["count"], 205)
+                self.assertEqual(result["output"]["status"], "ready")
+                self.replay()
+
+    def test_regional_total_in_combination(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.create(strategy)
+            self.w.apply(self.key, dict(action="coupon", coupon="35"))
+            self.group("conditions", dict(quantity=200, slots=1, extra=0))
+            self.group("message", "B只剩100件")
+            group = self.group("message", "B复点205件，华东和华南合计")
+            self.assertFalse(group["selected"])
+            with self.assertRaises(ValueError):
+                self.group("choose", "profit")
+            self.assertEqual(self.w.view(self.key)["output"]["status"], "blocked")
+            self.group("message", "华东仓商品B复点确认可售205件")
+            self.group("choose", "profit")
+            final = self.group("finish")
+            self.assertEqual(final["selected"]["units"], {"B": 200})
+            self.replay(final)
+
+    def test_product_count_survives_ranking_and_manual_choice(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.create(strategy)
+            terms = dict(quantity=400, extra=1000, held_sku="B", hold=32, budget=900000, slots=3)
+            for text in ("最多挑两款，利润优先", "至多包含两种不同的商品", "利润优先最多挑两款",
+                         "最多只能买两款", "只允许选择两款，利润优先"):
+                with self.subTest(strategy=strategy, text=text):
+                    self.group("conditions", dict(terms, preference=text))
+                    with self.assertRaises(ValueError):
+                        self.group("choose", "profit")
+                    self.assertEqual(len(self.group("choose", "saving")["selected"]["units"]), 2)
+            self.group("conditions", dict(terms, preference="至少挑三款"))
+            with self.assertRaises(ValueError):
+                self.group("choose", "saving")
+            self.assertEqual(len(self.group("choose", "profit")["selected"]["units"]), 3)
+            self.replay(self.group("finish"))
+
+    def test_completed_deduction_followed_by_new_fact(self):
+        for strategy in ("dynamic", "round-robin"):
+            for note in ("刚又卖了10件", "华东和华南合计", "有20件被锁定"):
+                with self.subTest(strategy=strategy, note=note):
+                    self.create(strategy)
+                    self.w.apply(self.key, dict(action="coupon", coupon="35"))
+                    self.message("B只剩100件")
+                    v = self.message("商品B复点205件，已扣除刚售出的12件，" + note)
+                    self.assertEqual(v["output"]["status"], "blocked")
+                    v = self.message("商品B复点205件，其中已扣除刚售出的12件")
+                    self.assertEqual(v["stock_limits"]["B"]["count"], 205)
+                    self.assertEqual(v["output"]["status"], "ready")
+                    self.replay()
+
+    def test_stock_change_scope_through_confirmation(self):
+        for note in ("已核实，刚又卖了10件", "已扣除12件，确认无误，又出库10件",
+                     "这是华东仓的，已核对，后来卖掉10件", "刚才盘过了，两个仓的总数",
+                     "刚才盘过了，有12件被锁定", "数字没错，有12件被锁定"):
+            with self.subTest(note=note):
+                self.create()
+                self.w.apply(self.key, dict(action="coupon", coupon="35"))
+                self.message("B只剩100件")
+                v = self.message("B复点205件，" + note)
+                self.assertEqual(v["output"]["status"], "blocked")
+                self.replay()
+        for note in ("华南仓另有50件，刚又卖了10件", "A复点300件，刚又卖了10件", "已核实，如果再卖10件呢？"):
+            with self.subTest(unrelated=note):
+                self.create()
+                self.w.apply(self.key, dict(action="coupon", coupon="35"))
+                self.message("B只剩100件")
+                v = self.message("B复点205件，" + note)
+                self.assertEqual(v["stock_limits"]["B"]["count"], 205)
+                self.assertEqual(v["output"]["status"], "ready")
+                self.replay()

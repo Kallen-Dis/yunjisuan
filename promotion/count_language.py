@@ -1771,10 +1771,93 @@ _AFTER_COUNT = re.compile(
     r"(?=[，,。；;（(]\s*(?P<tail>[^，,。；;！!？?\n（）()]+)(?=[，,。；;！!）)\n]|$))")
 
 
-def _recount_tail(text, region):
+# A number described as a total for several warehouses cannot release a
+# regional stock hold. An independently stated second total has its own scope.
+_MULTI_WAREHOUSE = re.compile(
+    r"(?:华东|华南)(?:仓库|仓|地区|区)?(?:与|和|及|加上?|、|[+＋&/]|以及)?(?:华东|华南)(?:仓库|仓|地区|区)?"
+    r"|(?:两|二|2|三|3|多个|所有|全部|全|各|不同|多|跨)(?:个|座|地的?)?仓(?:库)?"
+    r"|(?:全国|两地|双仓|两区|跨区|多地)(?=合计|总计|汇总|合并|总数|总库存|库存|的总|一共|加在一起)")
+
+
+def _aggregate_scope(note, qty, sku, region):
+    from .speech import cn
+    if re.search(r"并非|不是|不含|不包括|不算|不计|不包含|没算|如果|假如|假设|预计|计划|比如|例如", note):
+        return False
+    prefix = re.sub(r"^(?:这(?:个|批|次)?|上述|上面|刚才|说的|指的|数字|数量|数据|库存|件数|结果|其实|指|是|为|的|算的|按)+", "", note)
+    prefix = re.sub(rf"^(?:商品)?{re.escape(sku)}(?:的)?", "", prefix, flags=re.I)
+    other = "华南" if region == "华东" else "华东"
+    if re.match(rf"(?:其中)?(?:(?:已|还)?(?:含有?|包括|包含|算上|加上)(?:了)?(?:来自)?{other}"
+                rf"|{other}(?:地区|仓库|仓)?(?:的库存)?(?:占|在内|也算在内))", prefix):
+        return True
+    match = _MULTI_WAREHOUSE.match(prefix)
+    if not match:
+        return False
+    rest = prefix[match.end():]
+    if re.search(r"[A-Za-z]|另有|另计|还有|分别还有|分别另有", rest):
+        return False
+    total = re.search(rf"({_QUANTITY})件", rest)
+    if total and cn(total[1]) != cn(qty) and not re.search(r"分别|其中|包含|各有|占", rest):
+        return False
+    return True
+
+
+_ACCOUNTED = re.compile(
+    rf"(?:其中|这里面|这批|这个数|数量|余量|以上)?(?:已|已经)(?:扣除|扣掉|减去|扣减|扣去|减掉|剔除)(?:了)?"
+    rf"(?:(?:刚才|刚刚|刚|已|已经)?(?:售出|卖出|卖掉|出库|预留|冻结|锁定|占用|报损)(?:的)?{_QUANTITY}件"
+    rf"|{_QUANTITY}件(?:已|已经)?(?:售出|卖出|卖掉|出库|预留|冻结|锁定|占用|报损))(?:的)?(?:货物|商品|库存)?")
+_ACCOUNTED_CLAUSE = re.compile(
+    r"(?<=件)(?:了)?\s*[，,。；;]\s*(?P<note>[^，,。；;！!？?\n]{1,55})(?=[，,。；;！!\n]|$)")
+
+
+def _net_count_context(text):
+    """Skip settled deductions only within a stock report, retaining later changes."""
+    from .claims import WIDTH
+    parts, start = [], 0
+    for match in _ACCOUNTED_CLAUSE.finditer(text):
+        note = re.sub(r"\s+", "", match["note"].translate(WIDTH))
+        if not _ACCOUNTED.fullmatch(note):
+            continue
+        head = re.split(r"[，,。；;！!？?\n]", text[max(start, match.start()-75):match.start()])[-1]
+        if start == match.start() or re.search(r"盘点|复点|清点|可售|库存|只剩|剩余|还剩|盘库", head):
+            parts.append(text[start:match.start()])
+            start = match.end()
+    return "".join(parts) + text[start:]
+
+
+_STOCK_CONTINUATION = re.compile(
+    r"[，,。；;]\s*(?P<tail>[^，,。；;！!？?\n（）()]+)(?=[，,。；;！!）)\n]|$)")
+
+
+def _later_stock_change(text, note, end, region, qty, sku):
+    """Follow a balance through confirmations, but never through a new subject."""
+    from .claims import WIDTH
+    while True:
+        if (_COUNT_CHANGE.fullmatch(note) or _WITHDRAWN_TAIL.fullmatch(note)
+                or _aggregate_scope(note, qty, sku, region)):
+            return note, end
+        label = _RECOUNT_AREA.fullmatch(note)
+        if label:
+            if label[1] != region:
+                return None
+        elif not re.fullmatch(rf"已(?:经)?(?:扣除|减去|扣掉)(?:了)?{_QUANTITY}件", note):
+            if re.search(r"[A-Za-z0-9]|件|仓|华东|华南|区域|地区|其他|别的|另外的|商品|订单|门店|线下|线上|平台|"
+                         r"预计|计划|假设|假如|如果|昨天|昨日|是否|明天|下周|听说|据说|"
+                         r"核实中|还没|未|尚|有误|不准|撤|作废|失效|不对|不确定|无法|"
+                         r"利润|价格|优惠|券|限量|活动|预算|需求", note):
+                return None
+        follow = _STOCK_CONTINUATION.match(text, end)
+        if not follow:
+            return None
+        note = re.sub(r"^(?:不过|但是|但|可是|然而)", "", re.sub(r"\s+", "", follow["tail"].translate(WIDTH)))
+        end = follow.end("tail")
+
+
+def _recount_tail(text, region, *, regional=False, net=False, continued=False):
     """Bind a follow-up to one stock count. Never compute a new balance from a sale."""
     from .claims import WIDTH
     from .speech import cn
+    if net:
+        text = _net_count_context(text)
     waiting = set()
 
     def scope(match):
@@ -1793,13 +1876,20 @@ def _recount_tail(text, region):
         if label:
             if label[1] != region or area != region:
                 return (f"{label[1]}仓商品{sku}库存{match['qty']}件" if not areas else "仓库归属待核实"), tail_end
-            return None
+            if not continued:
+                return None
         if area != region:
             return None
+        if continued:
+            later = _later_stock_change(text, note, tail_end, region, match["qty"].translate(WIDTH), sku)
+            if later:
+                note, tail_end = later
+        aggregate = regional and _aggregate_scope(note, match["qty"].translate(WIDTH), sku, region)
         change = _COUNT_CHANGE.fullmatch(note)
         if change:
             # Preserve the existing itemised breakdown and warehouse scope.
-            if _SUBTOTAL.fullmatch(note) and not re.search(r"又|刚|卖|售出|出库|下单", note):
+            if (tail_end == match.end("tail") and _SUBTOTAL.fullmatch(note)
+                    and not re.search(r"又|刚|卖|售出|出库|下单", note)):
                 return None
             amount = cn(change["before"] or change["after"])
             if amount == 0:
@@ -1811,7 +1901,7 @@ def _recount_tail(text, region):
             initial = cn(match["qty"].translate(WIDTH))
             if net and amount is not None and initial is not None and cn(net[1]) == initial - amount:
                 return f"{area}仓商品{sku}复点后可售{net[1]}件", tail_end + after.end()
-        elif not ((_WITHDRAWN_TAIL.fullmatch(note) and not _INVALID_COUNT.fullmatch(note)
+        elif not aggregate and not ((_WITHDRAWN_TAIL.fullmatch(note) and not _INVALID_COUNT.fullmatch(note)
                    and not _CANCEL.fullmatch(note))
                   or re.fullmatch(r"(?:还|另)?有?[0-9一二两三四五六七八九十百千]+件(?:还|尚)?(?:没|未|没有)(?:扣除|扣减|扣掉|扣去|扣)", note)
                   or re.fullmatch(
@@ -1845,7 +1935,8 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
         text = _stock_prefix(text, region)
     follow_up = set()
     if details >= 17 and not separate_only:
-        text, follow_up = _recount_tail(text, region)
+        text, follow_up = _recount_tail(text, region, regional=details >= 20, net=details >= 21,
+                                         continued=details >= 22)
         # A separate hypothetical sale is not a correction to a firm count.
         text = re.sub(
             rf"((?:盘点|复点|清点)[^，,。；;？?\n]{{0,26}}{_QUANTITY}\s*件)[，,]\s*"

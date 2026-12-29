@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 31
+PREFERENCE_VERSION = 32
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -919,10 +919,30 @@ def _spending_warning(text, plan, budget):
     return None
 
 
-def _limit_clause(clause):
+def _limit_clause(clause, version):
     """Normalize explicit instructions, not hypotheticals or soft preferences."""
     size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
     head = r"(?:商品|产品)?(?:上架|参与|参加活动|选用|使用|活动)?(?:商品|产品)?(?:款数|种类|数量)?"
+    if version >= 32:
+        # Translate only explicit SKU limits. A ranking or a question alone
+        # does not change how many products can be offered.
+        bound = r"(最多|至多|不超过|不得超过|不能超过|不要超过|至少|最少|不少于|不得少于|只允许|只能|只|仅|必须)"
+        action = r"(?:挑选?|选取|选出|包含|包括|涵盖|购买|买|搭配|选中|放入|加入|涉及|推荐|安排|上架|选择|选用|选|用)"
+        ranking = r"(?:利润优先|成本优先|券费优先|优先考虑利润|总利润最高|利润最高|券费最低|尽量省钱)"
+        limit_match = re.fullmatch(
+            rf"({ranking})?(?:组合(?:中|里)?|本场活动|活动|方案(?:中|里)?|商品)?(?:一共|总共)?" +
+            bound + r"(?:只能|只可|只允许|可|能|只|允许)?" + action +
+            r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:不同的?|不同类型的?)?(?:商品|产品)?(?:即可|就行|就够了|就好)?" +
+            rf"({ranking})?", clause)
+        if limit_match:
+            before, bound, count, after = limit_match.groups()
+            if bound in ("至少", "最少", "不少于", "不得少于"):
+                relation = "至少"
+            elif bound in ("只允许", "只能", "只", "仅", "必须"):
+                relation = "只"
+            else:
+                relation = "最多"
+            return ",".join(part for part in (before, f"{relation}选{count}款", after) if part)
     limit = r"(?:最多|至多|最大|最高)" + head + r"(?:为|是|[:：])"
     fixed = re.fullmatch(limit + size, clause)
     if fixed:
@@ -974,7 +994,7 @@ def _hard_aliases(text, version):
         for i in range(0, len(parts), 2):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
             if version >= 31:
-                normalized = _limit_clause(clause)
+                normalized = _limit_clause(clause, version)
                 if normalized:
                     parts[i] = normalized
                     changed = True
