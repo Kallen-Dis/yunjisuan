@@ -696,10 +696,14 @@ _BOUND_COUNT = re.compile(rf"{_BOUND_ITEM}{_BOUND_LABEL}[，,:：]?{_BOUND_VALUE
 _ZONE = re.compile(r"^(华东|华南|华北|华中|东北|西北|西南)(?:仓库|仓)?[，,:：]?")
 
 
-def mixed_counts(text):
-    """Expand a count heading over consecutive exact and range rows together."""
-    if not re.search(r"不足|少于|不到|低于|不超过|不高于|至多|最多", text):
+def mixed_counts(text, *, with_pending=False):
+    """Keep exact, bounded and unconfirmed rows under the same warehouse heading."""
+    if not (with_pending and _PENDING.search(re.sub(r"\s+", "", text))) and not re.search(
+            r"不足|少于|不到|低于|不超过|不高于|至多|最多", text):
         return text
+    boundary = r"[，,。；;、!?！？\n]"
+    if with_pending:
+        boundary += rf"|[和及](?=[ \t]*{_SKU})"
     result, end = [], 0
     for title in _COUNT_TITLE.finditer(text):
         if title.start() < end:
@@ -708,7 +712,7 @@ def mixed_counts(text):
         has_bound = False
         pos = title.end()
         while pos < len(text):
-            stop = re.search(r"[，,。；;、!?！？\n]", text[pos:])
+            stop = re.search(boundary, text[pos:])
             stop = pos + stop.start() if stop else len(text)
             row = text[pos:stop]
             question = text[stop:stop+1] in ("？", "?") or row.endswith(("吗", "么", "吧"))
@@ -718,11 +722,13 @@ def mixed_counts(text):
             label = re.match(_SKU, row)
             if not label or re.search(r"\d\s+\d", row):
                 break
+            compact = re.sub(r"\s+", "", row)
+            pending = with_pending and _PENDING.fullmatch(compact)
             if not exact:
-                if not _BOUND_ROW.fullmatch(re.sub(r"\s+", "", row)):
+                if not pending and not _BOUND_ROW.fullmatch(compact):
                     break
                 has_bound = True
-            rows.append((title[3] or "") + label[0] + "复点" +
+            rows.append((title[3] or "") + label[0] + ("" if pending else "复点") +
                         row[label.end():].lstrip().removeprefix("的"))
             last = stop
             list_question = question
@@ -893,6 +899,30 @@ def count_corrections(text):
         if (re.search(_SALE, detail) or detail.startswith("其中")) and not re.search(_SKU, detail):
             fields[i-1] = "？"
     return "".join(fields)
+
+
+_INLINE_TITLE = re.compile(
+    rf"(^|[。；;！!\n])([ \t]*)(?:({_AREA})[ \t]*)?{_COUNT}(?:确认)?(?:如下)?"
+    rf"[ \t]*(?:[，,：:][ \t]*)?(?={_SKU})")
+
+
+def inline_count_lists(text):
+    """Give adjacent stock rows the same scope with or without a heading colon."""
+    def heading(match):
+        end = match.end()
+        for index in range(2):
+            row = _COUNT_ROW.match(text, end) or _BOUND_ROW.match(text, end) or _PENDING.match(text, end)
+            if not row:
+                return match[0]
+            if not index:
+                end = re.compile(r"[ \t]*").match(text, row.end()).end()
+                _, end = list_details(text, end)
+                sep = _ROW_BREAK.match(text, end)
+                if not sep:
+                    return match[0]
+                end = sep.end()
+        return match[1] + match[2] + (match[3] or "") + "复点："
+    return _INLINE_TITLE.sub(heading, text)
 
 
 def count_lists(text, *, detailed=False):
@@ -2052,6 +2082,12 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
     waiting_context = set()
+    list_holds = set()
+    if details >= 28 and not separate_only:
+        expanded = mixed_counts(inline_count_lists(text), with_pending=True)
+        if expanded != text:
+            list_holds = bounded_notice(expanded, region) | pending_items(expanded, region, extended=4)
+            text = expanded
     if details >= 16 and not separate_only:
         text = _stock_prefix(text, region, supply=details >= 25)
     if details >= 25 and not separate_only:
@@ -2068,7 +2104,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
                                   depletion=details >= 16)
                     if details >= 9 and not separate_only else set())
-    status_holds.update(follow_up, waiting_context)
+    status_holds.update(follow_up, waiting_context, list_holds)
     if "件" not in text:
         return text, status_holds
     if details >= 14 and not separate_only:

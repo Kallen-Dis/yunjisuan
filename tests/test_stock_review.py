@@ -611,6 +611,38 @@ class StockReview(unittest.TestCase):
                 self.assertEqual(s.finish()["reason"], "stock_conflict")
                 audit(s.trace.records, s.catalog)
 
+    def test_inline_recount_scope_and_replay(self):
+        for first, pending in (("商品A可售148件", False), ("A库存待核实", True),
+                               ("A库存不足120件", True)):
+            with self.subTest(first=first):
+                s = self.start(turns=60)
+                self.send(s, f"华东仓复点后确认{first}，商品B可售91件。")
+                event = next(r["data"] for r in reversed(s.trace.records) if r["kind"] == "event")
+                self.assertEqual(event.get("pending_stock", {}).get("skus", []), ["A"] if pending else [])
+                self.assertEqual(s.candidate()["reason"], "stock_conflict")
+                for text in ("华东仓复点确认A可售148件，B可售205件吗？",
+                             "华南仓盘点结果A库存100件、B库存205件。",
+                             "如果华东仓复点确认A可售148件，B可售205件呢？"):
+                    self.send(s, text)
+                    self.assertEqual(s.candidate()["reason"], "stock_conflict")
+                self.send(s, "华东仓复点确认商品A可售148件，商品B可售205件。")
+                self.assertEqual(s.finish()["sku"], "B")
+                audit(s.trace.records, s.catalog)
+
+    def test_inline_recount_preserves_previous_transcripts(self):
+        text = "华东仓复点确认商品A可售148件，商品B可售91件。"
+        for version, counts in ((57, [148]), (58, [148, 91])):
+            reports = []
+            parse_message(text, Catalog(), "华东", policy=version, reports=reports)
+            self.assertEqual([r["count"] for r in reports], counts)
+
+    def test_mixed_recount_separators(self):
+        for sep in ("、", " 和 ", "及", "，", "\n"):
+            text = f"华东仓盘点结果A库存待核实{sep}商品B可售91件。"
+            reports = []
+            parse_message(text, Catalog(), "华东", reports=reports)
+            self.assertEqual([(r["sku"], r["count"]) for r in reports], [("B", 91)], text)
+
     def test_recount_list_uses_every_item(self):
         for sep in ("、", "；", "，", " 和 ", "\n"):
             msg = "华东仓复点结果：" + sep.join(("商品A库存为300件", "B库存100件", "C可售80件"))

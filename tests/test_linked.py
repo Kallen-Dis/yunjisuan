@@ -35,6 +35,27 @@ class LinkedInventory(unittest.TestCase):
         v = self.w.apply(self.key, dict(action="message", text=text))
         return v["records"][-1]["id"]
 
+    def test_inline_list_controls_joint_and_single_with_separate_holds(self):
+        self.w.apply(self.key, dict(action="coupon", coupon="35"))
+        self.p["anchor"] = self.report("华东仓B复点确认可售206件。")
+        j = self.act(1, "message", "华东仓复点确认商品A可售148件，商品B可售91件。")
+        self.assertEqual(j["stock_limits"]["B"]["free"], 59)
+        self.assertTrue(all(option["units"].get("B", 0) <= 59 for option in j["options"].values()))
+        self.assertEqual(self.w.view(self.key)["output"]["reason"], "stock_conflict")
+        j = self.act(j["revision"], "message", "华东仓复点后确认A库存待核实，B可售201件。")
+        self.assertIn("A", j["stock_disputes"])
+        self.assertEqual(j["stock_limits"]["B"]["free"], 169)
+        view = self.w.view(self.key)
+        self.assertEqual(view["output"]["sku"], "B")
+        self.assertEqual(view["stock_limits"]["B"]["count"], 201)
+        saved = self.w.apply(self.key, dict(action="finish", last=view["records"][-1]["id"],
+                                             archive_joint_revision=j["revision"]))
+        restored = Workspace(self.cat, Model(), self.root)
+        self.assertFalse(restored.archive_errors)
+        answer = restored.ask(self.key, dict(sku="B", text="可售库存", last=saved["final_id"]))
+        self.assertIn("201", answer["text"])
+        self.assertIn("追加1件", answer["text"])
+
     def test_sale_after_recount_from_either_chat(self):
         v = self.act(1, "message", "B复点205件")
         for direct in (True, False):
