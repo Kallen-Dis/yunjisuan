@@ -1102,7 +1102,7 @@ function planCard(output, view, historical = false) {
     header.append(description);
     header.append(node("span", output.status === "ready" ? "status" : "status warn",
         historical ? (output.status === "ready" ? "当时符合条件" : "当时未通过") :
-        view?.kind === "spot" ? (output.status === "ready" ? "符合条件 · 独立抽测" : "未通过 · 独立抽测") :
+        view?.kind === "spot" ? (output.status === "ready" ? "符合条件 · 独立抽测" : "暂不可发布 · 独立抽测") :
         view?.final_id && output.status !== "ready" ? "已保存，未发布" :
         output.status === "ready" ? (view?.final_id ? "已提交" : view?.editable === false ? "未提交 · 只读" : "可发布") : "待处理"));
     card.append(header);

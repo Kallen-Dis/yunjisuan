@@ -1656,6 +1656,46 @@ _DISCLAIMER = re.compile(
 )
 
 
+def _usable_recounts(text, region):
+    """A warehouse's usable total need not be available for sale."""
+    if "可用" not in text:
+        return set()
+    from .claims import WIDTH
+    waiting = set()
+    area = region
+    for sentence in re.split(r"(?<=[。；;！!？?\n])", text.translate(WIDTH)):
+        sentence = re.sub(r"[ \t]", "", sentence)
+        if not sentence:
+            continue
+        clauses = re.split("[，,、]", sentence.rstrip("。；;！!\n"))
+        uncertain = (sentence.endswith(("?", "？")) or
+                     any(_NON_CURRENT.match(c) or _DISCLAIMER.match(c) or _STATUS_UNCERTAIN.match(c)
+                         or _WITHDRAWN_TAIL.fullmatch(c) for c in clauses))
+        header = ""
+        for clause in clauses:
+            where = _STATUS_AREA.match(clause)
+            if where:
+                area, header = where[1], ""
+                clause = clause[where.end():]
+            if uncertain or area != region:
+                continue
+            if re.fullmatch(rf"{_COUNT_SOURCE}|{_SKU}{_COUNT_SOURCE}", clause):
+                header = clause
+                continue
+            raw, header = header + clause, ""
+            if "可用" not in raw:
+                continue
+            # Reuse the count grammar only to locate the SKU. Do not rewrite the
+            # claim, record a count, or allow this message to clear a dispute.
+            measurement = re.sub(r"(?:后确认|实际|确认)?可用", "可售", raw)
+            match = _SALE_REPORT.fullmatch(measurement)
+            if match and (match["before"] or match["after"]):
+                waiting.add(match["sku"].upper())
+        if sentence.endswith(("。", "！", "!", "？", "?", "\n")):
+            area = region
+    return waiting
+
+
 def sale_reports(text, region, *, contextual=False):
     from .claims import WIDTH
     # Join a separated subject only when one named product immediately
@@ -2105,6 +2145,8 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
                                   depletion=details >= 16)
                     if details >= 9 and not separate_only else set())
     status_holds.update(follow_up, waiting_context, list_holds)
+    if details >= 31 and not separate_only:
+        status_holds.update(_usable_recounts(text, region))
     if "件" not in text:
         return text, status_holds
     if details >= 14 and not separate_only:

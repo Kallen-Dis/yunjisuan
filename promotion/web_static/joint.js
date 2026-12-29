@@ -345,7 +345,8 @@ function show(){
 
     for(const k of ["j-ok","j-end","j-edit","j-talk"])$(k).hidden=s.closed||!state.view.editable;
     if(!s.closed&&!state.view.editable)list.append(el("p","组合尚未确认。此历史记录仅供查看，继续操作请新建会话。"));
-    $("j-hint").textContent="组合讨论已用 "+s.turns+" / "+s.parent.budget+" 回合 · 单品会话单独保存";
+    $("j-hint").textContent="组合讨论已用 "+s.turns+" / "+s.parent.budget+" 回合 · "+
+        (s.preview_sources?.length?"组合尚未确认。导出仅含已保存的讨论，最新盘点请见单品记录。":"单品会话单独保存");
     proof(s.conclusion,false);
     requestAnimationFrame(()=>{if(current===s)$("chat-scroll").scrollTop=Math.max(0,latest.offsetTop-log.offsetTop-12);});
 }
@@ -426,10 +427,23 @@ $("j-return").onclick=async()=>{
 $("j-end").onclick=()=>{if(window.confirm("结束后将保留讨论记录，不确认任何分配方案。确定结束吗？"))send({kind:"stop"});};
 $("j-edit").onclick=edit;
 $("j-ok").onclick=()=>send({kind:"finish"});
-$("j-download").onclick=()=>{
-    const {condition_warning,pending_terms,option_warnings,...archive}=current;
-    const a=el("a","");a.href=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:"application/json"}));
-    a.download="组合会话-"+current.parent.session+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+$("j-download").onclick=async()=>{
+    const s=current,view=state.view;
+    if(!s||busy||state.busy||view?.id!==s.parent.session)return;
+    $("j-download").disabled=true;
+    try{
+        const {archive}=await request("/api/joint/export",{
+            session:view.id,anchor:view.records.at(-1).id,revision:s.revision
+        });
+        if(s!==current||view!==state.view||busy||state.busy)return;
+        const a=el("a","");
+        a.href=URL.createObjectURL(new Blob([archive],{type:"application/json"}));
+        a.download="组合会话-"+s.parent.session+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    }catch(e){
+        if(s===current&&view===state.view)showError(e.code==="reply_missing"?"导出中断，请检查连接后重试。":e.message);
+    }finally{
+        if(s===current)$("j-download").disabled=busy;
+    }
 };
 form.onsubmit=e=>{
     e.preventDefault();

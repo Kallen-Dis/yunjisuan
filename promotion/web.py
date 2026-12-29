@@ -768,6 +768,13 @@ def handler_for(workspace):
                 payload = json.loads(self.rfile.read(size), parse_float=Decimal, object_pairs_hook=unique_fields)
                 if not isinstance(payload, dict):
                     raise ValueError("请求内容格式无效。")
+                if path == "/api/joint/export":
+                    from .joint import process
+                    with workspace.lock:
+                        archive = process(workspace, payload, export=True)
+                    # Keep numeric types intact when the browser saves the JSON.
+                    self.reply({"archive": json.dumps(archive, ensure_ascii=False, allow_nan=False, indent=2)})
+                    return
                 if path == "/api/joint":
                     from .joint import process
                     with workspace.lock:

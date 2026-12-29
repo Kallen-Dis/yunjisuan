@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 40
+PREFERENCE_VERSION = 41
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1147,6 +1147,23 @@ def _budget_relation(clause, budget, ban):
 def _limit_clause(clause, version):
     """Normalize explicit instructions, not hypotheticals or soft preferences."""
     size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
+    if version >= 41:
+        # A common negation covers every item in the list. Reading the
+        # second number alone would turn a prohibition into a permitted range.
+        digit = r"[零一二两三四五0-5]"
+        banned = re.fullmatch(
+            _COUNT_BAN + _COUNT_ACTION + rf"((?:{digit}[款种]?(?:或[者是]?|和|与|及|、))+"
+            rf"{digit}[款种])(?:商品|产品)?", clause)
+        if banned:
+            return ",".join(f"不能选{n}款" for n in re.findall(digit, banned[1]))
+        interval = re.fullmatch(_COUNT_BAN + _COUNT_ACTION + rf"({digit})[款种]?(?:至|到|[-~])"
+                                rf"({digit})[款种](?:商品|产品)?", clause)
+        if interval:
+            low, high = (int(x) if x.isdecimal() else "零一二三四五".index(x.replace("两", "二"))
+                         for x in interval.groups())
+            if low <= high:
+                return ",".join(f"不能选{n}款" for n in range(low, high + 1))
+        clause = re.sub(r"^限制(?=最多|至少|至多|最少)", "", clause)
     if version >= 40 and (limit := _count_restriction(clause, size)):
         return limit
     if version >= 39 and (limit := _count_bound(clause, size)):
@@ -1154,6 +1171,11 @@ def _limit_clause(clause, version):
     if version >= 38 and (limit := _prohibition(clause, size)):
         return limit
     head = r"(?:商品|产品)?(?:上架|参与|参加活动|选用|使用|活动)?(?:商品|产品)?(?:款数|种类|数量)?"
+    if version >= 41:
+        cap = re.fullmatch(head + r"(?:限|限于|最多|至多)(?:选|选择|让|有)?" + size
+                           + r"(?:参加|参与|入选|加入|上架)(?:本次|这次|本场)?(?:促销)?(?:活动)?", clause)
+        if cap:
+            return f"最多选{cap[1]}款"
     if version >= 33:
         clause = re.sub(r"(?:只|仅)(?:准许?|许|可|允许|能|限)(?=上|选|用|使用|挑|卖|搭配|包含|放|推荐|安排|有|[0-9一二两三四五])",
                         "只能", clause)
@@ -1258,6 +1280,36 @@ def _limit_clause(clause, version):
     return None
 
 
+def _voucher_scope(clause):
+    """Distinguish a ban on all vouchers from a ban on using two together."""
+    clause = re.sub(r"^(?:请|要求|必须|一定要|务必|本次活动|这次活动|本次|这次|全场|一律)+", "", clause)
+    clause = re.sub(r"(通用|追加|额外)(?=[和与及、](?:通用|追加|额外)(?:优惠)?券)", r"\1券", clause)
+    extra = r"(?:额外|追加|附加)(?:优惠券|券|补贴|优惠)"
+    base = r"(?:通用(?:优惠)?券|优惠券)"
+    pair = rf"(?:{base}(?:和|与|及|、){extra}|{extra}(?:和|与|及|、){base}|(?:这)?[两二2](?:种|类|张)(?:优惠)?券|双券)"
+    use = r"(?:使用|用|发放?|投放|享受|抵扣|提供|派发)"
+    ban = r"(?:严禁|禁止|不能|不允许|不可|不可以|不许|不准|不得|不要|别|不)(?:再)?"
+    if re.fullmatch(rf"{pair}(?:都|均)?{ban}(?:同时|一起|一同|叠加){use}", clause):
+        return "通用券与追加券不可叠加"
+    off = rf"(?:{ban}{use}|禁用|停用|取消|禁发|不需要|不要)"
+    all_types = r"(?:任何(?:一(?:种|张|类)|形式)?|所有|全部|每种)的?(?:优惠)?券"
+    if re.fullmatch(
+            rf"(?:{off}|免发){all_types}|免发(?:优惠)?券|"
+            rf"(?:{pair}|{all_types}|(?:优惠)?券)(?:均|一律|全部|全都|都)?{off}|"
+            rf"(?:取消|停用|禁用|禁发|不要)(?:{pair}|(?:优惠)?券)|"
+            rf"{ban}(?:有|给|提供)(?:任何(?:形式)?的?)?(?:优惠券|优惠|折扣)", clause):
+        return "不发券"
+    for name, rule in ((r"通用(?:优惠)?券", "不发通用券"), (extra, "不发追加券")):
+        if re.fullmatch(rf"(?:取消|停用|禁发|禁用|不要|不需要|禁止)(?:任何)?{name}|"
+                        rf"{name}(?:一律|全部|都|必须)?{off}", clause):
+            return rule
+    if re.fullmatch(
+            r"(?:每款|各款|所有|全部|每件|单件)(?:商品|产品)?(?:收到|享受)?的?(?:每件|单件)?"
+            r"(?:优惠券?(?:金额|额度|额)?|券额|补贴金额)(?:都|均)?(?:必须|要|应|须)?(?:保持|完全)?"
+            r"(?:统一|一致|一样|相等|相同)", clause):
+        return "各款每件优惠金额相同"
+
+
 def _coupon_clause(clause, version):
     """Only complete directives about this campaign's two voucher types."""
     clause = re.sub(r"^(?:要求|必须|一定要|务必|请)+", "", clause)
@@ -1341,7 +1393,8 @@ def _active_limits(text, version=PREFERENCE_VERSION):
     clauses = re.split(r"([,，;；。!！]|并且|而且|且|但是|但)", text)
     for i in range(0, len(clauses), 2):
         part = re.sub(r"\s+", "", clauses[i])
-        if not re.search(r"款|种商品|券|预算|补贴|叠加", part):
+        if not re.search(r"款|种商品|券|预算|补贴|叠加", part) and not (
+                version >= 41 and re.search(r"优惠|折扣|种产品|[一二两三四五0-5]种", part)):
             continue
         following = re.sub(r"\s+", "", clauses[i+2]) if i+2 < len(clauses) else ""
         if version >= 40:
@@ -1387,13 +1440,24 @@ def _hard_aliases(text, version):
             rf"({_COUNT_BAN})同时(?=[一二两三四五六七八九十0-9]+个?(?:款|种))", r"\1一同", compact)
         # Separate coordinated requirements before testing complete clauses.
         # Keep “同时生效”, “不能同时上架两款” and voucher names joined by 、 intact.
+        if version >= 41:
+            compact, lists = re.subn(r"(?<=[款种])、(?=[零一二两三四五0-5][款种](?!优惠|券|补贴|折扣))",
+                                     "和", compact)
+            compact, pairs = re.subn(r"((?:通用|额外|追加)(?:优惠)?券?|优惠券)、"
+                                     r"(?=(?:通用|额外|追加)(?:优惠)?券)", r"\1和", compact)
+            changed = bool(lists or pairs)
         subject = (r"(?:上架(?:商品|款数|超过|多于|少于|不足|最多|最少|至少)|"
                    r"商品(?:数|款数|种类)|款数|预算|券费|所有商品|每款商品|每种商品|"
                    r"通用券(?:与|和)|(?:不允许|严禁|禁用|禁止|不得|不许|不能|不可)|"
                    r"(?:至少|最多|少于|超过|只选|[一二两三四五六七八九十0-9]+款))")
+        if version >= 41:
+            subject = (rf"(?:{subject}|限(?:制)?(?:最多|至少|选|[一二两三四五0-9])|"
+                       r"(?:不许|不要|禁发|取消|不准|不发|不再)(?!求)|"
+                       r"(?:每件|每款|各款|单件|全场)|(?:这)?[两二2](?:种|类|张)(?:优惠)?券|"
+                       r"双券|(?:通用|优惠|额外|追加)券(?=和|与|及|均|都|不得|不能|禁用|取消))")
         compact, count = re.subn(
             rf"(?:并且|而且|但是|但|并|且|以及|还要|还需|同时|、)(?:要|需)?(?={subject})", ",", compact)
-        changed = bool(count or joined)
+        changed = changed or bool(count or joined)
     sentences = re.split(r"(?<=[。;!?])", compact)
     count = r"(?:两|[二三四五2-5])(?:种|款)(?:商品)?"
     ban = r"(?:不要|不得|不能|不许|不允许|禁止|别|不)(?:再)?"
@@ -1414,6 +1478,12 @@ def _hard_aliases(text, version):
         parts = re.split(separator, sentence)
         for i in range(0, len(parts), 2):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
+            # Only a complete directive such as 取消优惠券 can change a
+            # voucher rule. 取消这个要求 still withdraws the previous clause.
+            if version >= 41 and (directive := _voucher_scope(clause)):
+                parts[i] = directive
+                changed = True
+                continue
             if version >= 40 and re.search(
                     r"取消|撤回|作废|改口|说错|算了|改主意|不再要求|解除限制|不强求|不做硬性要求|"
                     r"如果|假设|假如|要是|请问|能否|是否|比如|例如|[?]|[吗呢]$", clause):
@@ -1635,6 +1705,18 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
             if re.search(r"如果|假设|假如|举例|比如|例如|请问|能否|是否|[?？]|[吗呢]$|取消|撤回|作废|"
                          r"不要求|没有要求|没要求|不强求|不用限制|不限制|不必|无需|不需要|尽量|最好|希望|可以不", clause):
                 continue
+            if version >= 41:
+                # A partly understood prohibition cannot be resolved by
+                # clicking a ranking. Recognized restrictions are already
+                # normalized and will be checked against the actual units.
+                if re.search(_COUNT_BAN + _COUNT_ACTION + r"[一二两三四五0-9]+[款种]?"
+                             r"(?:到|至|或|和|与|及|[-~])[一二两三四五0-9]+[款种]", clause):
+                    return "terms"
+                if (not voucher_rules(clause, version=version)
+                        and not re.search(r"也可以|也行|都行|并非|不是|不再禁止|不想|不优先", clause)
+                        and re.search(r"不得|不许|不准|不能|不可以|不允许|禁止|严禁|不要|不给", clause)
+                        and re.search(r"任何.{0,8}(?:折扣|优惠|券)|每种券|全部券|每张券|额外优惠|追加优惠", clause)):
+                    return "terms"
             if version >= 40:
                 # Unrecognized negations must not be mistaken for the positive
                 # comparison contained inside them when a plan is chosen.

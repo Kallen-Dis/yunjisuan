@@ -1590,7 +1590,7 @@ def single_stock(meeting, region, sku, later):
     return None
 
 
-def process(w, payload, *, single=None):
+def process(w, payload, *, single=None, export=False):
     key = payload.get("session")
     require(
         isinstance(key, str) and re.fullmatch("[0-9a-f]{12}", key) and key in w.views,
@@ -1673,6 +1673,23 @@ def process(w, payload, *, single=None):
             require(same_value(stored, meeting.dump()), "重放结果不一致")
         except (KeyError, ValueError, TypeError, AttributeError, IndexError, RecursionError) as exc:
             raise ValueError("组合会话复核失败，已阻止覆盖。") from exc
+    if export:
+        # A pending recount is derived again from the parent on reopen. It
+        # has no turn of its own and must never enter the saved transcript.
+        require(set(payload) == {"session", "anchor", "revision"} and stored is not None
+                and same_value(payload["revision"], stored["revision"])
+                and payload["anchor"] == view["records"][-1]["id"],
+                "会话记录已更新，请重新打开单品和组合讨论后再导出。")
+        if view["editable"]:
+            w.check_saved(key)
+        else:
+            # Read-only chats no longer have an active writer's digest.
+            parent = read_json(w.directory / (key + ".json"))
+            require(isinstance(parent, dict) and parent.get("id") == key
+                    and same_value(parent.get("records"), view["records"]),
+                    "单品会话的原始记录已变化，请重新载入后核对。")
+        require(not view.get("combination_error"), "组合记录未通过核验，不能导出。")
+        return stored
     if stored and single is not None:
         region, sku, snapshot = single
         # Replay incoming reports once, even when the user can ask about any

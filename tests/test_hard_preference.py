@@ -80,6 +80,29 @@ class HardPreferenceTests(unittest.TestCase):
             "提高利润，预算可以刚好用完": {"profit", "saving", "balance"},
             "券费刚好等于预算也行": {"profit", "saving", "balance"},
             "禁用优惠券": set(),
+            "限两款商品参与，利润优先": {"saving"},
+            "限制最多两款商品参与促销": {"saving"},
+            "不能选择2款和3款": set(),
+            "不能选两款到三款": set(),
+            "不能选1款、3款": {"saving"},
+            "不能选1款或2款": {"profit", "balance"},
+            "每款优惠金额统一": {"saving", "balance"},
+            "不要任何优惠券": set(),
+            "不要通用券": set(),
+            "不要额外优惠": {"saving", "balance"},
+            "优惠券和追加券都不能用": set(),
+            "通用券和追加券全部取消": set(),
+            "两种券都不能用": set(),
+            "两种券不能同时用": {"saving", "balance"},
+            "最多三款、两种券都不能用": set(),
+            "不能选一款与两款、两种券不能同时用": {"balance"},
+            "预算必须有剩余并每款优惠金额统一": {"saving", "balance"},
+            "两种券都不能用吗？": {"profit", "saving", "balance"},
+            "限两款参与，撤回这个要求": {"profit", "saving", "balance"},
+            "不要额外优惠，我不强求": {"profit", "saving", "balance"},
+            "不要额外优惠，能做到吗？": {"profit", "saving", "balance"},
+            "不要额外优惠，撤回这个要求，预算必须有剩余": {"saving", "balance"},
+            "请不要任何券、限两款参与": set(),
             "禁用优惠券同时上架商品数上限是2款": set(),
             "不允许通用券和追加券同时生效并上架超过两款不行": {"saving"},
             "严禁叠券，还要至少三款": {"balance"},
@@ -135,6 +158,17 @@ class HardPreferenceTests(unittest.TestCase):
                 self.step(s, "finish")
                 self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
                 self.assertIsNone(s.trace.index[s.last]["data"].get("comparison"))
+                self.check_replay(s)
+
+    def test_voucher_limits_check_actual_spend_and_coexistence(self):
+        for text, coupon, extra in (("两种券都不能用", 0, 0), ("不要通用券", 0, 1000),
+                                    ("取消追加券", 2000, 0), ("每款优惠金额统一", 2000, 0),
+                                    ("两种券不能同时用", 0, 1000)):
+            for s in self.meetings(text, coupon=coupon, extra=extra):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                self.assertIn("B", s.selected["units"])
                 self.check_replay(s)
 
     def test_no_stacking_allows_a_single_voucher(self):
