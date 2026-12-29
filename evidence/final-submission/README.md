@@ -1,6 +1,8 @@
 # 独立抽测原始记录与早期四案例对照
 
-[设计与实验报告](../../output/pdf/experiment-report.pdf)第 3.2 节的三项独立抽测使用本目录的 `independent/` 记录。三项业务断言均通过，模型调用均成功，共用 663 Token。库存日志 [14d4d9dd4b72](independent/traces/14d4d9dd4b72/trace.jsonl) 的 `r0011` 记录了华南 B 可售 150 件，但 `r0012` 的模型发言只有“核验结论”，按当前标准缺少商品、地区和件数。相同输入下，另一次[三个角色的模型说明核验](../scheduling/final-check/README.md)均通过，原始记录见 [after](../scheduling/final-check/after/)。
+[设计与实验报告](../../output/pdf/experiment-report.pdf)第 3.2 节采用[工作台独立抽测](../scheduling/independent/README.md)，共用 337 Token。
+
+本目录 `independent/` 保存早期的三次抽测，业务断言均通过，模型调用均成功，共用 663 Token。库存日志 [14d4d9dd4b72](independent/traces/14d4d9dd4b72/trace.jsonl) 的 `r0011` 记录了华南 B 可售 150 件，但 `r0012` 的模型发言只有“核验结论”，按当前标准缺少商品、地区和件数。相同输入下，另一次[三个角色的模型说明核验](../scheduling/final-check/README.md)均通过，原始记录见 [after](../scheduling/final-check/after/)。
 
 本目录 `comparison/` 保存早期四案例对照，每种策略各用 5,492 Token。[报告第 4 节的逐例记录](../scheduling/input-review/comparison/report.csv)来自另一组实测，每种策略各用 4,212 Token。两组实验中，动态调度和固定轮询的模型用量在各自版本内相同。
 

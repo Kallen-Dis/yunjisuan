@@ -132,8 +132,10 @@ def annotate(view, catalog, *, linked=None):
             selected = output.get("sku")
             if selected in limits:
                 cap = limits[selected]["count"]
+                spare = cap - output["quantity"]
+                remainder = f"比活动限量多 {spare} 件" if spare else "刚好满足活动限量"
                 review["summary"] = (f"商品 {selected} 账面可售 {output['available']} 件，"
-                                     f"本次按盘点结果最多可售 {cap} 件，满足活动限量 {output['quantity']} 件。"
+                                     f"本次按盘点结果最多可售 {cap} 件，{remainder}。"
                                      f"单件利润为 {output['margin'] / 100:.2f} 元，符合最低利润要求。")
             for group in review.get("conflicts", []):
                 sku = group["sku"]

@@ -65,13 +65,14 @@ function show(v){
     $("results").hidden=false;
     $("summary").className=v.status==="proposed"?"ok":"warn";
     $("summary").textContent=v.status==="blocked"?"当前方案还缺 "+(q.quantity-v.maximum)+" 件":
-        d.goal?"建议组合　"+units(v.options[d.goal]):"可行组合已核对，请明确经营偏好";
+        d.goal?"建议组合　"+units(v.options[d.goal]):d.explanation?"三种常规分配均受限":"可行组合已核对，请明确经营偏好";
     $("decision").textContent=routes[d.route]+(d.goal?" · "+names[d.goal]:"")+
         (d.reply!==undefined?"。模型返回的分类「"+d.reply+"」，输入 "+d.input_tokens+"、输出 "+d.output_tokens+" Token。":"");
     $("plans").hidden=!plans.length;
-    table("plans",["目标","商品及件数","券费 / 元","总利润 / 元","单款最多件数"],plans.map(([k,p])=>[names[k],units(p),price(p.spend),price(p.profit),p.peak+" 件"]),plans.findIndex(([k])=>k===d.goal));
-    $("explain").textContent=v.single?"按当前条件，一款商品就能满足目标。只选一款时，最高预计利润为 "+price(v.single.profit)+" 元。":
-        "按当前条件，单款商品无法满足目标件数。"+(plans.length?"表中列出的组合均符合活动条件。":"");
+    table("plans",["目标","商品及件数","券费 / 元","总利润 / 元","单款最多件数"],plans.map(([k,p])=>[names[k]+(d.excluded?.[k]?"（不符合要求）":""),units(p),price(p.spend),price(p.profit),p.peak+" 件"]),plans.findIndex(([k])=>k===d.goal));
+    $("explain").textContent=d.explanation|| (d.excluded?
+        Object.entries(d.excluded).map(([k,why])=>names[k]+"方案受限。"+why).join(" "):v.single?"按当前条件，一款商品就能满足目标。只选一款时，最高预计利润为 "+price(v.single.profit)+" 元。":
+        "按当前条件，单款商品无法满足目标件数。"+(plans.length?"表中列出的组合均符合活动条件。":""));
     $("alternatives").hidden=!v.outages.length && plans.length>0;
     $("changes").replaceChildren();
     if(!plans.length){
@@ -95,13 +96,13 @@ function show(v){
     }else note("活动策划","在现有活动位及利润底线下，即使暂不限制券费和预留，也无法达到目标件数。");
     if(plans.length){
         const delta=v.draft.spend-v.options.profit.spend;
-        note("活动策划",v.stock_issues.length||v.price_issues.length?
+        note("活动策划",d.excluded?"表中列出按库存、利润和券费上限计算的结果，另按经营偏好核对各项限制。":v.stock_issues.length||v.price_issues.length?
             "已按两方反馈重新分配。利润最高的可行组合"+(delta===0?"与草案券费相同。":"比草案"+(delta>0?"少用":"多用")+price(Math.abs(delta))+" 元券费。"):"草案通过复核，同时比较其他经营目标。");
         if(v.stress){
             const s=v.stress;
             note(s.role==="inventory"?"库存压力测试":"券费复核",s.role==="inventory"?
                 "若 "+s.sku+" 完全断供，需替换 "+s.loss+" 件。保持原有条件重新分配，最多满足目标中的 "+s.capacity_without+" 件。":
-                "比利润最高的组合少用 "+price(s.saving)+" 元券费，剩余预算 "+price(s.budget_left)+" 元。");
+                (s.saving==null?"利润最高的常规分配不符合附加要求。":"比利润最高的组合少用 "+price(s.saving)+" 元券费，")+"剩余预算 "+price(s.budget_left)+" 元。");
         }
     }else note("库存与定价复核",v.reduced?"若允许下调目标，最多可供 "+v.maximum+" 件。备选为 "+describe(v.reduced)+"。原目标未更改。":"按当前条件，可供数量为 0 件。请调整券费、预留或利润底线。");
     if(v.pending.length)note("待核实",v.pending.join("、")+" 缺少库存记录，未计入可用件数。");

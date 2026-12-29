@@ -62,6 +62,44 @@ def business_summary(output):
     return "无符合条件的商品，无法发布"
 
 
+def conflict_summary(conflict):
+    status = "盘点结果待核实"
+    if not conflict.get("pending"):
+        minimum = min(item["count"] for item in conflict["reports"])
+        status = f"盘点消息中最低为 {minimum} 件，低于活动限量 {conflict['requested']} 件"
+    return (f"暂停发布。商品 {conflict['sku']} 的库存记录显示可售 {conflict['snapshot']} 件，"
+            f"{status}。请核对库存，消息未改写原始记录。")
+
+
+def inventory_checks(session, results):
+    """A rejection against the ledger does not cancel a lower stock ceiling."""
+    from .capacity import active_counts
+    counts = active_counts(session.trace.records, session.catalog, session.constraints.region)
+    for result in results:
+        cap = counts.get(result["sku"])
+        if (result["metric"] == "stock" and cap and cap["event"] == result["event"]
+                and cap["count"] == result["claimed"]):
+            yield (f"{result['sku']} 账面可售 {result['verified']} 件（{result['proof']}），"
+                   f"本次按盘点反馈限制为 {cap['count']} 件（{cap['event']}），库存表不变")
+        else:
+            yield verification_note(result)
+
+
+def reviewed_plan(session, plan_id):
+    from .capacity import annotate
+    review = session_review(session, plan_id)
+    if review:
+        out = session.trace.index[plan_id]["data"]["output"]
+        # Use the same cap and conflict explanation as the workbench. The
+        # underlying inventory artifact remains a snapshot of the ledger.
+        view = dict(kind="chat", records=session.trace.records, constraints=out["constraints"],
+                    output=out, review=review)
+        annotate(view, session.catalog)
+        if view.get("stock_limits"):
+            review["limits"] = view["stock_limits"]
+    return review
+
+
 def display_messages(session, start=0):
     from .stock_alerts import held_candidates
     held = held_candidates(session.trace.records)
@@ -91,15 +129,17 @@ def display_messages(session, start=0):
             output = session.trace.index[row["refs"][0]]["data"]["output"]
             if row["refs"][0] in held:
                 conflict = held[row["refs"][0]]
-                print(f"[活动策划] 按库存表计算，{conflict['sku']} 是候选商品。"
-                      f"盘点消息显示可能不足 {conflict['requested']} 件，暂停发布，等待复点。")
+                print("[活动策划] " + conflict_summary(conflict))
                 continue
-            if data["origin"] == "llm":
+            if output.get("resolutions") and data["speaker"] == "inventory":
+                checks = inventory_checks(session, output["resolutions"])
+                print("[库存与履约 · 账面核对] " + "；".join(checks))
+            elif data["origin"] == "llm":
                 print(f"[{ROLE_NAMES[data['speaker']]} · 核实结果] {business_summary(output)}")
             else:
                 print(f"[{ROLE_NAMES[data['speaker']]}] {data['text']}")
             if data["speaker"] == "planner":
-                print_explanation(session_review(session, row["refs"][0]))
+                print_explanation(reviewed_plan(session, row["refs"][0]))
             for entry in output.get("limit_reviews", []):
                 label = {"price_blocked": "价格或利润不达标", "different_limit": "与正式限量不一致",
                          "lower_priority": "其他商品优先", "matches_plan": "符合当前方案"}
@@ -145,18 +185,49 @@ def interactive_event(value):
     return {"type": "message", "message": value}
 
 
+def read_line(prompt):
+    try:
+        return input(prompt).strip()
+    except (EOFError, KeyboardInterrupt):
+        raise ValueError("输入中断，未提交当前方案。请用 /finish 明确结束讨论。") from None
+
+
+def interactive_messages(areas):
+    """Keep a warehouse heading and the rows below in one scoped event."""
+    from .claims import CLAIM_POLICY, HEADING, WIDTH, confirmed, notice, unknown_heading
+
+    while True:
+        value = read_line("群聊> ")
+        if not value or value.startswith("/"):
+            yield value
+            continue
+        title = HEADING.match(value.translate(WIDTH))
+        if title:
+            label = title["label"].strip("【】[] ")
+            if (title[0].rstrip().endswith((":", "：", "】", "]"))
+                    and ("仓" in label or any(area in label for area in areas)
+                         or notice(label, CLAIM_POLICY) or confirmed(label, CLAIM_POLICY)
+                         or unknown_heading(title, CLAIM_POLICY))):
+                lines = [value]
+                while True:
+                    line = read_line("分组库存（空行发送）> ")
+                    if not line or line.startswith("/"):
+                        break
+                    lines.append(line)
+                yield "\n".join(lines)
+                if line:
+                    yield line
+                continue
+        yield value
+
+
 def run_chat(args, catalog, model):
     if args.interactive:
         session = Session(catalog, configured_constraints(args, catalog), model, args.strategy, args.max_turns)
         session.start()
         display_messages(session)
         print("可输入群聊消息，用 /set coupon 35 改券、/set region 华南 quantity 150 同时调整地区和限量、/finish 结束。")
-        while True:
-            try:
-                value = input("群聊> ").strip()
-            except (EOFError, KeyboardInterrupt):
-                print()
-                value = "/finish"
+        for value in interactive_messages(catalog.regions):
             if not value:
                 continue
             if value == "/finish":
@@ -175,10 +246,7 @@ def run_chat(args, catalog, model):
                     if not cost["fits"]:
                         print(f"核实消息并重新策划需要 {cost['turns']} 回合，只剩 {cost['remaining']} 回合。"
                               "继续后原方案失效，无法提交新方案。")
-                        try:
-                            answer = input("仍发送并保存未完成记录？[y/N] ").strip().lower()
-                        except (EOFError, KeyboardInterrupt):
-                            answer = ""
+                        answer = read_line("仍发送并保存未完成记录？[y/N] ").lower()
                         if answer not in ("y", "yes", "是"):
                             print("消息未发送，保留原方案。")
                             continue
@@ -205,15 +273,11 @@ def run_chat(args, catalog, model):
               "final": session.finish(), "metrics": session.metrics()}
     result["metrics"].update(assess_explanations(session.trace.records, model.mode))
     if result["final"].get("stock_conflict"):
-        conflict = result["final"]["stock_conflict"]
-        result["review"] = {"summary": (
-            f"暂停发布。商品 {conflict['sku']} 的库存记录显示可售 {conflict['snapshot']} 件，"
-            f"盘点消息中最低为 {min(a['count'] for a in conflict['reports'])} 件，"
-            f"低于活动限量 {conflict['requested']} 件。请核对库存，消息未改写原始记录。")}
+        result["review"] = {"summary": conflict_summary(result["final"]["stock_conflict"])}
     elif result["final"]["finish_reason"] == "turn_budget_exhausted":
         result["remaining_steps"] = session.remaining_steps()
     else:
-        result["review"] = explain(session.trace.index, session.current_ids()["planner"])
+        result["review"] = reviewed_plan(session, session.current_ids()["planner"])
     show_json(result)
 
 
@@ -228,6 +292,29 @@ def add_output(parser, default):
     parser.add_argument("--offline", action="store_true", help="使用本地规则说明，不请求模型")
     parser.add_argument("--local-model", type=Path, metavar="目录", help="使用已下载的本地指令模型权重")
     parser.add_argument("--out", type=Path, default=Path(default))
+
+
+def trace_source(path):
+    if path.suffix.lower() != ".json":
+        return read_trace(path), None
+    from .web import Workspace
+    from .joint import process
+
+    joint = path.parent.name == "joint"
+    parent = path.parent.parent / path.name if joint else path
+    w = Workspace(Catalog(), Model(), parent.parent, archive=parent)
+    key = parent.stem
+    if w.archive_errors or key not in w.views:
+        detail = next(iter(w.archive_errors.values()), "未找到会话")
+        raise ValueError(f"归档核验失败，请检查原始会话及关联记录。{detail}")
+    view = w.views[key]
+    if joint:
+        # Request an audited snapshot only, without projecting later stock reports.
+        if key not in w.combinations or not path.is_file():
+            raise ValueError("未找到对应的组合记录。")
+        view = process(w, {"session": key}, single=(view["constraints"]["region"], None, {}))
+    root = view.get("conclusion") or view.get("final_id") or view.get("artifact_id")
+    return {row["id"]: row for row in view["records"]}, root
 
 
 def main(argv=None):
@@ -260,14 +347,14 @@ def main(argv=None):
     experiment.add_argument("--repeat", type=int, default=1)
     experiment.add_argument("--max-turns", type=int, default=9)
     add_output(experiment, "runs/experiments")
-    trace = commands.add_parser("trace", help="从一个记录追溯证据")
+    trace = commands.add_parser("trace", help="从命令行 JSONL 或工作台 JSON 追溯证据")
     trace.add_argument("path", type=Path)
     trace.add_argument("record", nargs="?")
     args = parser.parse_args(argv)
     try:
         if args.command == "trace":
-            index = read_trace(args.path)
-            root = args.record or next((row["id"] for row in reversed(list(index.values()))
+            index, saved = trace_source(args.path)
+            root = args.record or saved or next((row["id"] for row in reversed(list(index.values()))
                                         if row["kind"] in {"final", "artifact"}), None)
             if root not in index:
                 raise ValueError("找不到指定记录。")

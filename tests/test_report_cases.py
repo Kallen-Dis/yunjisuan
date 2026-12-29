@@ -32,6 +32,50 @@ class ReportCases(unittest.TestCase):
         self.assertEqual(plan["alternative"], dict(sku="B", quantity=210, requires_approval=True))
         self.assertIn("E", plan["pending_skus"])
 
+    def test_allocation_trials_are_not_user_choices(self):
+        folder = EVIDENCE / "linked" / "terms"
+        w = Workspace(Catalog(), Model(), folder)
+        self.assertFalse(w.archive_errors)
+        for key, strategy, turns, first, second in (
+            ("89e21f9d97d3", "dynamic", (9, 14), "r0043", "r0071"),
+            ("5908980b3d38", "round-robin", (12, 27), "r0045", "r0080"),
+        ):
+            view = w.view(key)
+            self.assertEqual(view["strategy"], strategy)
+            self.assertEqual(view["stock_limits"]["B"]["count"], 205)
+            self.assertEqual(view["output"]["quantity"], 200)
+            self.assertTrue(view["assessment"]["model_verified"])
+            metrics = view["metrics"]
+            self.assertEqual((metrics["model_calls"], metrics["input_tokens"], metrics["output_tokens"]),
+                             (9, 1037, 459))
+            group = read_json(folder / "joint" / (key + ".json"))
+            self.assertEqual((metrics["turns"], group["turns"]), turns)
+            m = Meeting(w.catalog, group["parent"])
+            for i, step in enumerate(group["history"]):
+                m.step(step["event"], ReplyTape(None, step))
+                if i in (0, 2):
+                    self.assertIsNone(m.selected)
+                    trial = m.trace.index[m.last]["data"]["value"]["trial"]
+                    if i == 0:
+                        self.assertEqual(m.last, first)
+                        self.assertEqual(trial["units"], {"A": 200})
+                        self.assertEqual((trial["spend"], trial["profit"]), (400000, 420000))
+                    else:
+                        self.assertEqual(m.last, second)
+                        self.assertEqual(trial["units"], {"A": 240, "B": 50, "C": 110})
+                        self.assertEqual((trial["spend"], trial["profit"]), (900000, 991000))
+                elif i == 1:
+                    self.assertEqual(m.options["profit"]["units"], {"A": 200})
+                elif i == 3:
+                    self.assertEqual((m.issue, m.goal), ("suggestion", "balance"))
+            self.assertEqual(m.dump(), group)
+            self.assertTrue(m.trace.index[m.last]["data"]["approved"])
+            self.assertEqual(m.selected["units"], {"A": 145, "C": 110, "D": 145})
+            self.assertEqual((m.selected["spend"], m.selected["profit"]), (800000, 929000))
+            calls = [c for h in group["history"] for c in h["calls"]]
+            self.assertEqual([c["reply"] for c in calls], ["选择产品", "都摊", "均摊", "分散"])
+            self.assertEqual((sum(c["inputs"] for c in calls), sum(c["outputs"] for c in calls)), (530, 11))
+
     def test_subsidy_and_stock_evidence(self):
         folder = EVIDENCE / "linked" / "confirmation"
         w = Workspace(Catalog(), Model(), folder / "sessions")

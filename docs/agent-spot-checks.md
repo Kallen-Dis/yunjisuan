@@ -1,6 +1,6 @@
 # 三个智能体的现场抽测
 
-标准网页仍使用 A 至 E。扩展编号只在[独立样本](../evidence/expanded/README.md)中使用。核验 P00043 时先报华东可售 201 件、35 元券后单件利润 15.01 元，再用 `python -m extensions.review --example` 查看两项依据。
+网页抽测使用基础商品 A 至 E。测试扩展编号时，在侧栏切换“新会话商品”后新建群聊，或使用[独立样本](../evidence/expanded/README.md)。核验 P00043 时先报华东可售 201 件、35 元券后单件利润 15.01 元，再用 `python -m extensions.review --example` 查看两项依据。
 
 在仓库根目录选用下面对应的命令。老师任选一个角色并在表中范围内更换输入。运行前说明通过条件，运行后核对 JSON 的 `output`，用 `trace` 字段提供的路径回查证据。CLI 的金额参数用元，JSON 中的金额用分。答辩现场默认用 `--offline` 快速返回业务产物。
 

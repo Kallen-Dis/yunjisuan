@@ -204,7 +204,7 @@ class WorkbenchSession(Session):
 
 
 class Workspace:
-    def __init__(self, catalog, model, directory, evidence=EVIDENCE):
+    def __init__(self, catalog, model, directory, evidence=EVIDENCE, *, archive=None):
         self.catalog = catalog
         self.model = model
         self.directory = Path(directory)
@@ -222,10 +222,14 @@ class Workspace:
         self.lock = RLock()
         self.archive_errors = {}
         self.scenarios = Scenarios(catalog, model, self.directory)
-        for file in self.directory.glob("*.json"):
+        # A CLI lookup checks only its own session and any linked discussion.
+        for file in self.directory.glob("*.json") if archive is None else [archive]:
             try:
                 raw = read_json(file)
                 key = raw.get("scenario", "standard")
+                if archive is not None and key != "standard":
+                    if key not in SIZES or not (self.directory / "catalogs" / key / "catalog.json").is_file():
+                        raise ValueError("请保留该会话对应的商品目录快照。")
                 if key != "standard" and raw["kind"] != "chat":
                     raise ValueError("抽测仅使用基础目录。")
                 saved = read_archive(file, self.scenarios.catalog(key), view=raw)

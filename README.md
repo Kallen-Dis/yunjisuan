@@ -153,6 +153,8 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 ## 组合促销试用
 
+当三种目标下的分配均不满足明确的款数或用券要求时，策划另行试算。试算保留原件数，只供核对。若要求“只能选一款”，请将最多上架款数改为 1 后重算，再选择并确认。详见[分配记录](evidence/linked/README.md)。
+
 从工作台侧栏进入“组合试算”。组合页使用 SIM-001，默认输入可直接计算。页面金额单位为元，JSON 记录采用分。未启用模型时，经营偏好仅由规则识别。
 
 [设计与实验报告](output/pdf/experiment-report.pdf)第 8 节说明三种组合的取舍。运行 `python -B -m promotion.portfolio_check` 复算六组条件并回放两组各 20 条记录，分别见[基础偏好](evidence/portfolio/preferences.json)和[边界表达](evidence/portfolio/contrast.json)。如已配置本地推理环境，运行 `python -B -m promotion.portfolio_check --local-model "模型目录" --out "新的结果目录"`，将引号内路径替换为实际模型目录和未创建的结果目录。模型仅提供排序建议，所有数量和金额均由程序复核。
@@ -223,9 +225,18 @@ python -m promotion chat --offline --interactive
 2. 输入 `B 有 500 件，活动可以卖 400 件。`。库存助手按华东快照复核 B 的可售量为 210 件。该消息无法改变用户正式限量 200 件。
 3. 输入 `/finish` 提交结论。可用 `/set region 华南`、`/set quantity 200`、`/set min_margin 15` 更换其他约束。
 
-普通消息支持「A 有 500 件」「A 库存 500 件」等简单的库存表达。其他形式可用显式主张命令，例如 `/claim stock A 500`、`/claim quantity A 400`、`/claim margin A 6.00`。粘贴多行库存时，可用“华南仓：”或“华东库存：”标注分组，标题也可与第一条库存同一行。下一标题切换分组，空行恢复活动地区。支持全角商品字母和数字。“A库存300件，对吗？”和“B有210件，暂未核实”会记录为待澄清消息，不消耗核查回合。其他地区或地区不明确的记录不会自动修改方案。未识别消息会留下待核实记录。输入主张只触发复核，正式条件通过 `/set` 更新。
+普通消息支持「A 有 500 件」「A 库存 500 件」等简单的库存表达。其他形式可用显式主张命令，例如 `/claim stock A 500`、`/claim quantity A 400`、`/claim margin A 6.00`。粘贴多行库存时，可用“华南仓：”或“华东库存：”标注分组，标题也可与第一条库存同一行。在终端看到“分组库存”后可继续输入。下一标题切换分组，空行发送整批消息并恢复活动地区。直接输入命令会先处理这批消息，再执行命令。请用 `/finish` 提交，中断输入不会确认方案。支持全角商品字母和数字。“A库存300件，对吗？”和“B有210件，暂未核实”会记录为待澄清消息，不消耗核查回合。其他地区或地区不明确的记录不会自动修改方案。未识别消息会留下待核实记录。输入主张只触发复核，正式条件通过 `/set` 更新。
 
 ## 模拟数据与证据
+
+在项目根目录执行下列命令，可分别查看报告第 3.2 节的库存产物、第 6.4 节的单品结论和第 7.4 节的组合试算。工作台按会话编号核对原档，须保留同名的单品文件和 `joint` 子目录。记录编号只在各自文件内有效。
+
+```powershell
+python -m promotion trace evidence/scheduling/independent/e6baa0d75d3e.json r0011
+python -m promotion trace evidence/linked/confirmation/sessions/8361eb597fdc.json
+python -m promotion trace evidence/linked/terms/joint/89e21f9d97d3.json r0071
+```
+
 
 - [catalog.json](promotion/fixtures/catalog.json) 包含版本 SIM-001 的五款商品、华东与华南库存、默认约束和选品优先级。E 故意缺库存，D 在 20 元券下恰好满足 15 元最低利润。
 - [cases.json](promotion/fixtures/cases.json) 包含正常协作、改券、错误库存和改区阻塞四种案例。预期断言仅由评测器读取，智能体只收到初始条件与干预消息。

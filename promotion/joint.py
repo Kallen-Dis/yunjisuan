@@ -24,6 +24,8 @@ from .portfolio import (
     recovery_paths,
     outage_review,
     backup_limits,
+    check_other_allocations,
+    allocation_note,
     preference_call,
     average_supply,
     compatible_vote,
@@ -489,6 +491,7 @@ class Meeting:
     def select(self, refs, disputed, tape, *, version=PREFERENCE_VERSION):
         q = self.req
         choice = self.options.get(self.goal)
+        trial = None
         self.selected = choice
         self.paths = []
         self.probe = None
@@ -555,7 +558,12 @@ class Meeting:
             warnings = [assortment_warning(q.preference, p, version=version, budget=q.budget, terms=q)
                         for p in self.options.values()] if version >= 26 else []
             if warnings and all(warnings):
-                if assortment_constraint(q.preference):
+                if version >= 30:
+                    trial = check_other_allocations(self.cat, q, self.confirmed_rows(self.rows))
+                    if trial:
+                        capacity.verify_limits(trial, self.caps)
+                    text = allocation_note(q, trial)
+                elif assortment_constraint(q.preference):
                     text = "没有符合全部要求的方案。请核对最多上架款数和各款可售量。"
                     if "单品" in q.preference or "单款" in q.preference:
                         text += "只选一款时，请把最多上架款数设为 1。"
@@ -576,6 +584,8 @@ class Meeting:
             elif version >= 10 and requires_coverage(q.preference):
                 text = ("分散供货会尽量降低单款的最大供货量，不能保证每款都参加，也不能指定某款的最低件数。"
                         "请核对下方各款的件数，再选择方案。")
+            elif version >= 30 and q.slots == 1 and assortment_constraint(q.preference):
+                text = "最多上架款数已设为 1。请核对商品和件数，再选择方案。"
             elif version >= 9 and assortment_constraint(q.preference):
                 text = "上架款数以活动条件为准。请核对最多上架款数，如需单品请设为 1。直接选择下方方案将按列出的商品和件数分配。"
             elif version >= 8 and unsupported_direction(preference_terms(q.preference, version)):
@@ -626,7 +636,7 @@ class Meeting:
         self.last = self.say(
             "planner",
             text,
-            dict(choice=choice, pending=pending, goal=self.goal),
+            dict(choice=choice, pending=pending, goal=self.goal, **({"trial": trial} if trial else {})),
             [d, *self.active.values()],
         )
         self.pending = pending

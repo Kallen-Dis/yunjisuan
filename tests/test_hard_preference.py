@@ -82,6 +82,74 @@ class HardPreferenceTests(unittest.TestCase):
             self.step(s, "finish")
             self.check_replay(s)
 
+    def test_explicit_product_count_and_budget_remain_binding(self):
+        from promotion.portfolio import preference_guard
+        for text in ("必须上架三款", "必须上架三款，预算必须有结余", "最多用两款且预算必须有结余"):
+            self.assertIsNone(preference_guard(text))
+        for text in ("必须上架三款，每人限购一件", "必须上架三款，B至少80件"):
+            self.assertEqual(preference_guard(text), "terms")
+        for s in self.meetings("必须上架三款，预算必须有结余", quantity=200):
+            self.assertFalse(s.selected)
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "profit")
+            self.step(s, "choose", "balance")
+            self.step(s, "finish")
+            self.assertEqual(len(s.selected["units"]), 3)
+            self.assertLess(s.selected["spend"], 900000)
+            self.check_replay(s)
+
+    def test_trial_when_all_rankings_violate_count_or_budget(self):
+        from dataclasses import asdict
+        from promotion.portfolio import evaluate
+        for text, changes, units, spend, profit in (
+            ("只能选一款", dict(quantity=200), {"A": 200}, 400000, 420000),
+            ("必须用完预算", dict(extra=2000), {"A": 240, "B": 50, "C": 110}, 900000, 991000),
+        ):
+            for s in self.meetings(text, **changes):
+                final = s.trace.index[s.last]["data"]
+                self.assertNotIn("没有符合全部要求", final["text"])
+                witness = final["value"]["trial"]
+                self.assertEqual((witness["units"], witness["spend"], witness["profit"]), (units, spend, profit))
+                self.assertIsNone(s.selected)
+                standalone = evaluate(self.cat, Model(), asdict(s.req))
+                self.assertEqual(standalone["decision"]["trial"], witness)
+                self.assertEqual(standalone["status"], "review")
+                for goal in s.options:
+                    with self.assertRaises(ValueError):
+                        self.step(s, "choose", goal)
+                with self.assertRaises(ValueError):
+                    self.step(s, "finish")
+                if len(units) == 1:
+                    self.step(s, "conditions", {"slots": 1})
+                    self.assertEqual(s.options["profit"]["units"], units)
+                    self.assertIn("已设为 1", s.trace.index[s.last]["data"]["text"])
+                    self.step(s, "choose", "profit")
+                    self.step(s, "finish")
+                self.check_replay(s)
+
+    def test_trial_never_uses_partial_counts_or_unconfirmed_requirements(self):
+        for note in ("只能选一款", "必须用完预算，B至少80件", "必须用完预算，这条取消", "请问，必须用完预算"):
+            for s in self.meetings(note, extra=2000):
+                final = s.trace.index[s.last]["data"]
+                self.assertNotIn("trial", final["value"])
+                self.assertIsNone(s.selected)
+                self.check_replay(s)
+
+    def test_trial_honors_counts_and_does_not_mutate_old_rankings(self):
+        from promotion.portfolio import evaluate
+        for s in self.meetings("利润优先", quantity=200):
+            self.step(s, "message", "华东仓盘点确认商品 A 只剩 100 件。")
+            self.step(s, "conditions", {"preference": "只能选一款"})
+            trial = s.trace.index[s.last]["data"]["value"]["trial"]
+            self.assertEqual(trial["units"], {"D": 200})
+            self.assertFalse(s.selected)
+            self.check_replay(s)
+        args = dict(quantity=200, held_sku="B", hold=32, preference="只能选一款")
+        old = evaluate(self.cat, Model(), args, preference_version=29)
+        new = evaluate(self.cat, Model(), args)
+        self.assertEqual(old["options"], new["options"])
+        self.assertNotIn("trial", old["decision"])
+
     def test_wishes_questions_and_withdrawals(self):
         for text in ("希望三款平分", "尽量三款平分", "三款平分，能做到吗？", "假如不发补贴，利润是多少？",
                      "不发补贴，取消这个限制", "不能有额外补贴，但是不强求", "不要给额外补贴。我撤回这条要求",

@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 29
+PREFERENCE_VERSION = 30
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -291,6 +291,34 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
             if best is None or score > rank:
                 best, rank = plan, score
     return best
+
+
+def check_other_allocations(cat, req, rows):
+    """Test full-volume feasibility only. Never authorize the witness as a ranked offer."""
+    limits = backup_limits(req)
+    if not limits or preference_guard(req.preference) == "terms" or re.search(
+            r"[?？]|吗|能否|是否|举例|例如|假设|如果|假如|撤回|取消|不强求|不要求|作废|请问", req.preference):
+        return None
+    trial = constrained_backup(req, rows, limits)
+    if not trial or trial["quantity"] != req.quantity or assortment_warning(
+            req.preference, trial, budget=req.budget, terms=req):
+        return None
+    verify(cat, req, trial)
+    if any(n > (rows[k]["free"] or 0) for k, n in trial["units"].items()):
+        raise ValueError("试算超出核实后的可供量。")
+    return trial
+
+
+def allocation_note(req, trial):
+    text = "三种常规分配都不符合附加要求，暂不能确认。"
+    if not trial:
+        return text + "请核对最多上架款数、各款可用数量和用券要求。"
+    units = "、".join(f"{k} {n} 件" for k, n in sorted(trial["units"].items()))
+    text += (f"另按款数和用券要求试算，{units}，共 {req.quantity} 件，"
+             f"券费 {trial['spend']/100:.2f} 元，预计总利润 {trial['profit']/100:.2f} 元。")
+    if len(trial["units"]) == 1 and req.slots > 1:
+        return text + "如只上一款，请将最多上架款数改为 1 后重新计算。"
+    return text + "此分配仅供核对，未选为活动方案。"
 
 
 def outage_review(cat, req, rows, selected, *, enforce=True, version=PREFERENCE_VERSION):
@@ -1075,6 +1103,13 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text)
+    if version >= 30:
+        # Count and positive-balance checks use the actual allocation. Leave
+        # compound requests with any other condition for clarification.
+        words = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+        if re.fullmatch(r"(?:必须|最多|至少)(?:上架|使用|选用|选择|选|用)[1-5一二两三四五]款(?:商品)?"
+                        r"(?:(?:且|并且|,)(?:券费)?预算必须有(?:结余|剩余))?[。!]?", words):
+            return None
     if version >= 28:
         # These complete clauses are checked against the actual allocation.
         # Keep all other clauses for the generic unsupported-terms check.
@@ -1528,6 +1563,14 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         else unique_decision(req, options, version=preference_version)
     )
     decision = check_allocation(req, options, decision, version=preference_version)
+    if preference_version >= 30 and req.preference and options:
+        warnings = {goal: problem for goal, plan in options.items()
+                    if (problem := assortment_warning(req.preference, plan, budget=req.budget, terms=req))}
+        if warnings:
+            decision["excluded"] = warnings
+            if len(warnings) == len(options):
+                trial = check_other_allocations(cat, req, rows)
+                decision.update(trial=trial, explanation=allocation_note(req, trial))
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.
     selected = options.get(decision["goal"])
@@ -1539,7 +1582,8 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
             stress = dict(
                 role="pricing",
                 budget_left=req.budget - selected["spend"],
-                saving=options["profit"]["spend"] - selected["spend"],
+                saving=(None if "profit" in decision.get("excluded", {}) else
+                        options["profit"]["spend"] - selected["spend"]),
             )
             support = prices
         else:
