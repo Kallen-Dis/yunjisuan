@@ -415,6 +415,8 @@ class Session:
             "constraint_version": self.version, "finish_reason": reason,
         }
         refs = [self.last_event, *self.current_ids().values()]
+        if self.trace.records[-1]["kind"] == "joint_limits":
+            refs.append(self.trace.records[-1]["id"])
         for report in output.get("stock_conflict", {}).get("reports", []):
             if report["event"] not in refs:
                 refs.append(report["event"])

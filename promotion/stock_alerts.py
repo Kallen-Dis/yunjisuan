@@ -97,6 +97,36 @@ def pending_limits(records, region, stock):
     return waiting
 
 
+def joint_bounds(limits, event=None):
+    """A pending observation excludes the SKU but does not assert zero stock."""
+    return {sku: dict(event=event, joint_ref=item["ref"], count=item["count"])
+            if item["count"] is not None else
+            dict(event=event, joint_ref=item["ref"], count=0, pending=True)
+            for sku, item in limits.items()}
+
+
+def archived_bounds(records, region):
+    for row in records:
+        if row["kind"] == "joint_limits" and row["data"]["region"] == region:
+            return joint_bounds(row["data"]["limits"], row["id"])
+    return {}
+
+
+def additional_limits(records, region, stock, observed):
+    """Carry only stricter measurements from this warehouse into a single offer."""
+    prior = offer_limits([r for r in records if r["kind"] == "event"], region, stock)
+    result = {}
+    for sku, item in observed.items():
+        if sku not in stock or stock[sku]["available"] is None:
+            continue
+        cap = prior.get(sku, {})
+        if cap.get("pending"):
+            continue
+        if item["count"] is None or item["count"] < cap.get("count", stock[sku]["available"]):
+            result[sku] = item
+    return result
+
+
 def offer_limits(records, region, stock):
     """Respect caps on new offers while keeping older archived decisions replayable."""
     from .capacity import observations, sources
@@ -105,15 +135,18 @@ def offer_limits(records, region, stock):
         r["data"].get("stock_reports") and r["data"].get("claim_policy", 1) >= 19 for r in events) else {}
     for sku, event in pending_limits(events, region, stock).items():
         caps[sku] = dict(event=event, pending=True, count=0)  # zero allocatable, unknown stock
+    caps.update(archived_bounds(records, region))
     return caps
 
 
-def bounded_offer(plan, records, region):
+def bounded_offer(plan, records, region, *, linked=None):
     """Only offer quantities that reselect the stated SKU under the same coupon."""
     if not plan.get("alternative"):
         return plan
     rows = plan["candidates"]
     caps = offer_limits(records, region, {r["sku"]: r for r in rows})
+    if linked:
+        caps.update(linked)
     if not caps:
         return plan
     best = None

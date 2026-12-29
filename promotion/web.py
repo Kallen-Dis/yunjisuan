@@ -175,7 +175,9 @@ def read_archive(file, catalog, *, view=None):
         view["remaining_steps"] = Session.project_steps(
             view["strategy"], metrics["turns"], set(ROLES).difference(result["artifact_ids"]),
             {CLAIM_ROLES[q["metric"]] for q in view["pending"]}, order)
-        view["review"] = None if (view["output"] or {}).get("stock_conflict") else explain(index, view["artifact_id"])
+        from .stock_alerts import archived_bounds
+        linked = archived_bounds(rows, result["constraints"]["region"])
+        view["review"] = None if (view["output"] or {}).get("stock_conflict") else explain(index, view["artifact_id"], linked=linked)
         view["impact"] = latest_change(rows)
     from .stock_alerts import held_candidates
     view["held_candidates"] = held_candidates(rows)
@@ -248,9 +250,15 @@ class Workspace:
             self.combinations.add(key)
             try:
                 check = next((r["data"] for r in view["records"] if r["kind"] == "joint_stock"), None)
+                bounds = next((r["data"] for r in view["records"] if r["kind"] == "joint_limits"), None)
                 actual = {}
-                lookup = (check["region"], check["sku"], actual) if check else None
-                result = process(self, {"session": key}, single=lookup)
+                if bounds:
+                    result = self.stock_review(key, actual)
+                    if not same_value(bounds["limits"], actual):
+                        raise ValueError("单品归档与组合盘点依据不符")
+                else:
+                    lookup = (check["region"], check["sku"], actual) if check else None
+                    result = process(self, {"session": key}, single=lookup)
                 if check and not same_value(check, actual):
                     raise ValueError("单品归档与组合盘点依据不符")
                 if result is None:
@@ -365,39 +373,72 @@ class Workspace:
                 items.append(item)
             return items
 
-    def stock_review(self, key, snapshot):
-        """Read the verified combination in the same lock as the single-item view."""
+    def stock_review(self, key, limits):
+        """Read all product counts in a single verified replay of the related discussion."""
         from .joint import process
+        from .stock_alerts import additional_limits
         current = self.views[key]
-        plan = current.get("output") or {}
         if not (self.directory / "joint" / (key + ".json")).is_file():
             if key in self.combinations or current.get("hasCombination"):
                 raise ValueError("缺少关联的组合记录，暂时无法核对库存。")
             return None
-        if plan.get("status") != "ready":
+        plan = current.get("output") or {}
+        if plan.get("stock_conflict") and current.get("artifact_id"):
+            # A paused result only describes the conflict. The planner still lists the other SKUs.
+            plan = next(r["data"]["output"] for r in current["records"] if r["id"] == current["artifact_id"])
+        if not plan.get("candidates"):
             return process(self, {"session": key})
-        region, sku = current["constraints"]["region"], plan["sku"]
-        return process(self, {"session": key}, single=(region, sku, snapshot))
+        region = current["constraints"]["region"]
+        observed = {}
+        result = process(self, {"session": key}, single=(region, None, observed))
+        stock = {row["sku"]: row for row in plan["candidates"]}
+        limits.update(additional_limits(current["records"], region, stock, observed))
+        return result
 
-    def view(self, session_id):
+    @staticmethod
+    def _selected_count(view, limits):
+        sku = (view.get("output") or {}).get("sku")
+        if sku not in limits:
+            return {}
+        return dict(region=view["constraints"]["region"], sku=sku, **limits[sku])
+
+    def view(self, session_id, *, include_status=False):
         with self.lock:
             view = self.views[session_id]
-            if not view.get("editable") or (view.get("output") or {}).get("status") != "ready":
+            if view["kind"] != "chat" or not (view.get("editable") or session_id in self.combinations):
                 return view
-            snapshot = {}
+            limits = {}
             try:
-                self.stock_review(session_id, snapshot)
+                result = self.stock_review(session_id, limits)
             except (ValueError, OSError):
+                if not view.get("editable"):
+                    return view
                 return dict(view, combination_error="组合库存未通过核验，暂不能提交单品")
-            if not snapshot:
+            if not result or (not limits and not include_status):
                 return view
-            from .stock_alerts import linked_plan
-            output = linked_plan(view["output"], snapshot, None)
-            if output["status"] != "ready":
-                return dict(view, output=output, review=None, joint_count=snapshot, hasCombination=True)
-            if snapshot["sku"] in view.get("stock_limits", {}) and view["stock_limits"][snapshot["sku"]]["count"] == snapshot["count"]:
+            status = result["history"][-1]["event"]["kind"] if result["closed"] else "open"
+            view = dict(view, hasCombination=True, combination_status=status)
+            if not limits:
                 return view
-            return dict(view, joint_count=snapshot, hasCombination=True)
+            from .stock_alerts import bounded_offer, joint_bounds, linked_plan
+            from .capacity import annotate
+            linked = joint_bounds(limits)
+            if view["output"].get("stock_conflict"):
+                return dict(view, stock_limits={**view.get("stock_limits", {}), **linked})
+            if not view.get("editable"):
+                return view
+            snapshot = self._selected_count(view, limits)
+            if snapshot:
+                view["joint_count"] = snapshot
+                view["output"] = linked_plan(view["output"], snapshot, None)
+                if view["output"].get("stock_conflict"):
+                    return dict(view, review=None, stock_limits={**view.get("stock_limits", {}), **linked})
+            elif view["output"].get("alternative"):
+                view["output"] = bounded_offer(view["output"], view["records"],
+                                               view["constraints"]["region"], linked=linked)
+            view["review"] = session_review(self.sessions[session_id], view["artifact_id"], linked=linked)
+            annotate(view, self.catalog, linked=linked)
+            return view
 
     @staticmethod
     def scenario_label(key):
@@ -411,6 +452,11 @@ class Workspace:
                 raise ValueError("仅可追问已结束且有策划结果的群聊。")
             if payload.get("last") != view["final_id"]:
                 raise SessionChanged("请刷新后核对当前方案。")
+            if any(r["kind"] == "joint_limits" for r in view["records"]):
+                linked = {}
+                if not self.stock_review(session_id, linked) or not same_value(
+                        linked, next(r["data"]["limits"] for r in view["records"] if r["kind"] == "joint_limits")):
+                    raise ValueError("组合盘点依据有变化，请核对归档。")
             return self.scenarios.question(view, payload)
 
     def chat_view(self, session):
@@ -419,7 +465,9 @@ class Workspace:
         from .stock_alerts import held_candidates
         current = final if final is not None else session.candidate()
         constraints = asdict(session.constraints)
-        review = None if (current or {}).get("stock_conflict") else session_review(session, plan.id if plan else None)
+        from .stock_alerts import archived_bounds
+        linked = archived_bounds(session.trace.records, constraints["region"])
+        review = None if (current or {}).get("stock_conflict") else session_review(session, plan.id if plan else None, linked=linked)
         view = {
             "id": session.trace.run_id, "kind": "chat",
             "title": f'{constraints["region"]}促销决策',
@@ -471,8 +519,9 @@ class Workspace:
 
     def check_combination_before_finish(self, key, payload):
         """An unfinished allocation becomes read-only when its parent is archived."""
-        snapshot = {}
-        meeting = self.stock_review(key, snapshot)
+        limits = {}
+        meeting = self.stock_review(key, limits)
+        snapshot = self._selected_count(self.views[key], limits)
         expected = payload.get("archive_joint_revision")
         if meeting and not meeting["closed"]:
             if (type(expected) is not int or expected != meeting["revision"]
@@ -480,12 +529,9 @@ class Workspace:
                 raise SessionChanged("组合讨论尚未结束或已更新，请核对最新记录后再决定是否归档。")
         elif expected is not None:
             raise SessionChanged("组合讨论状态已变化，请核对后再操作。")
-        prior = self.views[key].get("stock_limits", {}).get(snapshot.get("sku"))
-        if prior and prior["count"] == snapshot["count"]:
-            snapshot = {}
         if "seen_joint_stock" in payload and not same_value(payload["seen_joint_stock"], snapshot):
             raise SessionChanged("组合库存已更新，请重新打开单品会话核对。")
-        return snapshot
+        return snapshot, limits
 
     def apply(self, session_id, payload, *, preview=False):
         with self.lock:
@@ -507,8 +553,23 @@ class Workspace:
             if not preview:
                 session = deepcopy(session, {id(session.model): session.model, id(session.catalog): session.catalog})
             if action == "approve_limit":
-                session.apply_event(dict(type="approve_limit", plan_id=payload.get("plan_id"),
-                                         sku=payload.get("sku"), quantity=payload.get("quantity")))
+                current = self.view(session_id)
+                alt = (current.get("output") or {}).get("alternative")
+                if (current.get("combination_error") or not alt or payload.get("plan_id") != current["artifact_id"]
+                        or payload.get("sku") != alt["sku"] or type(payload.get("quantity")) is not int
+                        or payload["quantity"] != alt["quantity"]):
+                    raise ValueError("备选方案不存在或已失效，请重新查看当前方案。")
+                if alt == view["output"].get("alternative"):
+                    session.apply_event(dict(type="approve_limit", plan_id=current["artifact_id"],
+                                             sku=alt["sku"], quantity=alt["quantity"]))
+                else:
+                    # A lower limit from the linked discussion is a user-confirmed
+                    # change. Do not attribute it to the original catalog offer.
+                    changes = {"quantity": alt["quantity"]}
+                    if not session.preview_update(changes)["fits"]:
+                        raise ValueError("剩余回合不足，无法重新策划。")
+                    session.apply_event(dict(type="update", changes=changes,
+                        message=f"核对组合盘点后，确认将商品 {alt['sku']} 的活动限量调整为 {alt['quantity']} 件。"))
             elif action in ("conditions", "coupon"):
                 coupon = money(str(payload.get("coupon", "")))
                 changes = {"coupon": coupon}
@@ -530,12 +591,15 @@ class Workspace:
                     raise ValueError(f"调整需要 {estimate['turns']} 回合，只剩 {estimate['remaining']} 回合，已保留原方案。")
                 session.apply_event({"type": "update", "changes": changes, "message": label})
             elif action == "finish":
-                snapshot = self.check_combination_before_finish(session_id, payload)
+                snapshot, limits = self.check_combination_before_finish(session_id, payload)
                 if snapshot and (snapshot["count"] is None or snapshot["count"] < session.constraints.quantity):
                     session.trace.add("joint_stock", snapshot, [session.artifacts["planner"].id])
                 plan = session.artifacts.get("planner")
                 if plan and session.candidate()["status"] == "ready":
                     session.apply_event({"type": "confirm", "message": "提交当前促销方案。"})
+                if limits and not session.candidate().get("stock_conflict"):
+                    session.trace.add("joint_limits", dict(region=session.constraints.region, limits=limits),
+                                      [session.artifacts["planner"].id])
                 session.finish()
             else:
                 if action == "stock-demo":
@@ -560,7 +624,7 @@ class Workspace:
                 self.sessions[session_id] = session
             else:
                 self.sessions.pop(session_id, None)
-            return self.view(session_id) if saved["editable"] else saved
+            return self.view(session_id, include_status=True) if saved["editable"] or saved.get("hasCombination") else saved
 
     def spot(self, payload):
         role = payload.get("role")
@@ -674,7 +738,7 @@ def handler_for(workspace):
                 elif path == "/api/sessions":
                     self.reply(workspace.history())
                 elif parts[:2] == ["api", "sessions"] and len(parts) == 3:
-                    self.reply(workspace.view(parts[2]))
+                    self.reply(workspace.view(parts[2], include_status=True))
                 elif path == "/api/comparisons":
                     self.reply(workspace.reviewed_comparisons())
                 elif path == "/api/retests":

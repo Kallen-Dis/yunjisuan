@@ -83,10 +83,10 @@ def reductions(order, stock, prices, quantity, coupon, allowed=None, limits=None
     return options
 
 
-def session_review(session, plan_id):
+def session_review(session, plan_id, *, linked=None):
     """Keep business tradeoffs and identify extra choices possible in the last turn."""
     index = session.trace.index
-    review = explain(index, plan_id)
+    review = explain(index, plan_id, linked=linked)
     if (not review or not review["options"] or session.final_id
             or session.current_ids().get("planner") != plan_id):
         return review
@@ -103,7 +103,7 @@ def session_review(session, plan_id):
         allowed.add(c.coupon)
         order = index[rules]["data"]["value"]["priority"]
         one_turn = reductions(order, stock, prices, c.quantity, c.coupon, allowed,
-                              plan_limits(index, plan_id, stock))
+                              {**plan_limits(index, plan_id, stock), **(linked or {})})
         extra = [o for o in one_turn if o not in review["options"]
                  and session.preview_update({"coupon": o["coupon"], "quantity": o["quantity"]})["fits"]]
         if extra:
@@ -118,7 +118,7 @@ def session_review(session, plan_id):
     return review
 
 
-def explain(index, plan_id):
+def explain(index, plan_id, *, linked=None):
     if not plan_id:
         return None
     out = index[plan_id]["data"]["output"]
@@ -129,6 +129,8 @@ def explain(index, plan_id):
     c = out["constraints"]
     quantity, coupon, floor = c["quantity"], c["coupon"], c["min_margin"]
     limits = plan_limits(index, plan_id, stock)
+    if linked:
+        limits.update(linked)
     details, options = [], []
     for sku in order:
         n, price = stock[sku]["available"], prices[sku]
@@ -169,6 +171,8 @@ def explain(index, plan_id):
         if not options:
             line += "在当前地区和利润底线下，仅调整限量和券额无法得到可发布方案。"
     review = dict(plan=plan_id, selection=selection, summary=line, details=details, options=options)
+    if linked:
+        review["limits"] = limits
     conflicts = disagreements(index, out, stock, prices)
     if conflicts:
         review["conflicts"] = conflicts

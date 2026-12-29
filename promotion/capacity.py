@@ -108,11 +108,17 @@ def active_counts(records, catalog, region):
     return observations(events, region, _snapshot(catalog, region)) if events else {}
 
 
-def annotate(view, catalog):
+def annotate(view, catalog, *, linked=None):
     if view.get("kind") != "chat":
         return
     limits = active_counts(view["records"], catalog, view["constraints"]["region"])
-    from .stock_alerts import pending_limits
+    from .stock_alerts import pending_limits, archived_bounds
+    bounds = archived_bounds(view["records"], view["constraints"]["region"]) if linked is None else linked
+    for sku, cap in bounds.items():
+        if cap.get("pending"):
+            limits.pop(sku, None)
+        else:
+            limits[sku] = cap
     # A later decrease must not invalidate the earlier verified recount.
     stock = _snapshot(catalog, view["constraints"]["region"])
     for sku in pending_limits(view["records"], view["constraints"]["region"], stock):

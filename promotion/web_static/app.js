@@ -201,6 +201,29 @@ function selectSku(view, selected) {
     trigger.textContent = "追问 " + trigger.value + " ▾";
 }
 
+// Single-session events and combination records have separate ID spaces.
+function stockLimits(view) {
+    const limits = view?.review?.limits || view?.stock_limits;
+    const c = view?.output?.stock_conflict;
+    if (!c) return limits;
+    const report = c.reports.reduce((a, b) => a.count <= b.count ? a : b);
+    return {...limits, [c.sku]: {count: report.count, event: report.event, pending: c.pending, joint_ref: c.joint_ref}};
+}
+
+function stockBound(view, sku) {
+    return stockLimits(view)?.[sku];
+}
+
+function openCount(view, cap) {
+    if (cap.event) openProof(view, cap.event);
+    else if (cap.joint_ref && state.view === view) window.openJointProof(cap.joint_ref);
+}
+
+function countLink(view, cap) {
+    const label = cap.joint_ref ? (cap.event ? "查看组合盘点依据" : "查看组合讨论") : "查看盘点消息";
+    return button(label + " · " + (cap.event || cap.joint_ref), "evidence-link", () => openCount(view, cap));
+}
+
 byId("review-sku").addEventListener("click", () => {
     const view = state.view;
     const dialog = byId("sku-dialog");
@@ -210,7 +233,8 @@ byId("review-sku").addEventListener("click", () => {
         .map(r => [r.data.value.sku, r.data.value.name]));
     const label = row => row.sku + " · " + names.get(row.sku);
     searchable(list, view.output.candidates, "搜索商品编号或名称", label, (box, row) => {
-        const suffix = row.sku === view.output.sku ? " · 已入选" : row.available == null ? " · 库存待核实" : "";
+        const suffix = row.sku === view.output.sku ? " · 已入选" :
+            row.available == null || stockBound(view, row.sku)?.pending ? " · 库存待核实" : "";
         const pick = button(label(row) + suffix, "sku-choice", () => {
             selectedSkus.set(view.id, row.sku);
             selectSku(view, row.sku);
@@ -224,7 +248,7 @@ byId("review-sku").addEventListener("click", () => {
     list.querySelector("input,button")?.focus();
 });
 
-function questionLabel(record, index) {
+function questionLabel(record, index, view) {
     const d = record.data;
     if (record.kind === "event") {
         if (d.type === "update") return d.approved_plan ? "批准备选" : "调整条件";
@@ -240,7 +264,8 @@ function questionLabel(record, index) {
         const sku = source?.sku || "";
         if (d.judgment === "unit_economics") return sku + " 利润 " + money(d.value.margin);
         if (d.judgment === "available_stock") {
-            return sku + (d.value == null ? " 库存待核实" : " 可售 " + d.value + " 件");
+            const label = stockBound(view, sku) ? " 账面可售 " : " 可售 ";
+            return sku + (d.value == null ? " 库存待核实" : label + d.value + " 件");
         }
         if (d.judgment === "promotion_decision") return "选品判断";
         if (d.judgment === "claim_handling") return "纠偏汇总";
@@ -260,7 +285,7 @@ function renderQuestion(view, q) {
     for (const id of q.refs) {
         const r = index.get(id);
         if (!r) continue;
-        const label = questionLabel(r, index);
+        const label = questionLabel(r, index, view);
         links.append(button(label === id ? id : label + " · " + id, "chip-button", () => openProof(view, id)));
     }
     details.append(node("summary", "", "查看原方案依据 · " + q.refs.length), links);
@@ -553,15 +578,17 @@ function message(text, role, record, subtitle, content, dispatch) {
     return item;
 }
 
-function productResults(view, role, output) {
+function productResults(view, role, output, limits) {
     const stock = role === "inventory";
     const grid = node("div", "product-results");
     for (const [sku, row] of Object.entries(output.rows)) {
-        const value = stock ? (row.available == null ? "待核实" : row.available + " 件") : money(row.margin);
-        const cell = button("", "product-result", () => openProof(view, row.fact_id));
-        cell.title = sku + " · " + productName(sku) + "，查看" + (stock ? "库存" : "利润") + "依据";
+        const cap = limits?.[sku];
+        const available = cap?.pending ? null : cap?.count ?? row.available;
+        const value = stock ? (available == null ? "待核实" : available + " 件") : money(row.margin);
+        const cell = button("", "product-result", () => cap ? openCount(view, cap) : openProof(view, row.fact_id));
+        cell.title = sku + " · " + productName(sku) + "，查看" + (cap ? "盘点" : stock ? "库存" : "利润") + "依据";
         cell.append(node("span", "result-sku", sku), node("strong", "", value));
-        if (stock && row.available == null) cell.classList.add("unknown");
+        if (stock && available == null) cell.classList.add("unknown");
         if (!stock && !row.eligible) {
             cell.classList.add("ineligible");
             cell.append(node("span", "sr-only", "未达标"));
@@ -589,12 +616,12 @@ function verificationRows(view, resolutions) {
     return list;
 }
 
-function resultTable(view) {
+function resultTable(view, limits, source) {
     const rows = view.output.rows;
     if (!rows) return planCard(view.output, view);
     const table = node("table", "review-table spot-output");
     const header = node("tr");
-    const titles = view.role === "inventory" ? ["商品", "仓库", "可售"] : ["商品", "券后价", "单件利润", "达标"];
+    const titles = view.role === "inventory" ? ["商品", "仓库", limits ? "盘点后可售上限" : "可售"] : ["商品", "券后价", "单件利润", "达标"];
     for (const title of titles) header.append(node("th", "", title));
     const head = node("thead");
     head.append(header);
@@ -605,6 +632,9 @@ function resultTable(view) {
             [sku, money(row.pay_price), money(row.margin), row.eligible ? "通过" : "未通过"];
         const line = node("tr");
         for (const value of values) line.append(node("td", "", value));
+        const cap = limits?.[sku];
+        if (cap) line.lastChild.replaceChildren(button(cap.pending ? "待核实" : cap.count + " 件",
+            "evidence-link", () => openCount(source, cap)));
         body.append(line);
     }
     table.append(head, body);
@@ -861,11 +891,12 @@ function renderMessages(scroll) {
             list.append(line);
         } else if (record.kind === "message") {
             const output = byRecord.get(record.refs[0])?.data.output;
-            const hold = view.held_candidates?.[record.refs[0]];
+            const hold = record.refs[0] === view.artifact_id && view.output?.stock_conflict ||
+                view.held_candidates?.[record.refs[0]];
             if (hold) {
                 const proof = node("details");
                 proof.append(node("summary", "", "查看按库存表计算的候选方案"), node("p", "", data.text));
-                list.append(message(hold.pending ? conflictText(hold) : "按库存表计算，商品 " + hold.sku + " 符合条件。" + (hold.reports.length > 1 ? "多条反馈中最低库存为 " : "反馈的库存为 ") + Math.min(...hold.reports.map(r => r.count)) + " 件，低于活动限量 " +
+                list.append(message(hold.pending || hold.joint_ref ? conflictText(hold) : "按库存表计算，商品 " + hold.sku + " 符合条件。" + (hold.reports.length > 1 ? "多条反馈中最低库存为 " : "反馈的库存为 ") + Math.min(...hold.reports.map(r => r.count)) + " 件，低于活动限量 " +
                     hold.requested + " 件，需核实库存后才能发布。", data.speaker, record.refs[0], "暂停发布", proof));
                 continue;
             }
@@ -877,6 +908,9 @@ function renderMessages(scroll) {
                 list.append(info);
             }
             const checks = output?.resolutions?.length ? verificationRows(view, output.resolutions) : null;
+            // Apply the count only to the current inventory, never to a past warehouse or an independent test.
+            const limits = data.speaker === "inventory" && output?.rows && view.kind === "chat" &&
+                record.refs[0] === view.artifact_ids?.inventory ? stockLimits(view) : null;
             if (output?.rows && Object.keys(output.rows).length > 12) {
                 const {label, details} = catalogSummary(output, view);
                 list.append(message(label, data.speaker, record.refs[0], "逐款核算", details, dispatch));
@@ -895,20 +929,21 @@ function renderMessages(scroll) {
                         const current = view.artifact_id === record.refs[0] && view.output;
                         content.append(current ? planCard(view.output, view) : planCard(output, null, true));
                     } else {
-                        content.append(resultTable({role: data.speaker, output}));
+                        content.append(resultTable({role: data.speaker, output}, limits, view));
                     }
                 }
                 content.append(details);
                 list.append(message("", data.speaker, record.refs[0], "结构化结果", content, dispatch));
             } else if (checks) {
                 list.append(message(reviewText(output.resolutions, byRecord), data.speaker, record.refs[0], "核验结果", checks, dispatch));
-            } else if (data.origin === "offline" && view.kind === "chat" && output?.rows) {
+            } else if ((data.origin === "offline" || limits) && view.kind === "chat" && output?.rows) {
                 const stock = data.speaker === "inventory";
                 const eligible = Object.values(output.rows).filter(row => row.eligible).length;
-                const text = stock ? `已核对${output.region}仓，各商品可售库存如下。` :
+                const text = limits ? `按${output.region}仓库存和盘点记录核对，各商品可售上限如下。` :
+                    stock ? `已核对${output.region}仓，各商品可售库存如下。` :
                     `用券 ${money(output.coupon)} 后，${eligible} 款商品的单件利润不低于 ${money(output.min_margin)}。`;
-                list.append(message(text, data.speaker, record.refs[0], "核验结果",
-                    productResults(view, data.speaker, output), dispatch));
+                list.append(message(text, data.speaker, record.refs[0], data.origin === "fallback" ? "回退说明" : "核验结果",
+                    productResults(view, data.speaker, output, limits), dispatch));
             } else if (data.origin === "offline" && view.kind === "chat" && output?.status === "ready" && output.sku) {
                 const text = `选择 ${output.sku} · ${productName(output.sku)}，限量 ${output.quantity} 件，单件利润 ${money(output.margin)}。`;
                 list.append(message(text, data.speaker, record.refs[0], "核验结果", null, dispatch));
@@ -930,14 +965,14 @@ function renderMessages(scroll) {
     }
     for (const q of questions.get(view.id) || []) renderQuestion(view, q);
     const selected = view.output?.sku;
-    const cap = view.stock_limits?.[selected];
+    const cap = stockBound(view, selected);
     if (view.output?.status === "ready" && view.joint_count) {
         const count = view.joint_count;
         list.append(message("组合讨论记录 " + count.ref + " 中，" + count.region + "仓商品 " +
             selected + " 可售 " + count.count + " 件，满足单品限量 " + view.output.quantity + " 件。",
             "system", null, "库存核查通过"));
     }
-    if (view.output?.status === "ready" && cap && !view.joint_count) {
+    if (view.output?.status === "ready" && cap && !cap.pending && !view.joint_count) {
         list.append(message("商品 " + selected + " 账面可售 " + view.output.available + " 件，本次以 " +
             cap.count + " 件为上限，满足活动限量 " + view.output.quantity + " 件。",
             "system", cap.event, "库存核查通过"));
@@ -1076,7 +1111,7 @@ function planCard(output, view, historical = false) {
         const c = output.stock_conflict;
         card.append(node("p", "section-note", conflictText(c)));
         if (view) {
-            if (c.joint_ref) card.append(button("查看组合讨论 · " + c.joint_ref, "evidence-link", () => byId("joint-start").click()));
+            if (c.joint_ref) card.append(countLink(view, {event:c.reports[0].event, joint_ref:c.joint_ref}));
             else for (const report of c.reports) card.append(button(c.pending ? "查看待核实消息 · " + report.event : "盘点消息 · " + report.count + " 件 · " + report.event,
                 "evidence-link", () => openProof(view, report.event)));
             card.append(button("查看可售库存的计算依据", "evidence-link", () => openProof(view, output.judgments.stock)));
@@ -1136,13 +1171,16 @@ function planCard(output, view, historical = false) {
     } else if (output.alternative && !historical) {
         card.append(node("p", "section-note", `备选 ${output.alternative.sku}，${output.alternative.quantity} 件，需批准`));
     }
-    if (output.sku && view?.stock_limits?.[output.sku]) {
-        const r = view.stock_limits[output.sku];
-        card.append(node("p", "section-note", "库存表未变。按盘点反馈，本次最多可安排 " + r.count + " 件。"),
-            button("查看盘点消息 · " + r.event, "evidence-link", () => openProof(view, r.event)));
+    const target = output.sku || output.alternative?.sku;
+    const bound = target && stockBound(view, target);
+    if (bound && !bound.pending) {
+        card.append(node("p", "section-note", "商品 " + target + " 的账面库存未变。按盘点反馈，本次最多可安排 " + bound.count + " 件。"),
+            countLink(view, bound));
     }
-    if (output.pending_skus?.length) {
-        const note = node("p", "section-note", `库存尚待核实 · ${output.pending_skus.length > 8 ? output.pending_skus.length + " 款，见库存明细" : output.pending_skus.join("、")}`);
+    const pending = new Set(output.pending_skus || []);
+    for (const [sku, cap] of Object.entries(view?.review?.limits || {})) if (cap.pending) pending.add(sku);
+    if (pending.size) {
+        const note = node("p", "section-note", `库存尚待核实 · ${pending.size > 8 ? pending.size + " 款，见库存明细" : [...pending].join("、")}`);
         note.style.marginTop = "7px";
         card.append(note);
     }
@@ -1163,7 +1201,7 @@ function proofLabel(record) {
     const data = record.data;
     const labels = {
         evidence: data.locator || record.id, artifact: roleName(data.role) + "产物",
-        joint_stock: "组合盘点依据", reuse: "历史复用", judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
+        joint_stock: "组合盘点依据", joint_limits: "组合盘点依据", reuse: "历史复用", judgment: "业务判断", dispatch: "调度依据", constraint: "任务约束",
         message: roleName(data.speaker) + "发言", dispatch_result: "执行结果",
         resolution: "核查结果", event: "会话输入", final: "最终结论", model_call: "模型调用",
     };
@@ -1245,6 +1283,14 @@ function recordDetails(record, index, source) {
         detail.append(node("p", "", data.region + "仓商品 " + data.sku +
             (data.count === null ? " 的库存待核实。" : " 可售 " + data.count + " 件。")),
             node("p", "section-note", "来源为本会话的组合讨论记录 " + data.ref + "，未扣减组合专用预留量。"));
+    }
+    if (record.kind === "joint_limits") {
+        detail.append(node("p", "section-note", data.region + "仓 · 单品采用组合讨论中的盘点结果，不扣除组合专用预留量。"));
+        for (const [sku, item] of Object.entries(data.limits)) {
+            detail.append(node("p", "", "商品 " + sku + (item.count == null ? " 库存待核实" : " 可售上限 " + item.count + " 件")));
+            if (source === state.view && source.hasCombination) detail.append(countLink(source, {joint_ref:item.ref}));
+            else detail.append(node("p", "section-note", "组合讨论记录 " + item.ref));
+        }
     }
     if (record.kind === "model_call" && data.citation_error) {
         const issue = data.citation_error;
@@ -1337,9 +1383,11 @@ function recordDetails(record, index, source) {
     if (record.kind === "judgment" && ["available_stock", "supplied_inventory"].includes(data.judgment)) {
         const row = index.get(record.refs[0])?.data.value;
         const value = data.judgment === "supplied_inventory" ? data.value.available : data.value;
+        const cap = row?.sku && row.region === source.constraints?.region && stockBound(source, row.sku);
         if (row?.sku) detail.append(node("p", "section-note",
             `${row.region} · ${row.sku} · ` + (value == null ? "缺少库存记录，仍待核实" :
-                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存，可售 ${value} 件`)));
+                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存，${cap ? "账面" : ""}可售 ${value} 件`)));
+        if (cap) detail.append(node("p", "", cap.pending ? "当前库存待核实。" : "本次盘点上限 " + cap.count + " 件。"), countLink(source, cap));
     }
     if (record.kind === "judgment" && data.judgment?.startsWith("supplied_")) {
         const raw = index.get(record.refs[0])?.data;
@@ -1360,10 +1408,12 @@ function recordDetails(record, index, source) {
     }
     if (record.kind === "evidence") {
         detail.append(node("p", "section-note", [data.source, data.json_pointer, data.snapshot].filter(Boolean).join(" · ")));
-        const source = data.value;
-        if (source?.on_hand != null) {
+        const row = data.value;
+        if (row?.on_hand != null) {
+            const cap = row.region === source.constraints?.region && stockBound(source, row.sku);
             detail.append(node("p", "section-note",
-                `${source.on_hand} 现货 − ${source.reserved} 已锁定 − ${source.safety} 安全库存 = ${Math.max(0, source.on_hand - source.reserved - source.safety)} 件可售`));
+                `${row.on_hand} 现货 − ${row.reserved} 已锁定 − ${row.safety} 安全库存 = ${Math.max(0, row.on_hand - row.reserved - row.safety)} 件${cap ? "账面可售" : "可售"}`));
+            if (cap) detail.append(node("p", "", cap.pending ? "当前库存待核实。" : "本次盘点上限 " + cap.count + " 件。"), countLink(source, cap));
         }
     }
     if (record.kind === "resolution" && data.claimed != null) {
@@ -1500,6 +1550,8 @@ function decisionReview(view) {
         for (const [key, title] of [["stock", "库存"], ["pricing", "定价"]]) {
             links.append(button(row.sku + " " + title, "chip-button", () => openProof(view, row[key])));
         }
+        const cap = stockBound(view, row.sku);
+        if (cap) links.append(countLink(view, cap));
         box.append(node("p", "section-note", row.sku + " · " + row.reason), links);
     });
     section.append(details);
@@ -1514,7 +1566,8 @@ function conditionComparison(view) {
     const combination = fields => fields.map(k => labels[k]).join("＋");
     const outcome = sku => sku || "不可发布";
     const first = x.cases[0].sku, last = x.cases.at(-1).sku;
-    const decision = (id, sku) => view.held_candidates?.[id] ? sku + " 暂停发布" : outcome(sku);
+    const decision = (id, sku) => view.held_candidates?.[id] ||
+        (id === view.artifact_id && view.output?.stock_conflict) ? sku + " 暂停发布" : outcome(sku);
     const section = node("section", "detail-card");
     section.append(node("h3", "", "最近一次条件调整 · " + decision(x.previous, first) + " → " + decision(x.current, last)));
     section.append(node("p", "section-note", x.changed.map(k =>
@@ -1531,11 +1584,15 @@ function conditionComparison(view) {
     if (!first && !last) {
         const offer = id => {
             const check = x.stock_checks?.[id];
-            const alt = check ? check.alternative : view.records.find(r => r.id === id)?.data.output?.alternative;
+            const alt = id === view.artifact_id ? view.output?.alternative :
+                check ? check.alternative : view.records.find(r => r.id === id)?.data.output?.alternative;
             return alt ? alt.sku + " 限量 " + alt.quantity + " 件" : "无可行限量";
         };
-        section.append(node("p", "section-note", "保持各自券额时的备选 · " +
-            offer(x.previous) + " → " + offer(x.current)));
+        // Older draft records do not include the combination counts in effect at that time.
+        const linked = Object.values(stockLimits(view) || {}).some(cap => cap.joint_ref);
+        section.append(node("p", "section-note", linked ?
+            "按当前券额和组合盘点结果，" + (view.output?.alternative ? "备选为 " + offer(view.artifact_id) : "没有可行的备选限量") + "。" :
+            "保持各自券额时的备选 · " + offer(x.previous) + " → " + offer(x.current)));
     } else if (x.changed.length > 1) {
         const causes = x.minimal.map(combination).join(" 或 ");
         section.append(node("p", "section-note", causes ?
@@ -1545,7 +1602,7 @@ function conditionComparison(view) {
     const evidence = (label, id) => button(label, "evidence-link", () => openProof(view, id));
     for (const item of x.details) {
         const issues = [];
-        const bound = x.stock_checks?.[x.current]?.limits[item.sku];
+        const bound = (!changedSince && stockBound(view, item.sku)) || x.stock_checks?.[x.current]?.limits[item.sku];
         if (bound?.pending) issues.push(["库存待核实", bound.event]);
         else if (bound && bound.count < x.after.quantity) issues.push(["盘点上限 " + bound.count + " 件，低于限量", bound.event]);
         else if (item.available == null) issues.push(["库存待核实", item.stock]);
@@ -1555,7 +1612,8 @@ function conditionComparison(view) {
         if (!issues.length && item.sku !== last) issues.push(["满足条件，" + last + " 优先", "rules"]);
         for (const [reason, id] of issues) {
             const line = node("div", "proof-buttons");
-            line.append(evidence(item.sku + " · " + reason, id));
+            const text = item.sku + " · " + reason;
+            line.append(!id && bound?.joint_ref ? button(text, "evidence-link", () => openCount(view, bound)) : evidence(text, id));
             section.append(line);
         }
     }
@@ -1705,8 +1763,8 @@ function renderEvidence(container) {
                 lower_priority: `满足条件，按优先级选用 ${output.sku}`,
                 matches_plan: "符合当前方案"
             };
-            const limit = view.stock_limits?.[review.sku];
-            const reason = limit && limit.count < review.quantity ?
+            const limit = stockBound(view, review.sku);
+            const reason = limit?.pending ? "库存待核实" : limit && limit.count < review.quantity ?
                 "盘点上限 " + limit.count + " 件，库存不足" : labels[review.status];
             container.append(button(`${review.sku} 建议 ${review.quantity} 件 · ${reason}`,
                 "evidence-link", () => openProof(view, review.resolution)));
@@ -1764,7 +1822,13 @@ function renderEvidence(container) {
                     "evidence-link", () => openProof(view, r.id)));
             }
         }
-        if (!resolutions.length && !view.pending?.length) cards.append(node("p", "section-note", "暂无需要核实的消息。"));
+        const joint = Object.entries(stockLimits(view) || {}).filter(([, cap]) => cap.joint_ref);
+        for (const [sku, cap] of joint) {
+            const line = node("div", "card-row compare-row");
+            line.append(node("span", "", sku + (cap.pending ? " 库存待核实" : " 盘点上限 " + cap.count + " 件")), countLink(view, cap));
+            cards.append(line);
+        }
+        if (!joint.length && !resolutions.length && !view.pending?.length) cards.append(node("p", "section-note", "暂无需要核实的消息。"));
         for (const entry of resolutions) {
             const data = entry.data;
             const known = view.active_checks != null || output.judgments?.selection;

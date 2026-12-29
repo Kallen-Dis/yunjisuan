@@ -68,6 +68,13 @@ class Review:
         self.candidates = {v["sku"]: v for v in self.result["candidates"]}
         from promotion.stock_alerts import pending_limits
         self.waiting = pending_limits(self.records.values(), self.c.region, self.candidates)
+        from promotion.stock_alerts import archived_bounds
+        for sku, cap in archived_bounds(self.records.values(), self.c.region).items():
+            if cap.get("pending"):
+                self.waiting[sku] = cap["event"]
+                self.limits.pop(sku, None)
+            else:
+                self.limits[sku] = cap
 
     def answer(self, sku, role):
         if role not in NAMES or sku not in self.candidates:

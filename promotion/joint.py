@@ -857,7 +857,7 @@ class Meeting:
             gap = self.req.quantity - worst["capacity_without"]
             conclusion = (f"若商品 {worst['sku']} 断供，距离目标还差 {gap} 件。" if gap else
                           "任意一款断供后，重新分配仍可完成目标。")
-            if self.strict_review and not worst["backup"] and backup_limits(self.req) is not None:
+            if self.strict_review and not worst["backup"] and backup_limits(self.req, version=self.review_version) is not None:
                 conclusion = f"商品 {worst['sku']} 断供后，没有同时满足上架款数、利润和券费要求的替代分配。"
             if target and not gap:
                 conclusion = f"商品 {target} 断供后仍可完成 {self.req.quantity} 件。"
@@ -911,7 +911,7 @@ class Meeting:
         if target:
             backup = trials[0]["backup"]
             plan = ("可改配为 " + amounts(backup)) if backup else "其他商品无法补足任何件数"
-            if not backup and self.strict_review and backup_limits(self.req) is not None:
+            if not backup and self.strict_review and backup_limits(self.req, version=self.review_version) is not None:
                 plan = "没有满足上架款数、利润和券费要求的替代分配"
             diff = worst["spend"] - self.selected["spend"]
             delta = ("增加 " + money(diff) if diff > 0 else "减少 " + money(-diff) if diff else "不变")
@@ -1251,10 +1251,10 @@ class Meeting:
         # Preserve pre-upgrade turns. Fresh messages in reopened discussions
         # use today's grammar and record it without rewriting the old snapshot.
         version = {}
-        backup = 2 if tape.saved is None else tape.saved.get("backup_control", 0)
-        require(type(backup) is int and backup in (0, 1, 2), "未知替代方案核验版本")
+        backup = 3 if tape.saved is None else tape.saved.get("backup_control", 0)
+        require(type(backup) is int and backup in (0, 1, 2, 3), "未知替代方案核验版本")
         self.strict_review = bool(backup)
-        self.review_version = 28 if backup == 2 else 27
+        self.review_version = 26 + max(1, backup)
         stock_control = tape.stock_control if tape.saved is None else tape.saved.get("stock_control", 0)
         require(type(stock_control) is int and 0 <= stock_control <= 2, "未知库存复核版本")
         self.recheck_unique = stock_control >= 2
@@ -1348,7 +1348,7 @@ class Meeting:
         elif kind == "message":
             self.discuss(data, tape, policy)
         else:
-            if kind == "finish" and self.strict_review and backup_limits(self.req) is not None:
+            if kind == "finish" and self.strict_review and backup_limits(self.req, version=self.review_version) is not None:
                 if self.goal == "balance":
                     self.probe = self.outage_cases(None)
                 elif self.excluded_goal(("profit", "saving")):
@@ -1537,9 +1537,19 @@ def process(w, payload, *, single=None):
             raise ValueError("组合会话复核失败，已阻止覆盖。") from exc
     if stored and single is not None:
         region, sku, snapshot = single
-        count = single_stock(meeting, region, sku, later[cursor:])
-        if count:
-            snapshot.update(count)
+        # Replay incoming reports once, even when the user can ask about any
+        # product after submission. Counts here exclude offer-specific holds.
+        if sku is None:
+            if later[cursor:] and meeting.linked_review:
+                stock_bridge.receive(meeting, later[cursor:], [meeting.origin])
+            for item in meeting.cat.priority:
+                count = single_stock(meeting, region, item, [])
+                if count:
+                    snapshot[item] = dict(count=count["count"], ref=count["ref"])
+        else:
+            count = single_stock(meeting, region, sku, later[cursor:])
+            if count:
+                snapshot.update(count)
         return stored
     if stored and not meeting.closed and cursor < len(later):
         if view["editable"]:

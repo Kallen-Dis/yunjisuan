@@ -423,7 +423,7 @@ def replay_chat(records, catalog, *, finished):
             require(kind == "evidence", rid, "原始资料必须为证据记录")
         require(kind in {"event", "session", "checkpoint", "invalidation", "constraint", "evidence",
                          "dispatch", "dispatch_result", "reuse", "artifact", "message", "model_call",
-                         "resolution", "judgment", "joint_stock", "final"}, rid, "未知记录类型")
+                         "resolution", "judgment", "joint_stock", "joint_limits", "final"}, rid, "未知记录类型")
         require(seq <= 2 or version > 0, rid, "缺少初始事件")
         require(final is None and same_value(record["seq"], seq) and rid not in index, rid, "日志顺序或编号错误")
         require(len(refs) == len(set(refs)) and all(i in index for i in refs), rid, "引用断裂或指向未来")
@@ -652,6 +652,27 @@ def replay_chat(records, catalog, *, finished):
                     and data["speaker"] == index[refs[0]]["data"]["role"]
                     and refs[1:] == data["evidence_ids"]
                     and set(refs[1:]) <= set(index[refs[0]]["refs"]), rid, "发言引用与产物不符")
+        elif kind == "joint_limits":
+            from .stock_alerts import additional_limits, publication
+            plan = index[active["planner"]]["data"]["output"] if "planner" in active else {}
+            limits = data.get("limits")
+            require(finished and seq == len(records) - 1 and records[-1]["kind"] == "final"
+                    and plan and refs == [active["planner"]] and set(data) == {"region", "limits"}
+                    and data["region"] == c.region and isinstance(limits, dict) and limits,
+                    rid, "组合盘点依据不完整")
+            stock = {row["sku"]: row for row in plan["candidates"]}
+            for sku, item in limits.items():
+                require(isinstance(item, dict) and set(item) == {"count", "ref"}
+                        and isinstance(item["ref"], str) and item["ref"]
+                        and (item["count"] is None or type(item["count"]) is int and item["count"] >= 0),
+                        rid, "组合盘点数量或来源错误")
+            require(same_value(additional_limits(records, c.region, stock, limits), limits),
+                    rid, "组合盘点不能放宽单品库存限制")
+            if plan["sku"] in limits:
+                count = limits[plan["sku"]]["count"]
+                require(count is not None and count >= c.quantity, rid, "组合盘点不足以支持单品发布")
+            require(not publication(plan, records[:seq-1], c.region, c.quantity).get("stock_conflict"),
+                    rid, "不得覆盖单品库存冲突")
         elif kind == "joint_stock":
             plan = index[active["planner"]]["data"]["output"] if "planner" in active else {}
             count = data.get("count")
@@ -671,8 +692,9 @@ def replay_chat(records, catalog, *, finished):
             alerts = (plan or {}).get("stock_conflict", {}).get("reports", [])
             extra = {"unadopted": withheld} if withheld else {}
             require(draft and draft == final["draft_artifact_ids"], rid, "初稿引用错误")
+            linked = [records[-2]["id"]] if records[-2]["kind"] == "joint_limits" else []
             require(final["artifact_ids"] == active and final["constraint_version"] == version
-                    and set(refs) == {event, *active.values(), *(n["resolution"] for n in withheld), *(n["event"] for n in alerts)}, rid, "终稿来源错误")
+                    and set(refs) == {event, *active.values(), *linked, *(n["resolution"] for n in withheld), *(n["event"] for n in alerts)}, rid, "终稿来源错误")
             if "planner" in active:
                 expected_reason = plan.get("reason", "constraints_evaluated")
                 require(same_value(final, dict(plan, artifact_ids=active, draft_artifact_ids=draft,

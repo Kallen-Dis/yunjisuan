@@ -10,6 +10,8 @@ from .data import Constraints, same_value
 from .trace import Trace
 from .model import response_text
 
+# Save one version per turn so recorded decisions can be replayed exactly.
+PREFERENCE_VERSION = 29
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -202,7 +204,7 @@ def recovery_paths(cat, req, rows):
     return paths
 
 
-def backup_limits(req, *, version=28):
+def backup_limits(req, *, version=PREFERENCE_VERSION):
     """Use the very same tests as confirmation for count and spending limits."""
     if not req.preference:
         return None
@@ -215,7 +217,8 @@ def backup_limits(req, *, version=28):
     ceiling = req.budget
     if not allowed(sizes[0], ceiling):
         ceiling = ceiling - 1 if allowed(sizes[0], 1) else 0
-    restrictions = voucher_rules(req.preference) if version >= 28 else set()
+    note = _hard_aliases(req.preference) if version >= 29 else req.preference
+    restrictions = voucher_rules(note) if version >= 28 else set()
     if len(sizes) != req.slots or ceiling != req.budget or restrictions:
         return sizes, ceiling, restrictions
     return None
@@ -240,7 +243,7 @@ def exact_spend(req, rows, group, maximum, other):
     return 0, None
 
 
-def constrained_backup(req, rows, limits):
+def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
     # Only B carries an extra charge. Reserve one unit per required SKU,
     # maximize units first, then fill by decreasing margin at that quantity.
     sizes, budget = limits[:2]
@@ -282,7 +285,7 @@ def constrained_backup(req, rows, limits):
                 take[k] += add
                 left -= add
             plan = offer(take, rows)
-            if left or assortment_warning(req.preference, plan, budget=req.budget):
+            if left or assortment_warning(req.preference, plan, budget=req.budget, version=version):
                 raise ValueError("替代分配未满足原活动条件。")
             score = (units, plan["profit"], -plan["spend"], -size)
             if best is None or score > rank:
@@ -290,7 +293,7 @@ def constrained_backup(req, rows, limits):
     return best
 
 
-def outage_review(cat, req, rows, selected, *, enforce=True, version=28):
+def outage_review(cat, req, rows, selected, *, enforce=True, version=PREFERENCE_VERSION):
     """Try each single outage separately, including tied allocations."""
     cases = []
     limits = backup_limits(req, version=version) if enforce else None
@@ -298,7 +301,7 @@ def outage_review(cat, req, rows, selected, *, enforce=True, version=28):
         reduced = dict(rows)
         reduced[sku] = dict(rows[sku], free=0)
         if limits is not None:
-            fallback = constrained_backup(req, reduced, limits)
+            fallback = constrained_backup(req, reduced, limits, version=version)
             cap = fallback["quantity"] if fallback else 0
         else:
             cap = maximum(req, reduced)
@@ -383,10 +386,6 @@ _ADVISORY = {
     "saving": re.compile(rf"少(?:掏|付|花)|{_EXPENSES}{_LINK}{_LOWER}|{_LOWER}{_EXPENSES}"),
     "balance": re.compile(r"匀着|摊开|铺开|分货.*(?:均|差不多)|少压货|压货.*少"),
 }
-
-
-# Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 28
 
 
 def stated_ranking(text):
@@ -892,6 +891,39 @@ def _spending_warning(text, plan, budget):
     return None
 
 
+def _hard_aliases(text):
+    """Map whole directives only. Keep the submitted words in the request and log."""
+    import unicodedata
+    if re.search(r"撤回|作废|改口|说错|算了|改主意|取消(?:这|刚才|上述|上面|之前|前面|限制|要求)", text):
+        return text
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    sentences = re.split(r"(?<=[。;!?])", compact)
+    count = r"(?:两|[二三四五2-5])(?:种|款)(?:商品)?"
+    ban = r"(?:不要|不得|不能|不许|不允许|禁止|别|不)(?:再)?"
+    changed = False
+    for index, sentence in enumerate(sentences):
+        if re.search(r"取消|不再要求|解除限制|不强求|不做硬性要求|"
+                     r"如果|假设|假如|要是|请问|能否|是否|比如|例如|[?]|[吗呢][。!]?$", sentence):
+            continue
+        parts = re.split(r"([,。;!]|但是|并且|而且|且|同时|但)", sentence)
+        for i in range(0, len(parts), 2):
+            clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
+            if re.fullmatch(rf"(?:必须|一定要|严格)?(?:{count}(?:必须|一定要|严格)?(?:平分|平均分配)|"
+                            rf"(?:平分|平均分(?:配)?|均分)给{count})", clause):
+                parts[i] = "严格均分"
+            elif re.fullmatch(rf"{ban}(?:给|有|发放?|使用|提供)(?:任何)?(?:额外|追加)的?补贴", clause):
+                parts[i] = "不要追加补贴"
+            elif re.fullmatch(rf"{ban}(?:给|发放?|提供)?(?:任何)?补贴|一分钱(?:优惠)?券(?:也|都)不发", clause):
+                parts[i] = "不发券"
+            elif re.fullmatch(rf"{ban}(?:动用|使用|花掉)(?:全部|所有)的?(?:券费)?预算", clause):
+                parts[i] = "预算不能用完"
+            else:
+                continue
+            changed = True
+        sentences[index] = "".join(parts)
+    return "".join(sentences) if changed else text
+
+
 def _voucher_clauses(text):
     import unicodedata
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
@@ -931,6 +963,8 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
     """Check the actual allocation, independent of the maximum allowed slots."""
     import unicodedata
     q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    if version >= 29:
+        q = _hard_aliases(q)
     size = len(plan["units"])
     if version >= 26 and _requires_all_products(q):
         return None  # The terms guard requests clarification for every option.
@@ -1039,6 +1073,8 @@ def _budget_terms(text):
 def preference_guard(text, *, version=PREFERENCE_VERSION):
     """Distinguish requests for figures and extra conditions from a ranking."""
     import unicodedata
+    if version >= 29:
+        text = _hard_aliases(text)
     if version >= 28:
         # These complete clauses are checked against the actual allocation.
         # Keep all other clauses for the generic unsupported-terms check.

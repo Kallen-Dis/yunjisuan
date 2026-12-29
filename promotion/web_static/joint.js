@@ -343,7 +343,7 @@ function show(){
     proof(s.conclusion,false);
     requestAnimationFrame(()=>{if(current===s)$("chat-scroll").scrollTop=Math.max(0,latest.offsetTop-log.offsetTop-12);});
 }
-async function send(event,keepDraft=false){
+async function send(event,keepDraft=false,proofId=null){
     if(busy||state.busy)return;
     const view=state.view;
     if(!view||view.kind!=="chat"||(view.scenario&&view.scenario!=="standard"))return showError("组合讨论适用于基础五款会话。");
@@ -372,6 +372,7 @@ async function send(event,keepDraft=false){
         }
         if(token!==rev||state.view!==view)return;
         if(!result){
+            if(proofId)return showError("未找到关联的组合讨论，请重新载入会话。");
             if(!view.editable)return showError("此归档没有组合讨论，请新建单品会话。");
             edit();return;
         }
@@ -383,8 +384,13 @@ async function send(event,keepDraft=false){
         if(result.closed)$("j-input").value="";
         current=result;
         state.view.hasCombination=true;
+        state.view.combination_status=result.closed?result.history.at(-1).event.kind:"open";
         if(modal.open)modal.close();
         show();
+        if(proofId){
+            if(result.records.some(record=>record.id===proofId))proof(proofId);
+            else showError("组合记录已更新，请重新核对盘点依据。");
+        }
     }catch(e){
         if(token===rev){
             if(modal.open)$("j-info").textContent=e.message;
@@ -400,6 +406,7 @@ async function send(event,keepDraft=false){
     }
 }
 start.onclick=()=>send();
+window.openJointProof=id=>send(null,false,id);
 $("j-close").onclick=()=>modal.close();
 $("j-return").onclick=async()=>{
     const view=state.view;
