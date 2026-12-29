@@ -37,6 +37,7 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/products.jpg": ("products.jpg", "image/jpeg"),
 }
 
 
@@ -353,9 +354,16 @@ class Workspace:
         fields = ("id", "title", "kind", "updated", "editable")
         with self.lock:
             recent = sorted(self.views.values(), key=lambda view: view["updated"], reverse=True)
-            return [{**{key: view[key] for key in fields},
-                     **({"combination_error": view["combination_error"]} if view.get("combination_error") else {})}
-                    for view in recent]
+            items = []
+            for view in recent:
+                item = {key: view[key] for key in fields}
+                if view["kind"] == "chat":
+                    item["coupon"] = view["constraints"]["coupon"]
+                    item["sku"] = (view.get("output") or {}).get("sku")
+                if view.get("combination_error"):
+                    item["combination_error"] = view["combination_error"]
+                items.append(item)
+            return items
 
     def stock_review(self, key, snapshot):
         """Read the verified combination in the same lock as the single-item view."""

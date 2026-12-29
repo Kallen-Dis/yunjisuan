@@ -17,7 +17,11 @@
 .j-option{flex:1 0 min(190px,100%);padding:12px;border:1px solid #d6dfeb;border-radius:8px;font-size:14px;background:white}
 .j-option.selected{border-color:#3868b6;box-shadow:inset 3px 0 #3868b6}
 .j-option button{margin-top:6px}
-.joint-on .insight-tabs,.joint-on #insight-content{display:none}
+.joint-on #demo-guide-slot,.joint-on .insight-tabs > :not(#close-insights),.joint-on #insight-content{display:none}
+.joint-on .insight-tabs{justify-content:flex-end}
+@media(min-width:1051px){.joint-on .insight-tabs{display:none}}
+#joint-controls{flex:none}
+#j-talk button{white-space:nowrap;padding:9px 12px}
 #joint-proof{padding:15px;overflow:auto;min-height:0;font-size:14px;overflow-wrap:anywhere}
 #joint-proof details,.j-turn details {border-top:1px solid #ced9e9;padding:7px 0}
 #joint-proof summary,.j-turn summary{cursor:pointer}

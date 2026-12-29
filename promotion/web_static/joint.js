@@ -79,7 +79,8 @@ function edit(){
     form.querySelector('[type=submit]').textContent=current?"按新条件复核":"开始复核";
     modal.showModal();
 }
-function proof(id){
+function proof(id,openPanel=true){
+    if(openPanel)showInsights();
     const wanted=new Set([id]), list=[];
     for(const r of [...current.records].reverse())if(wanted.has(r.id)){
         list.push(r);for(const ref of r.refs)wanted.add(ref);
@@ -171,6 +172,7 @@ function show(){
     document.body.classList.add("joint-on");
     $("view-title").textContent="组合促销讨论";
     $("view-status").textContent=s.closed?(s.records.at(-1).data.approved?"组合已确认":"已结束 · 未采纳"):(!state.view.editable?"未确认 · 只读":"第 "+s.revision+" 次操作");
+    followEnd=false;
     $("chat-scroll").scrollTop=0;
     log.replaceChildren();
     const origin=el("div","","j-origin");
@@ -202,7 +204,7 @@ function show(){
         const usage=turn.calls.some(c=>c.failed&&!c.truncated)?"已知用量 "+counts+" Token，失败请求的用量未知":counts+" Token"+(turn.calls.some(c=>c.truncated)?"（含截断回复）":"");
         header.append(el("small",actions.length+" 回合 · 等待 "+actions.filter(x=>!x.data.active).length+" 次 · "+turn.calls.length+" 次模型请求 · "+usage));
         if(turn.calls.length){
-            const fold=el("details","");fold.append(el("summary","查看模型输入、原始回复和用量"),el("pre",JSON.stringify(turn.calls,null,2)));header.append(fold);
+            const fold=el("details","");fold.append(el("summary","查看模型输入、原始回复和用量（以核验结果为准）"),el("pre",JSON.stringify(turn.calls,null,2)));header.append(fold);
         }
         log.append(header);latest=header;
         for(const r of part){
@@ -230,12 +232,12 @@ function show(){
             if(r.kind==="review_limit"||r.kind==="review_deferred"){
                 const card=el("div","","j-msg");
                 card.append(el("strong",r.kind==="review_limit"?"库存冲突，未确认方案":"已更新库存上限，角色复核未完成"),el("p",r.data.text),
-                    choice((r.kind==="review_limit"?"查看暂停依据 ":"查看重算依据 ")+r.id,()=>{proof(r.id);document.body.dataset.insights="true";}));
+                    choice((r.kind==="review_limit"?"查看暂停依据 ":"查看重算依据 ")+r.id,()=>{proof(r.id);}));
                 log.append(card);
             }
             if(r.kind!=="message")continue;
             const card=el("div","","j-msg");
-            card.append(el("strong",names[r.data.role]),el("p",r.data.text),choice("查看依据 "+r.id,()=>{proof(r.id);if(getComputedStyle(panel.parentElement).display==="none")document.body.dataset.insights="true";}));
+            card.append(el("strong",names[r.data.role]),el("p",r.data.text),choice("查看依据 "+r.id,()=>{proof(r.id);}));
             log.append(card);
         }
     }
@@ -243,7 +245,7 @@ function show(){
         const card=el("div","","j-turn");
         const update=s.records.at(-1);
         card.append(el("strong","根据单品会话更新组合"),el("p",update.data.text),
-            choice("查看更新依据 "+update.id,()=>{proof(update.id);document.body.dataset.insights="true";}));
+            choice("查看更新依据 "+update.id,()=>{proof(update.id);}));
         log.append(card);latest=card;
     }
     const list=el("div","","j-options");
@@ -256,7 +258,7 @@ function show(){
             s.parent.confirmed_only ? "本轮试算已排除该商品。请补充仓库、商品和复点后的可售件数。" :
             "请说明仓库、商品和重新盘点后的件数，或选择不含该商品的方案。";
         note.append(el("p",issue.region+"仓商品 "+sku+" 的库存仍待核实。"+stateText),
-            choice("查看库存依据 "+issue.ref,()=>{proof(issue.ref);document.body.dataset.insights="true";}));
+            choice("查看库存依据 "+issue.ref,()=>{proof(issue.ref);}));
         const inventory=s.records.find(r=>r.id===s.active.inventory);
         const snapshot=inventory?.data.value?.[sku]?.available;
         if(!s.closed && !exhausted && state.view.editable && Number.isInteger(snapshot)){
@@ -338,7 +340,7 @@ function show(){
     for(const k of ["j-ok","j-end","j-edit","j-talk"])$(k).hidden=s.closed||!state.view.editable;
     if(!s.closed&&!state.view.editable)list.append(el("p","组合尚未确认。此历史记录仅供查看，继续操作请新建会话。"));
     $("j-hint").textContent="组合讨论已用 "+s.turns+" / "+s.parent.budget+" 回合 · 单品会话单独保存";
-    proof(s.conclusion);
+    proof(s.conclusion,false);
     requestAnimationFrame(()=>{if(current===s)$("chat-scroll").scrollTop=Math.max(0,latest.offsetTop-log.offsetTop-12);});
 }
 async function send(event,keepDraft=false){

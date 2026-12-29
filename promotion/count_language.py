@@ -1519,7 +1519,16 @@ _OUTAGE_TIME = re.compile(r"^(?:目前|现在|当前|今天|今日|刚刚|刚才
 _OUTAGE_MODIFIER = re.compile(r"^(?:突然|临时|刚刚|刚才|已经|已|目前|现在|暂时|刚|也){1,4}")
 
 
-def _status_holds(text, region, *, extended=False, modifiers=False):
+# These reports rule out the previous allocation, without proving an exact count.
+_DEPLETED = re.compile(
+    r"(?:已经|已|暂时|目前|现在|当前)?"
+    r"(?:(?:都|全部|全都|全数|全)?(?:耗尽|用尽|用完|消耗完)|(?:全部|全数|都|全)(?:售出|卖出|卖掉)"
+    r"|一件(?:也|都)?(?:没剩|不剩|没有))"
+    r"(?:了)?"
+)
+
+
+def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False):
     """Exclude named unavailable stock without inventing a physical count."""
     from .claims import WIDTH
     # Preserve existing numerical reports. The fallback handles named status
@@ -1534,6 +1543,12 @@ def _status_holds(text, region, *, extended=False, modifiers=False):
         if extended and re.match(r"(?:请问|那么|现在|那|我们|先|再)*(?:如果|假如|假设|万一|要是|假定|据说|听说)", sentence):
             area = region
             continue
+        if depletion:
+            # A question about tomorrow's replenishment does not cancel today's outage.
+            for comma in re.finditer("[，,]", sentence):
+                if _asks_about_effect(sentence[comma.end():]):
+                    sentence = sentence[:comma.start()] + "。"
+                    break
         if sentence.endswith(("?", "？")):
             parts = re.split("[，,]", sentence[:-1])
             if modifiers:
@@ -1560,6 +1575,8 @@ def _status_holds(text, region, *, extended=False, modifiers=False):
                 item = _OUTAGE_TIME.sub("", item)
                 if item.startswith("确认") and item.endswith("了"):
                     item = item[2:]
+            if depletion:
+                item = re.sub(r"^(?:仓库)?(?:复点|盘点|清点)(?:发现|确认|后)", "", item)
             match = _STATUS_ITEMS.fullmatch(item)
             if not match:
                 continue
@@ -1567,7 +1584,15 @@ def _status_holds(text, region, *, extended=False, modifiers=False):
             if modifiers:
                 state = _OUTAGE_MODIFIER.sub("", state)
             zero = match["field"] not in ("", "的") and _ZERO_STOCK.fullmatch(state)
-            if not (zero or _UNAVAILABLE.fullmatch(state) or (extended and _OUT_OF_STOCK.fullmatch(state))):
+            following = items[i + 1] if i + 1 < len(items) else ""
+            depleted = depletion and (
+                _DEPLETED.fullmatch(state)
+                or ("库存" in match["field"] and state in ("不足", "已不足", "不够", "不够了")
+                    and re.fullmatch(r"(?:已|暂时)?(?:无法|不能)(?:供货|参与|参加)(?:本次|这次)?(?:活动|促销)?", following))
+            )
+            if depletion and _DISCLAIMER.match(re.sub(r"^(?:之前|我|仓库|这些|实际库存|仍)+", "", following)):
+                continue
+            if not (zero or depleted or _UNAVAILABLE.fullmatch(state) or (extended and _OUT_OF_STOCK.fullmatch(state))):
                 continue
             if i + 1 < len(items) and _STATUS_UNCERTAIN.match(items[i + 1]):
                 continue
@@ -1690,10 +1715,53 @@ def unresolved_recounts(text, unclear, *, contextual=False):
     return waiting
 
 
+# A trailing action question or a delivery schedule cannot qualify an earlier
+# recount. Match the whole clause: never discard another SKU, a number, a
+# correction or a condition such as "明天补货后才能卖".
+_RESTOCK_TIME = re.compile(
+    r"(?:供应商|仓库|厂家)?(?:预计|估计|计划|最早|要到)?"
+    r"(?:明天|明日|后天|今晚|下周|(?:下|本)?(?:周|星期)[一二三四五六日天])"
+    r"(?:上午|下午|晚上)?(?:才会|才能|才可以|才|会|能|可以)?(?:再)?补货"
+)
+_ACTION_QUESTION = re.compile(
+    r"(?:请问|那么|那|这次|现在|接下来|活动|这|我们|原方案|是否|还有|还|应该|是不是){0,6}"
+    r"(?:需要|需不需要|应该|要不要|要|得|必须|该|可以|可不可以|能否|能不能|能|如何|怎么|会|会不会|一定得)?"
+    r"(?:暂停|停止|提交|发布|继续|重新分配|重新计算|调整|换方案|换商品|改成哪(?:个|款)商品|"
+    r"怎么办|影响(?:提交|发布|利润|活动)|别的选择)"
+    r"(?:提交|发布|促销|活动|当前方案|方案|销售|一下|好)?(?:吗|呢|么)?"
+)
+
+
+def _stock_prefix(text, region):
+    """Isolate facts for the stock parser only. The original message stays on record."""
+    body = text.rstrip("。；;！!？? \t\r\n")
+    parts = re.split(r"([，,。；;！!\n])", body)
+    if len(parts) < 3:
+        return text
+    last = re.sub(r"\s+", "", parts[-1])
+    if _ACTION_QUESTION.fullmatch(last) and (
+            text.rstrip().endswith(("？", "?")) or last.endswith(("吗", "呢", "么"))):
+        parts = parts[:-2]
+    if len(parts) >= 3 and _RESTOCK_TIME.fullmatch(re.sub(r"\s+", "", parts[-1])):
+        parts = parts[:-2]
+    prefix = "".join(parts)
+    if prefix == body:
+        return text
+    normalized = remaining_stock(prefix, batch=True)
+    if (normalized != prefix or re.search(r"库存|复点|盘点|可售|余量|剩", prefix)
+            or _status_holds(prefix, region, extended=True, modifiers=True, depletion=True)):
+        return normalized
+    return text
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
-    status_holds = _status_holds(text, region, extended=details >= 11, modifiers=details >= 12) if details >= 9 and not separate_only else set()
+    if details >= 16 and not separate_only:
+        text = _stock_prefix(text, region)
+    status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
+                                  depletion=details >= 16)
+                    if details >= 9 and not separate_only else set())
     if "件" not in text:
         return text, status_holds
     if details >= 14 and not separate_only:
@@ -1766,6 +1834,10 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
                     break
         if previous and q in ("已确认", "已核实", "确认过了", "已核对", "确认无误"):
             continue
+        # A new hypothetical question is not a qualification of a completed count.
+        # Keep sibling notes about damage, retractions and deductions attached.
+        if details >= 16 and previous and _new_hypothesis(fields, i):
+            previous = None
         status = _qualification(q, area, details=details) if previous and scoped else None
         if status == 'subtotal':
             # A physical total can be broken down. Two different net amounts
@@ -1841,7 +1913,28 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     return ("".join(fields) if changed else original), pending | status_holds
 
 
-def qualify_stock_status(text, *, conditional=False):
+def _asks_about_effect(text):
+    """Recognize a new scenario, not a disclaimer about the preceding quantity."""
+    tail = re.split(r"[。；;！!\n]", re.sub(r"[ \t]", "", text), maxsplit=1)[0]
+    if re.search(r"撤回|作废|说错|报错|更正|纠正|核实|确认|核对|查证|属实|真假|是真的|算上|包含|包括|"
+                 r"未到|没到|未入|待检|预订|预留|冻结|损坏|扣除|其中|才能|才有|不算|不对|应为|实际上", tail):
+        return False
+    tail = re.sub(r"^(?:那么|请问|那|接下来){1,3}", "", tail)
+    scenario = re.match(r"^(?:如果|要是|假如|假设|万一|假使|若|明天|后天|下周|补货预计|预计补货)", tail)
+    request = re.search(r"多少|怎么|如何|能不能|能否|够不够|能赚|能卖|会怎样|还差|差几件|"
+                        r"改用|换成|换用|重新分配|重新安排|帮我算|帮我看|[吗呢？?]", tail)
+    forecast = re.match(
+        r"^(?:如果|要是|假如|假设|万一|若)(?:明天|后天|下周)?(?:能|可以|再次)?(?:补货|到货|补齐)"
+        r"(?:后)?[，,](?:商品)?[A-Za-z]?(?:预计|可能|将|还|就)?(?:可售|能卖|可以卖)", tail)
+    return bool(scenario and (request or forecast))
+
+
+def _new_hypothesis(fields, i):
+    return (i > 0 and fields[i-1] in "，,。；;！!\n"
+            and _asks_about_effect("".join(fields[i:])))
+
+
+def qualify_stock_status(text, *, conditional=False, separate_questions=False):
     """Pass pending counts through the existing SKU and region resolver."""
     if "件" not in text:
         return text
@@ -1854,6 +1947,8 @@ def qualify_stock_status(text, *, conditional=False):
         note = _count_note(fields[i])
         if not note or (i > 0 and (_INVALID_COUNT.fullmatch(note) or _CANCEL.fullmatch(note))):
             continue  # Keep explicit withdrawals for the replacement parser.
+        if separate_questions and _new_hypothesis(fields, i):
+            continue
         target = _NOTICE_SUBJECT.match(note)
         deferred = conditional and "件" not in note and deferred_count(note)
         if deferred and note.startswith("这批还在"):
