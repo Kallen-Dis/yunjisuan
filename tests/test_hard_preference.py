@@ -197,6 +197,45 @@ class HardPreferenceTests(unittest.TestCase):
         self.assertEqual(old["options"], new["options"])
         self.assertNotIn("trial", old["decision"])
 
+    def test_participation_and_remaining_budget(self):
+        for text in ("最多只让两款参与活动", "至多允许２种商品参加促销", "最多两款参加活动",
+                     "不能让超过两款商品参加活动", "让最多两款参与活动", "最多只让两款",
+                     "预算不要刚好花完", "别正好把预算用光", "券费预算不得恰好用完",
+                     "最多只让两款参与活动，预算不要刚好花完，利润优先"):
+            for s in self.meetings(text):
+                with self.subTest(text=text):
+                    before = deepcopy(s.dump())
+                    with self.assertRaises(ValueError):
+                        self.step(s, "choose", "profit")
+                    self.assertEqual(before, s.dump())
+                    self.step(s, "choose", "saving")
+                    self.step(s, "finish")
+                    self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
+                    self.assertEqual(s.selected["spend"], 800000)
+                    self.check_replay(s)
+
+    def test_participation_is_not_exact_and_budget_uses_cents(self):
+        from promotion.portfolio import assortment_warning
+        for n in (1, 2, 3):
+            plan = dict(units="ABC"[:n], spend=899999)
+            for text, expected in (("最多只让两款参与活动", n > 2), ("只能让两款参与活动", n != 2),
+                                   ("不能让超过两款商品参与", n > 2), ("不得安排少于两款参与活动", n < 2),
+                                   ("至少让两款参与活动", n < 2), ("预算不要刚好花完", False)):
+                self.assertEqual(bool(assortment_warning(text, plan, budget=900000)), expected, text)
+        for text in ("最多只让两款参与活动", "预算不要刚好花完"):
+            self.assertIsNone(assortment_warning(text, dict(units="ABC", spend=900000),
+                                                budget=900000, version=36))
+
+    def test_limits_do_not_turn_questions_into_orders(self):
+        for text in ("最多只让两款参与活动吗？", "如果预算不要刚好花完呢？", "尽量只让两款参与活动",
+                     "最多只让两款参与活动，撤回这个要求", "预算不要刚好花完，取消这个限制",
+                     "预算不要刚好花完，我不强求", "我没有要求最多只让两款参与活动"):
+            for s in self.meetings(text):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.assertEqual(s.selected["spend"], 900000)
+                self.check_replay(s)
+
     def test_wishes_questions_and_withdrawals(self):
         for text in ("希望三款平分", "尽量三款平分", "三款平分，能做到吗？", "假如不发补贴，利润是多少？",
                      "不发补贴，取消这个限制", "不能有额外补贴，但是不强求", "不要给额外补贴。我撤回这条要求",

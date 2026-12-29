@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 36
+PREFERENCE_VERSION = 37
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1000,6 +1000,24 @@ def _limit_clause(clause, version):
         bound = r"(最多|至多|不超过|不得超过|不能超过|不要超过|至少|最少|不少于|不得少于|只允许|只能|只|仅|必须)"
         action = r"(?:挑选?|选取|选出|包含|包括|涵盖|购买|买|搭配|选中|放入|加入|涉及|推荐|安排|上架|选择|选用|选|用)"
         ranking = r"(?:利润优先|成本优先|券费优先|优先考虑利润|总利润最高|利润最高|券费最低|尽量省钱)"
+        if version >= 37:
+            # In “最多只让两款参加”, 最多 is a ceiling, not an exact count.
+            # Keep the negation attached to 超过/少于 even when 让 separates them.
+            clause = re.sub(r"^(?:不能|不得|不允许|不要|不许|别)(?:再)?(?:让|允许|安排|有)"
+                            r"(超过|多于|少于|低于)(?=[0-9一二两三四五])",
+                            lambda m: "最多选" if m[1] in ("超过", "多于") else "至少选", clause)
+            clause = re.sub(r"^(?:让|允许|安排)(最多|至多|至少|最少|不超过|不少于)", r"\1", clause)
+            participation = re.fullmatch(
+                rf"({ranking})?(?:本场活动|活动|方案|组合)?(?:一共|总共)?"
+                + bound + r"(?:只|仅)?(?:能|可|允许|准许|准|许|要)?(?:安排|让|有|选)?"
+                + size + r"(?:参加|参与|加入|上架|入选|参加促销|参与促销)(?:本次|这次|本场)?(?:促销)?(?:活动|方案|组合)?"
+                + rf"({ranking})?", clause)
+            if participation:
+                before, constraint, count, after = participation.groups()
+                clause = f"{before or ''}{constraint}选{count}款{after or ''}"
+            else:
+                clause = re.sub(r"^(最多|至多|至少|最少)(?:只|仅)?(?:允许|准许|可|能)?让(?=[0-9一二两三四五])",
+                                r"\1选", clause)
         limit_match = re.fullmatch(
             rf"({ranking})?(?:组合(?:中|里)?|本场活动|活动|方案(?:中|里)?|商品)?(?:一共|总共)?" +
             bound + r"(?:只能|只可|只允许|可|能|只|允许)?" + action +
@@ -1039,6 +1057,11 @@ def _limit_clause(clause, version):
     if re.fullmatch(ban + r"(?:再)?(?:追加|增加|额外发放?)(?:任何|额外的?)?(?:补贴|优惠券|券)", clause):
         return "不发追加券"
     spend = r"(?:(?:全部|都|全)?(?:用尽|花尽|耗尽|用光|花光|用完|花完|用满)|(?:全部|都|全)(?:花|用)(?:掉|了))"
+    if version >= 37:
+        # These adverbs qualify exhausting the budget, not the size of a reserve.
+        exact = r"(?:刚刚好|刚好|恰好|正好|恰巧|刚巧)"
+        clause = re.sub(rf"^({ban}){exact}(?=把|将)", r"\1", clause)
+        spend = rf"{exact}?{spend}(?:了)?"
     if version >= 36:
         funds = rf"(?:{budget}|券费|钱)"
         if re.fullmatch(
@@ -1320,6 +1343,25 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text, version)
+    if version >= 37:
+        # An unmatched participation or expenditure mandate must be clarified.
+        # A manual choice can resolve a ranking, never a remaining restriction.
+        clauses = re.split(r"[,，。;；!！]|并且|而且|且|但", re.sub(r"\s+", "", text))
+        for clause, following in zip(clauses, clauses[1:] + [""]):
+            if re.fullmatch(r"(?:我)?(?:不强求|不做硬性要求|(?:撤回|取消|作废)(?:这|刚才|上面|上一|前面)?"
+                            r"(?:个|条|项)?(?:限制|条件|要求|说法)?)", following):
+                continue
+            if re.search(r"如果|假设|假如|举例|比如|例如|请问|能否|是否|[?？]|[吗呢]$|取消|撤回|作废|"
+                         r"不要求|没有要求|没要求|不强求|不用限制|不限制|不必|无需|不需要|尽量|最好|希望|可以不", clause):
+                continue
+            if re.search(r"最多|至多|至少|最少|不超过|不得超过|只让|只允许|只准|只能|必须|"
+                         r"(?:不能|不得|别|不许|不要|不允许).{0,6}(?:让|超过|少于|多于|低于)", clause) and re.search(
+                    r"[一二两三四五六七八九十0-9]+个?(?:款|种)(?:商品|产品)?(?:参与|参加|入选|加入)", clause):
+                return "terms"
+            if "预算不能用完" not in clause and re.search(r"预算|券费", clause) and re.search(
+                    r"不能|不准|不要|不许|不得|不可|不允许|别|禁止", clause) and re.search(
+                    r"(?:耗|花|用|支出|使用)(?:得)?(?:光|完|尽|满)|一分(?:钱)?(?:也|都)?不剩", clause):
+                return "terms"
     if version >= 30:
         # Count and positive-balance checks use the actual allocation. Leave
         # compound requests with any other condition for clarification.

@@ -19,7 +19,7 @@ sections.after(root);
 const modal=document.createElement("dialog");
 modal.id="j-modal";
 modal.innerHTML=`<form id="j-form"><header><h2>组合促销条件</h2><button type="button" id="j-close" class="chip-button">取消</button></header>
-<p>首次试算沿用单品方案的地区、券额和单件利润底线。经营偏好只用于选择目标，件数和金额请填入对应栏。</p>
+<p>首次试算沿用单品方案的地区、券额和单件利润底线。经营偏好可填写选品目标和附加要求。件数、款数上限和金额请填入对应栏。</p>
 <div class="j-grid">
 <label>地区<select name="region"><option>华东</option><option>华南</option></select></label>
 <label>目标件数<input type="number" name="quantity" min="1" max="100000" required></label>

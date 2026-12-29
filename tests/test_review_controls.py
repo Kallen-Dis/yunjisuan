@@ -738,6 +738,26 @@ class ReviewControls(unittest.TestCase):
                   "现在B没有断货", "当前华南仓B临时断供", "B临时缺货，尚未核实", "现在B可能断货"):
             self.assertEqual(partial_counts(q, "华东", details=12)[1], set(), q)
 
+    def test_cost_and_outage_questions_leave_plan_intact(self):
+        from copy import deepcopy
+        from promotion.joint import ReplyTape
+        from unittest.mock import Mock
+        model = Mock(mode="local-llm")
+        model.name = "test"
+        for strategy in ("dynamic", "round-robin"):
+            for text, vote, expect in (("发券要花多少钱？", "财务", "券费合计"),
+                                       ("C如果临时断供，利润会降多少？", "财务", "1755.00"),
+                                       ("哪个商品断供的影响最大？", "库存", "供货")):
+                s = self._question_session(strategy)
+                before = deepcopy((s.selected, s.options, s.caps, s.issue, s.probe))
+                model.request.return_value = dict(choices=[dict(message=dict(content=vote))],
+                                                  usage=dict(prompt_tokens=50, completion_tokens=1))
+                n = len(s.trace.records)
+                s.step(dict(kind="message", value=text), ReplyTape(model))
+                self.assertTrue(any(r["kind"] == "question_route" for r in s.trace.records[n:]))
+                self.assertIn(expect, s.trace.index[s.last]["data"]["text"])
+                self.assertEqual(before, (s.selected, s.options, s.caps, s.issue, s.probe))
+
     def test_named_outage_uses_only_that_product(self):
         from copy import deepcopy
         from promotion.joint import ReplyTape

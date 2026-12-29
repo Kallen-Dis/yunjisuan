@@ -750,10 +750,24 @@ class Meeting:
     def review_question(self, text, tape, policy):
         """A model may request a comparison. It cannot change terms or approve a plan."""
         target = None
+        current_cost = False
+        compare_supply = False
         if policy >= 42 and len(text) <= 100:
             # A named simulation must be conditional, refer to one assigned SKU,
             # and contain no second SKU, quantity, region or instruction.
             compact = re.sub(r"\s+", "", text)
+            if policy >= 56:
+                # Match either order of the subject and condition. Never rewrite the logged input.
+                compact = re.sub(
+                    r"^(请问[,，]?)?(商品)?([a-zA-Z])[,，]?(如果|假如|假设|万一|要是|若|倘若)",
+                    r"\1\4\2\3", compact)
+                current_cost = bool(re.fullmatch(
+                    r"(?:请问[,，]?)?(?:当前|这个|这次|本次|现在|已选)?(?:方案|活动)?"
+                    r"(?:发券|发优惠券|发放优惠券|券费)(?:一共|总共|合计)?"
+                    r"(?:要|需要|得)?(?:花费|花|付|支出|用|是)?多少(?:元|钱)?[？?]?", compact))
+                compare_supply = bool(re.fullmatch(
+                    r"(?:请问[,，]?)?哪(?:个|种|款)(?:商品|产品)?(?:临时|突然)?"
+                    r"(?:断供|停供|断货|缺货)(?:时|后)?(?:对供货|对销量|对件数)?的?影响最大[？?]?", compact))
             hypo = re.fullmatch(
                 r"(?:请问[,，]?)?(?:如果|假如|假设|万一|要是|若|倘若)(?:商品)?([a-zA-Z])"
                 r"(?:临时|突然|暂时|现在|意外)?(?:断供|断货|停供|缺货|没货|供不上)(?:了)?[,，]?"
@@ -783,7 +797,7 @@ class Meeting:
                 return comparison.compare(self, tape, operands)
         if tape.mode != "local-llm":
             return False
-        finance = re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
+        finance = current_cost or re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
         supply = re.search(r"断供|断货|缺货|停供|没货|供不上", text)
         # Classify the actual follow-up separately: a supply shock can have
         # a financial question. Both roles must then use the same backup.
@@ -792,7 +806,7 @@ class Meeting:
                 r"赚|挣|到手的钱|落袋|掏|贴钱|再贴|多贴|垫|花销|开支|支出|收益|发券|付多少|多少钱|费用", text):
             follow_up = re.split(r"(?:断供|断货|缺货|停供|没货|供不上)(?:了)?[，,]?", text, maxsplit=1)[-1] or text
             finance = True
-        if not (finance or supply) or (supply and not target and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
+        if not (finance or supply) or (supply and not target and not compare_supply and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
             return False
         if target and target not in self.selected["units"]:
             self.last = self.say("planner", f"当前方案没有分配商品 {target}，该商品单独断供不影响已选分配。",
@@ -805,7 +819,7 @@ class Meeting:
         needed = max(self.review_cost([*order, "planner", nxt, "planner"]) for order in orders for nxt in roles)
         if self.parent["budget"] - self.turns < needed:
             return False
-        if not supply and (warning := self.excluded_goal(self.options)):
+        if not supply and (warning := self.excluded_goal((self.goal,) if current_cost else self.options)):
             self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
             return True
         if follow_up:
@@ -846,6 +860,14 @@ class Meeting:
         if mixed:
             msg, conclusion = self.review_outage_cost(role, ref, target, text if policy >= 42 else "",
                                                        follow_up=bool(follow_up))
+        elif role == "pricing" and current_cost:
+            d = self.dispatch(role, "核对当前分配的发券费用", [ref])
+            plan = self.selected
+            base = self.req.quantity * self.req.coupon
+            extra = plan["spend"] - base
+            msg = self.say(role, f"通用券共 {money(base)}，商品 B 追加券共 {money(extra)}。",
+                           dict(base=base, extra=extra, spend=plan["spend"]), [d])
+            conclusion = f"按当前方案售出 {self.req.quantity} 件，预计券费合计 {money(plan['spend'])}。"
         elif role == "pricing":
             d = self.dispatch(role, "比较三种分配的券费和预计利润", [ref])
             values = {k: dict(spend=p["spend"], profit=p["profit"]) for k, p in self.options.items()}
@@ -873,6 +895,10 @@ class Meeting:
             gap = self.req.quantity - worst["capacity_without"]
             conclusion = (f"若商品 {worst['sku']} 断供，距离目标还差 {gap} 件。" if gap else
                           "任意一款断供后，重新分配仍可完成目标。")
+            if compare_supply:
+                tied = "、".join(c["sku"] for c in trials if c["capacity_without"] == worst["capacity_without"])
+                conclusion = (f"按供货缺口比较，商品 {tied} 单独断供时缺口最大，缺 {gap} 件。"
+                              if gap else "按可供件数比较，任一款单独断供后都能补齐，供货缺口均为 0 件。")
             if self.strict_review and not worst["backup"] and backup_limits(self.req, version=self.review_version) is not None:
                 conclusion = f"商品 {worst['sku']} 断供后，没有同时满足上架款数、利润和券费要求的替代分配。"
             if target and not gap:
