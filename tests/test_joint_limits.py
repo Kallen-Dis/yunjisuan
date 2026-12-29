@@ -52,6 +52,55 @@ class JointLimits(unittest.TestCase):
         last = w.view(self.key)["final_id"]
         return w.ask(self.key, dict(last=last, sku=sku, text=text))
 
+    def test_warehouse_balance_is_the_saleable_count(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("华东仓B库存210件，扣除已锁定的20件后，实际可售190件。",
+                         "华东仓商品Ｂ库存２１０件扣除已锁定的２０件后实际可售１９０件。",
+                         "华东仓B库存二百一十件，扣掉预留的二十件后B实际可售一百九十件。",
+                         "刚盘点完，华东仓B只剩190件，够不够？",
+                         "B库存210件，扣除已锁定的20件后实际可售190件，能卖200件吗？",
+                         "刚盘点完，华东仓B只剩190件。"):
+                with self.subTest(strategy=strategy, text=text):
+                    self.start(strategy=strategy)
+                    view = self.w.apply(self.key, dict(action="message", text=text))
+                    self.assertEqual(view["output"]["status"], "blocked")
+                    facts = [r["data"] for r in view["records"] if r["kind"] == "resolution"]
+                    self.assertEqual([(r.get("sku"), r.get("claimed")) for r in facts], [("B", 190)])
+                    self.assertEqual(self.finish()["output"]["status"], "blocked")
+                    self.assertEqual(self.reload().view(self.key)["output"]["status"], "blocked")
+
+    def test_incomplete_balance_and_confirmed_recount(self):
+        for text in ("华东仓B库存210件，扣除已锁定的20件后，实际可售205件。",
+                     "华东仓B库存210件，扣除已锁定的20件后，华南仓B实际可售190件。",
+                     "华东仓B库存210件，扣除已锁定的20件后，A实际可售190件。",
+                     "华东仓B库存210件，扣除已锁定的20件。"):
+            with self.subTest(text=text):
+                self.start()
+                view = self.w.apply(self.key, dict(action="message", text=text))
+                self.assertEqual(view["output"]["status"], "blocked")
+                self.w.apply(self.key, dict(action="message", text="刚复点完，华东仓B还有205件。"))
+                self.assertEqual(self.finish()["output"]["status"], "ready")
+
+    def test_warehouse_query_does_not_change_current_count(self):
+        self.start()
+        for text in ("华东仓盘点，A可售50件；B可售不到200件吗？",
+                     "刚盘点完，华南仓B只剩190件。", "如果刚盘点完，华东仓B只剩190件呢？"):
+            view = self.w.apply(self.key, dict(action="message", text=text))
+            self.assertEqual(view["output"]["status"], "ready")
+        self.assertEqual(self.finish()["output"]["status"], "ready")
+
+    def test_joint_balance_respects_extra_hold(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.start(strategy=strategy)
+            view = self.act("message", "华东仓B库存210件，扣除已锁定的100件后，实际可售110件。")
+            expected = {"A": 212, "B": 78, "C": 110}
+            self.assertEqual(view["options"]["profit"]["units"], expected)
+            self.act("choose", "profit")
+            result = self.act("finish")
+            self.assertTrue(result["records"][-1]["data"]["approved"])
+            self.assertEqual(result["selected"]["units"], expected)
+            self.assertEqual(process(self.reload(), self.parent), result)
+
     def test_explicit_choice_cannot_override_payment_terms(self):
         self.start()
         for text in ("不能用两种优惠", "不可以用双券", "券费要留出一分钱", "券费不能全部用完"):

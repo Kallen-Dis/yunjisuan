@@ -1732,14 +1732,20 @@ _ACTION_QUESTION = re.compile(
 )
 
 
-def _stock_prefix(text, region):
+_SUPPLY_QUESTION = re.compile(
+    rf"(?:那么|现在|请问|那|这|还|的|活动|本次|原|方案|库存|数量|限量|{_QUANTITY}件){{0,6}}"
+    rf"(?:够不够|够不够用|够用|够|足够|是否足够|能否满足|还能不能卖|能不能卖|能卖|还(?:可以|能)卖|还能提交|能否提交|能提交)"
+    rf"(?:{_QUANTITY}件|用|提交|活动限量|活动要求)?(?:吗|呢|么)?")
+
+
+def _stock_prefix(text, region, *, supply=False):
     """Isolate facts for the stock parser only. The original message stays on record."""
     body = text.rstrip("。；;！!？? \t\r\n")
     parts = re.split(r"([，,。；;！!\n])", body)
     if len(parts) < 3:
         return text
     last = re.sub(r"\s+", "", parts[-1])
-    if _ACTION_QUESTION.fullmatch(last) and (
+    if (_ACTION_QUESTION.fullmatch(last) or supply and _SUPPLY_QUESTION.fullmatch(last)) and (
             text.rstrip().endswith(("？", "?")) or last.endswith(("吗", "呢", "么"))):
         parts = parts[:-2]
     if len(parts) >= 3 and _RESTOCK_TIME.fullmatch(re.sub(r"\s+", "", parts[-1])):
@@ -1928,11 +1934,128 @@ def _recount_tail(text, region, *, regional=False, net=False, continued=False):
     return "".join(chunks) + text[end:], waiting
 
 
+_COUNT_TIME = r"(?:今天|今日|刚才|刚刚|刚|最新|本次|这次)?"
+_COUNT_ACTION = r"(?:重新|再次)?(?:实盘|盘点|清点|复点|盘库)(?:完毕|完成|完|结果|确认)?(?:后)?"
+_COUNT_LEAD = re.compile(rf"(?P<area>{_AREA})?(?:仓库)?{_COUNT_TIME}{_COUNT_ACTION}")
+_COUNT_ITEM = re.compile(
+    rf"(?P<area>{_AREA})?(?P<sku>{_SKU})(?:的)?"
+    rf"(?P<checked>(?:仓库|库存)?{_COUNT_TIME}{_COUNT_ACTION})?"
+    rf"(?P<label>账面库存|账面|总库存|实际库存|现货|实际可售|可售库存|可售量|"
+    rf"(?:库存|可售)?(?:只剩下?|剩余|还剩下?|仅剩|只有|还有|剩)|库存|可售|有)?"
+    rf"(?:为|是|有|:|：)?(?P<n>{_QUANTITY})件(?:了)?")
+_DEDUCTION_NOTE = re.compile(
+    rf"(?:其中)?(?:扣除|扣掉|减去|减掉|扣减|剔除)(?:了)?"
+    rf"(?:(?:已经|已|刚刚|刚|被|订单|刚刚被|其他订单){{0,3}}"
+    rf"(?:锁定|预留|冻结|占用|售出|卖出|报损)的?({_QUANTITY})件|"
+    rf"({_QUANTITY})件(?:已|已经|被|其他订单|订单){{0,3}}(?:(?:锁定|预留|冻结|占用|售出|卖出|报损)(?:的库存|库存|量)?)?)"
+    r"(?:后|之后)?")
+_NET_NOTE = re.compile(
+    rf"(?P<area>{_AREA})?(?P<sku>{_SKU})?(?:的)?(?:实际|最终|现在|目前|当前|净)?"
+    rf"(?:可售库存|可售量|可售数量|可售|可卖|只剩下?|还剩|剩余|只能发|能卖)"
+    rf"(?:为|是|有|只有|只剩|还剩|只剩下|仅剩)?(?P<n>{_QUANTITY})件(?:了)?")
+
+
+def _count_fields(line):
+    """A comma at either side of a deduction is optional."""
+    from .claims import WIDTH
+    parts = []
+    fields = []
+    for raw in re.split(r"[，,]", line):
+        field = re.sub(r"[ \t]", "", raw.translate(WIDTH))
+        item = _COUNT_ITEM.match(field)
+        end = item.end() if item else 0
+        note = _DEDUCTION_NOTE.match(field, end)
+        if note and (note.end() == len(field) or _NET_NOTE.fullmatch(field[note.end():])):
+            pieces = [piece for piece in (field[:end], note[0], field[note.end():]) if piece]
+            if len(pieces) > 1:
+                parts.extend(pieces)
+                fields.extend(pieces)
+                continue
+        parts.append(raw)
+        fields.append(field)
+    return parts, fields
+
+
+def bind_count_context(text, region):
+    """Bind a current warehouse report to an adjacent deduction and stated balance."""
+    from .speech import cn
+    if "件" not in text or not re.search(r"盘点|复点|清点|实盘|盘库|锁定|预留|冻结|占用|扣除|减去|减掉|扣掉|扣减|剔除|报损", text):
+        return text, set()
+    waiting = set()
+    lines = re.split(r"([。！!？?\n])", text)
+    for pos in range(0, len(lines), 2):
+        line = lines[pos]
+        if (pos + 1 < len(lines) and lines[pos+1] in "？?" or
+                re.search(r"如果|假设|假如|万一|举例|比如|例如|预计|预测|计划|明天|上周|昨天|昨日|之前|上次|"
+                          r"说错|作废|撤回|不属实|未确认|不确定|待核实|未核实|是否|吗$|呢$|(?<=\d)\s+\d", line.strip())):
+            continue
+        if "；" in line or ";" in line:
+            clauses = re.split(r"([；;])", line)
+            for j in range(0, len(clauses), 2):
+                clauses[j], more = bind_count_context(clauses[j], region)
+                waiting.update(more)
+            lines[pos] = "".join(clauses)
+            continue
+        parts, fields = _count_fields(line)
+        changed = False
+        for i, part in enumerate(fields):
+            item = _COUNT_ITEM.fullmatch(part)
+            if not item or not parts[i]:
+                continue
+            lead = _COUNT_LEAD.fullmatch(fields[0]) if i == 1 else None
+            area = item["area"] or (lead and lead["area"]) or ""
+            if area and area[:2] != region or lead and lead["area"] and lead["area"][:2] != region:
+                continue
+            if not area and any(re.search(r"华东|华南|华北|华中|西南|西北|东北|仓库", x) for x in fields[:i] if not _COUNT_LEAD.fullmatch(x)):
+                continue
+            checked = bool(lead or item["checked"])
+            if not checked and not item["label"]:
+                continue
+            sku = item["sku"].removeprefix("商品").upper()
+            qty = item["n"]
+            next_part = fields[i+1] if i+1 < len(fields) else ""
+            deduction = _DEDUCTION_NOTE.fullmatch(next_part)
+            if deduction:
+                balance = _NET_NOTE.fullmatch(fields[i+2]) if i+2 < len(fields) else None
+                if balance and ((balance["area"] and balance["area"][:2] != region)
+                                or (balance["sku"] and balance["sku"].removeprefix("商品").upper() != sku)):
+                    balance = None
+                amount = deduction[1] or deduction[2]
+                gross, delta, net = cn(qty), cn(amount), cn(balance["n"]) if balance else None
+                if balance and None not in (gross, delta, net) and net + delta == gross:
+                    qty = balance["n"]
+                else:
+                    waiting.add(sku)
+                    qty = None
+                parts[i+1] = ""
+                if balance:
+                    parts[i+2] = ""
+            elif lead:
+                # Preserve a shared header for all the products and any saleable subset.
+                parts[0] = (area[:2] + "仓" if area else "仓库") + "盘点"
+                parts[i] = sku + ("库存" if "库存" in part else "可售") + qty + "件"
+                changed = True
+                continue
+            elif not (item["checked"] and re.search(r"实盘|仓库|刚|今天|今日|本次|这次|最新|完|只剩|还有|还剩|仅剩", part)):
+                continue
+            if lead:
+                parts[0] = ""
+            label = "复点后可售" if checked else "实际可售"
+            parts[i] = area + sku + (f"{label}{qty}件" if qty else "库存待核实")
+            changed = True
+        if changed:
+            lines[pos] = "，".join(p for p in parts if p)
+    return "".join(lines), waiting
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
+    waiting_context = set()
     if details >= 16 and not separate_only:
-        text = _stock_prefix(text, region)
+        text = _stock_prefix(text, region, supply=details >= 25)
+    if details >= 25 and not separate_only:
+        text, waiting_context = bind_count_context(text, region)
     follow_up = set()
     if details >= 17 and not separate_only:
         text, follow_up = _recount_tail(text, region, regional=details >= 20, net=details >= 21,
@@ -1945,7 +2068,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
                                   depletion=details >= 16)
                     if details >= 9 and not separate_only else set())
-    status_holds.update(follow_up)
+    status_holds.update(follow_up, waiting_context)
     if "件" not in text:
         return text, status_holds
     if details >= 14 and not separate_only:
