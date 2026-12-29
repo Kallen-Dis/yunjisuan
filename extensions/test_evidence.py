@@ -11,6 +11,32 @@ from .verify import ROOT, trials, verify_scale
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_paired_collection_uses_recorded_requests(self):
+        from promotion.local_model import LocalModel
+        from . import paired
+
+        class Recorded(LocalModel):
+            def __init__(self, samples):
+                object.__setattr__(self, "name", samples[0]["payload"]["model"])
+                self.samples = iter(samples)
+
+            def request(self, payload):
+                sample = next(self.samples)
+                if payload != sample["payload"]:
+                    raise AssertionError("对照实验的模型请求与归档不符")
+                return sample["reply"]
+
+        for keyed in (False, True):
+            root = paired.ROOT.parent / ("paired-prices" if keyed else "paired")
+            for case in paired.DESIGN["cases"]:
+                for strategy in paired.MODES:
+                    with self.subTest(keyed=keyed, case=case, strategy=strategy):
+                        path = root / case / strategy / "requests.json"
+                        model = Recorded(json.loads(path.read_text(encoding="utf-8")))
+                        paired.configure_control(model, keyed)
+                        paired.run(case, strategy, model)
+                        self.assertIsNone(next(model.samples, None))
+
     def test_trial_summary_cannot_override_trace(self):
         with TemporaryDirectory() as name:
             folder = copytree(ROOT / "comparison", Path(name) / "run")

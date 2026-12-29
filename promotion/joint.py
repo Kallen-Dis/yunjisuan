@@ -190,6 +190,19 @@ class Meeting:
         excluded = self.excluded()
         return {k: dict(row, free=0) if k in excluded else row for k, row in rows.items()}
 
+    def question_stock_ready(self, policy):
+        pending = set(self.unresolved())
+        if not pending:
+            return True
+        # Older messages rejected every question during a dispute. New comparisons
+        # may use confirmed stock only, including in the outage solver's input.
+        if policy < 59 or not pending <= self.excluded():
+            return False
+        if any(self.rows.get(k, {}).get("free") != 0 for k in pending):
+            return False
+        return all(pending.isdisjoint(plan["units"])
+                   for plan in (self.selected, *self.options.values()))
+
     def dispatch(self, role, why, refs):
         # The baseline visits the same three roles, including idle visits.
         while True:
@@ -786,6 +799,7 @@ class Meeting:
                     self.last = self.say("planner", "当前只试算单款断供。请指定一款商品，或分别询问各款断供的影响。"
                                          "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
                     return True
+            if policy >= 57 and (self.selected or policy >= 60):
                 scope = (r"(?:请问[,，]?)?按?(?:当前|这个|这次|本次|现在|已选)?(?:选的|的)?"
                          r"(?:方案|活动|分配)?[,，]?的?(?:预计|一共|总共)?")
                 current_profit = bool(re.fullmatch(
@@ -793,6 +807,13 @@ class Meeting:
                 current_cost = bool(re.fullmatch(
                     scope + r"(?:发券|发放?优惠券|总?券费)(?:一共|总共|合计)?(?:要|需要|得)?"
                     r"(?:花费|花|付|支出|用|为|是)?(?:了)?多少(?:元|钱)?[？?]?", compact))
+                if not self.selected and (current_profit or current_cost):
+                    metric = "总利润" if current_profit else "券费"
+                    action = ("请先选择符合活动条件的方案。" if self.options
+                              else "请先核对库存和活动条件。")
+                    self.last = self.say("planner", f"尚未选定组合，暂时无法核算本次活动的{metric}。" + action,
+                                         dict(reviewer=None), [self.event, self.last, self.scope])
+                    return True
             if policy >= 56:
                 # Match either order of the subject and condition. Never rewrite the logged input.
                 compact = re.sub(
@@ -831,8 +852,9 @@ class Meeting:
                     return False
             if loss_limit is not None and not target:
                 return False
-        if (len(self.history) >= 62 or self.unresolved()
-                or not self.selected or not {"profit", "saving", "balance"} <= self.options.keys()
+        if (len(self.history) >= 62 or not self.selected
+                or not {"profit", "saving", "balance"} <= self.options.keys()
+                or not self.question_stock_ready(policy)
                 or len(text) > 100 or (not target and re.search(r"[A-Za-z0-9０-９]", text))
                 or re.search(r"华东|华南|利润率|单价|单件|每件|毛利率|[二两三四五六七八九十百千]款|上限|修改|确认|提交|发布", text)
                 or re.search(r"销售额|毛利率|利润率|总营收|返现|折扣率|税率|成本价|物流费|运费|利率|销量预测", text)
@@ -913,6 +935,8 @@ class Meeting:
         if mixed:
             msg, conclusion = self.review_outage_cost(role, ref, target, text if policy >= 42 else "",
                                                        follow_up=bool(follow_up), loss_limit=loss_limit)
+            if policy >= 59:
+                conclusion = conclusion.replace("比当前方案不变", "与当前方案相同")
         elif role == "pricing" and current_profit:
             d = self.dispatch(role, "按当前分配核算预计总利润", [ref])
             parts = {k: n * self.rows[k]["margin"] for k, n in self.selected["units"].items()}

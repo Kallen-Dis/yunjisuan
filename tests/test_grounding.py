@@ -56,12 +56,20 @@ def results():
 
 
 class GroundingTests(unittest.TestCase):
+    def test_session_prompt_does_not_change_archived_model_defaults(self):
+        from promotion.local_model import LocalModel
+
+        with patch.object(LocalModel, "__init__", return_value=None):
+            active = Model.from_env(False, "local-model")
+        self.assertEqual(active.single_margin_instruction, LocalModel.session_margin_instruction)
+        self.assertEqual(LocalModel.single_margin_instruction, LocalModel.numbered_price_instruction)
+
     def test_profit_comparison_includes_claim_verified_amount_and_verdict(self):
         from promotion.local_model import LocalModel
 
         class LocalFixture(Model):
             mode = "local-llm"
-            single_margin_instruction = LocalModel.single_margin_instruction
+            single_margin_instruction = LocalModel.session_margin_instruction
 
         def explain(claimed, replacement=None):
             row = dict(id="r0071", metric="margin", sku="A", claimed=claimed, verified=4100,
@@ -71,7 +79,7 @@ class GroundingTests(unittest.TestCase):
             trace.add("resolution", row, record_id=row["id"])
 
             def answer(payload):
-                self.assertEqual(payload["messages"][0]["content"], LocalModel.single_margin_instruction)
+                self.assertEqual(payload["messages"][0]["content"], LocalModel.session_margin_instruction)
                 data = json.loads(payload["messages"][1]["content"])
                 self.assertEqual(data[row["id"]]["商品"], "A")
                 self.assertEqual(data[row["id"]]["实际利润"], "41.00元")
@@ -87,6 +95,7 @@ class GroundingTests(unittest.TestCase):
 
         for claimed in (4099, 4100, 4101):
             self.assertEqual(explain(claimed), "llm")
+        self.assertEqual(explain(4100, ["A", 41.00, "元", 41.00, "元"]), "fallback")
         self.assertEqual(explain(4100, "利润与实际不符，主张不成立"), "fallback")
         self.assertEqual(explain(4100, "A主张利润41元，实际利润41元，主张不成立"), "fallback")
         self.assertEqual(explain(4101, "A主张利润41.01元，实际利润41元，主张成立"), "fallback")

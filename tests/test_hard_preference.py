@@ -50,6 +50,78 @@ class HardPreferenceTests(unittest.TestCase):
                 self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
                 self.check_replay(s)
 
+    def test_actual_approved_options_under_combined_instructions(self):
+        # Only profit uses B's extra coupon and spends the full 9,000 yuan.
+        # Only saving uses two products. Balance uses three but excludes B.
+        cases = {
+            "超过两款不行": {"saving"},
+            "上架超过2款不能接受": {"saving"},
+            "不能同时三款上架": {"saving"},
+            "少于三款无法接受": {"profit", "balance"},
+            "三款及以上不允许入选": {"saving"},
+            "两款及以下不接受": {"profit", "balance"},
+            "少于三款不行": {"profit", "balance"},
+            "券费必须严格小于预算，利润优先": {"saving", "balance"},
+            "上架商品数上限是2款，预算正好用完": set(),
+            "款数≥3，券费<预算": {"balance"},
+            "券费不得低于预算": {"profit"},
+            "少于三款不允许，且券费要用完预算": {"profit"},
+            "券费必须把预算全部用完": {"profit"},
+            "发券成本必须花光整笔预算": {"profit"},
+            "券费不能用完预算": {"saving", "balance"},
+            "券费可以用完预算": {"profit", "saving", "balance"},
+            "券费用完预算也可以": {"profit", "saving", "balance"},
+            "券费要用完预算吗？": {"profit", "saving", "balance"},
+            "券费要用完预算，这个要求取消": {"profit", "saving", "balance"},
+            "券费≤预算": {"profit", "saving", "balance"},
+            "券费应低于或等于预算": {"profit", "saving", "balance"},
+            "券费不要高于预算": {"profit", "saving", "balance"},
+            "预算不能低于券费": {"profit", "saving", "balance"},
+            "提高利润，预算可以刚好用完": {"profit", "saving", "balance"},
+            "券费刚好等于预算也行": {"profit", "saving", "balance"},
+            "禁用优惠券": set(),
+            "禁用优惠券同时上架商品数上限是2款": set(),
+            "不允许通用券和追加券同时生效并上架超过两款不行": {"saving"},
+            "严禁叠券，还要至少三款": {"balance"},
+            "预算正好用完，而且要禁用优惠券": set(),
+            "通用券、追加券都不要": set(),
+            "不能既用通用券又用追加券": {"saving", "balance"},
+            "如果利润一样，优先省钱，不能叠券": {"saving", "balance"},
+            "取消上一个要求，不允许通用券和追加券同时生效": {"saving", "balance"},
+            "三款平分，能做到吗？": {"profit", "saving", "balance"},
+            "超过两款不行吗？": {"profit", "saving", "balance"},
+            "禁用优惠券，这个要求取消，预算不能全用": {"saving", "balance"},
+        }
+        for note, valid in cases.items():
+            for original in self.meetings(note):
+                for goal in ("profit", "saving", "balance"):
+                    with self.subTest(note=note, goal=goal):
+                        s = deepcopy(original)
+                        if goal not in valid:
+                            with self.assertRaises(ValueError):
+                                self.step(s, "choose", goal)
+                            self.assertEqual(s.dump(), original.dump())
+                            continue
+                        self.step(s, "choose", goal)
+                        self.step(s, "finish")
+                        self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                        self.check_replay(s)
+
+    def test_campaign_goal_does_not_erase_a_further_condition(self):
+        from promotion.portfolio import interpret
+        text = "想优先提高整场活动的总利润"
+        self.assertEqual(interpret(text, "利润"), ("profit", "agreement"))
+        self.assertEqual(interpret("尽可能降低整场活动的发券成本", "节省")[0], "saving")
+        self.assertIsNone(interpret(text, "利润", version=39)[0])
+        for suffix in ("吗？", "，但不许叠券", "，预算必须有余额"):
+            self.assertIsNone(interpret(text + suffix, "利润")[0])
+        for s in self.meetings(text + "，不许叠券"):
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "profit")
+            self.step(s, "choose", "saving")
+            self.step(s, "finish")
+            self.check_replay(s)
+
     def test_subsidy_rules_follow_recipients_and_comparison(self):
         for text in ("不可以叠券，利润优先", "通用券和额外补贴不能同时用", "每款优惠金额保持一致",
                      "不能把两种券叠在一起用，优先提高总利润", "通用券和追加券不能同时抵扣",

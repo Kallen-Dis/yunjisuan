@@ -92,6 +92,42 @@ _OMITTED = re.compile(
     r"|(?:用券|发券|抵扣优惠券)(?:之|以)前|(?:优惠券|券额|券费|券)(?:还)?(?:没|未)(?:扣|抵扣|算|用)")
 
 
+# Policy 59 accepts both word orders, e.g. “还没减这次的券” and “佣金另算”.
+# A missing fee matters even when this particular SKU receives no coupon.
+_NEGATIVE = r"(?:还|尚|仍)?(?:没(?:有)?|未|不)"
+_APPLY = r"(?:考虑|抵扣|扣除?|扣掉|扣减|减掉?|减去|算入|算上?|计入?|计算|包含|包括|含|用|使用|核算)"
+_SEPARATE = r"(?:另外?|单独|分开|单)(?:行)?(?:计(?:算|入)?|算|扣除?|减去?)"
+_THIS_TERM = (r"(?:(?:这次|此次|本次|本场|本轮|本期|当前|这张|这笔|该)(?:活动|促销)?的?)?"
+              rf"(?:{_VALUE}(?:元|块钱?|圆)的?)?")
+
+
+def _missing_term(term):
+    return re.compile(rf"{_NEGATIVE}{_APPLY}了?{_THIS_TERM}(?:{term})"
+                      rf"|{_NEGATIVE}(?:把|将){_THIS_TERM}(?:{term}){_APPLY}"
+                      rf"|(?:{term})(?:部分)?(?:{_NEGATIVE}{_APPLY}|{_SEPARATE})")
+
+
+_COUPON_MISSING = _missing_term(r"优惠券|通用券|满减券|券额|券费|券钱|券|优惠")
+_FEE_MISSING = _missing_term(
+    r"(?:平台的?|商家的?)?(?:佣金|手续费|服务费|税费?|扣点|抽成|物流费|运费|配送费|包装费|仓储费|平台费|渠道费)")
+_SUBJECT = r"(?:商品)?(?:[a-zA-Z](?:\d{5})?)?的?"
+_COUPON_APPLIED = re.compile(
+    rf"{_SUBJECT}(?:已(?:经)?)?(?:扣除?|扣掉|减去|减掉)了?{_VALUE}(?:元|块钱?|圆)的?(?:优惠|通用)?券")
+_COUPON_QUOTE = re.compile(
+    rf"{_SUBJECT}(?:优惠|通用)?券(?:的)?(?:面额|面值|金额|额度)?"
+    rf"(?:按|减了?|已?扣除?了?|为|是)(?P<amount>{_VALUE})(?:元|块钱?|圆)(?:抵扣|扣除?|减)?")
+_COUPON_UNCLEAR = re.compile(
+    r"(?:优惠|通用)?券(?:的)?(?:面额|面值|金额|额度)?(?:并?不是|并?非|不为)"
+    r"|\d+\.\d{3,}(?:元|块钱?|圆)的?(?:优惠|通用)?券"
+    r"|券[^,，。；;]{0,8}\d+\.\d{3,}(?:元|块钱?|圆)")
+_PRICE_CORRECTION = re.compile(
+    rf"(?:更正为?|纠正为?|修正为?|实际(?:是|为|应为|应是|按)|应该是|应为){_VALUE}(?:元|块钱?|圆)")
+_SALE = re.compile(
+    rf"(?P<item>(?:商品)?(?:[a-zA-Z](?:\d{{5}})?)?的?)"
+    rf"(?:按(?:每件)?(?P<before>{_VALUE})(?:元|块钱?|圆)(?:每件|一件)?(?:出售|卖出?|销售)"
+    rf"|(?:每件|一件)?卖出?(?P<after>{_VALUE})(?:元|块钱?|圆)(?:每件|一件)?)的?")
+
+
 def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
     """A margin only verifies against the same catalog and campaign terms."""
     margins = {c["sku"] for c in claims if c["metric"] == "margin"}
@@ -109,12 +145,33 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
             continue
         clause = re.sub(r"\s+", "", part.translate(width))
         named = {s.upper() for s in _SKU.findall(clause)} & catalog.products.keys()
+        if policy >= 59:
+            # The amount of an explicitly applied coupon was already checked
+            # per SKU in _check_coupon. Don't treat it as a second charge.
+            quote = _COUPON_QUOTE.fullmatch(clause)
+            if quote or _COUPON_APPLIED.fullmatch(clause):
+                scope = named or scope or margins
+                price_field = True
+                if quote:
+                    whole, _, cents = quote["amount"].partition(".")
+                    value = cn(whole)
+                    for sku in margins & scope:
+                        discount = coupon(sku) if callable(coupon) else coupon
+                        if value is None or value * 100 + int(cents.ljust(2, "0")) != discount:
+                            held.add(sku)
+                covered.add(part.strip())
+                continue
+            sale = _SALE.fullmatch(clause)
+            if sale:
+                clause = sale["item"] + "售价" + (sale["before"] or sale["after"]) + "元"
         # An amount-only correction revises the preceding field. Following
         # a margin it belongs to the claim parser, not to the cost basis.
-        changed = price_field and _UPDATE.match(clause)
-        component = policy >= 54 and _unpriced_component(clause)
+        changed = price_field and (_UPDATE.match(clause) or policy >= 59 and _PRICE_CORRECTION.match(clause))
+        component = (policy >= 54 and _unpriced_component(clause)
+                     or policy >= 59 and bool(_FEE_MISSING.search(clause) or _COUPON_UNCLEAR.search(clause)))
+        excluded_coupon = policy >= 59 and bool(_COUPON_MISSING.search(clause))
         omissions = list(_OMITTED.finditer(clause)) if policy >= 57 else []
-        price_field = component or bool(omissions) or bool(fields.search(clause))
+        price_field = component or excluded_coupon or bool(omissions) or bool(fields.search(clause))
         if not (price_field or _DIFFERENT_RULE.search(clause) or changed):
             scope = named if "利润" in clause else set()
             continue
@@ -123,7 +180,10 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
             covered.add(part.strip())
         for sku in margins & scope:
             discount = coupon(sku) if callable(coupon) else coupon
-            if (changed or component or any(m["fee"] or discount != 0 for m in omissions)
+            if excluded_coupon and discount == 0 and _COUPON_MISSING.fullmatch(clause):
+                continue
+            if (changed or component or (excluded_coupon and discount != 0)
+                    or any(m["fee"] or discount != 0 for m in omissions)
                     or _different_basis(clause, catalog.products[sku], discount, fields)):
                 held.add(sku)
                 covered.add(part.strip())

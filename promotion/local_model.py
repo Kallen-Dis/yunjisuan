@@ -9,7 +9,10 @@ class LocalModel(Model):
     # The local model sometimes translates longer batch instructions into
     # separate bilingual records. All returned keys and amounts are still checked.
     numbered_price_instruction = "请逐字复制以下 JSON 对象，不改变键和值。只输出原始 JSON，不要解释，不要翻译。"
+    # Historical prompt for replay. New interactive sessions also require the
+    # named fields so an array cannot silently drop the verdict.
     single_margin_instruction = numbered_price_instruction
+    session_margin_instruction = numbered_price_instruction.removesuffix("。") + "，不要转为数组。"
 
     def __init__(self, path):
         directory = Path(path)

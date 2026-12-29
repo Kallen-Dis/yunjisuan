@@ -97,12 +97,19 @@ def run(case_id, strategy, model, *, legacy_notes=False, legacy_priority=False):
     return s.trace, metrics
 
 
+def configure_control(model, keyed):
+    # N01–N04 vary only the price table. Keep the original text explanation
+    # for individual claims, including N03's verification of B's margin.
+    model.keyed_prices = keyed
+    model.separate_area = True
+    model.single_margin_instruction = None
+
+
 def collect(folder, weights, keyed=False):
     folder.mkdir(parents=True, exist_ok=False)
     dump(folder / "design.json", dict(DESIGN, keyed_prices=True) if keyed else DESIGN)
     model = capture(weights)
-    model.keyed_prices = keyed
-    model.separate_area = True
+    configure_control(model, keyed)
     for i, key in enumerate(DESIGN["cases"]):
         for mode in MODES[::(-1 if i % 2 else 1)]:
             print("开始", key, mode, flush=True)

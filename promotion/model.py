@@ -125,7 +125,9 @@ class Model:
             return cls()
         if local_model:
             from .local_model import LocalModel
-            return LocalModel(local_model)
+            model = LocalModel(local_model)
+            model.single_margin_instruction = model.session_margin_instruction
+            return model
         url = os.getenv("PROMO_MODEL_URL", "").strip()
         name = os.getenv("PROMO_MODEL_NAME", "").strip()
         if bool(url) != bool(name):
