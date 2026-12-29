@@ -262,6 +262,51 @@ class HardPreferenceTests(unittest.TestCase):
             self.step(s, "finish")
             self.check_replay(s)
 
+    def test_prohibition_applies_to_the_comparison_not_just_the_count(self):
+        from promotion.portfolio import Request, assortment_warning, backup_limits
+        for note, allowed in (("禁止超过两款", [1, 2]), ("上架款数不许超过两款", [1, 2]),
+                              ("商品种类不能多过两种", [1, 2]), ("不准上超过两款", [1, 2]),
+                              ("最多可以上两款", [1, 2]), ("禁止三款及以上", [1, 2]),
+                              ("不准上两款及以下", [3, 4]), ("禁止低于三款", [3, 4]),
+                              ("禁止少于三款，禁止超过三款", [3])):
+            req = Request(quantity=400, slots=4, budget=900000, preference=note)
+            self.assertEqual(backup_limits(req)[0], allowed, note)
+            for size in range(1, 5):
+                plan = dict(units="ABCD"[:size], spend=800000)
+                self.assertEqual(not assortment_warning(note, plan, terms=req), size in allowed, note)
+
+    def test_mandates_apply_before_and_after_a_manual_choice(self):
+        for text in ("禁止超过两款，利润优先", "不许多于两款", "严禁加发优惠券",
+                     "不能派发额外的券，利润优先", "不准上架超过两款，预算不能用完"):
+            for s in self.meetings(text):
+                self.assertFalse(s.selected and "B" in s.selected["units"], text)
+                with self.assertRaises(ValueError, msg=text):
+                    self.step(s, "choose", "profit")
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
+                self.check_replay(s)
+        for s in self.meetings("禁止少于三款，利润优先"):
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "saving")
+            self.step(s, "choose", "profit")
+            self.step(s, "finish")
+            self.check_replay(s)
+
+    def test_withdraw_only_the_named_limit(self):
+        for s in self.meetings("禁止超过两款，撤回这个限制，预算不能用完"):
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "profit")
+            self.step(s, "choose", "balance")
+            self.step(s, "finish")
+            self.assertEqual(len(s.selected["units"]), 3)
+            self.check_replay(s)
+        for text in ("不发追加券，我不强求", "不超过两款，取消这个限制", "希望最多两款"):
+            for s in self.meetings(text):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.check_replay(s)
+
     def test_limits_do_not_turn_questions_into_orders(self):
         for text in ("最多只让两款参与活动吗？", "如果预算不要刚好花完呢？", "尽量只让两款参与活动",
                      "最多只让两款参与活动，撤回这个要求", "预算不要刚好花完，取消这个限制",
