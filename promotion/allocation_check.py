@@ -11,7 +11,7 @@ def require(ok, reason):
         raise ValueError("组合方案复核不一致，请重新核算。" + reason)
 
 
-def inspect_allocation(cat, q, options, paths, *, counts=None, pending=()):
+def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recovery=None):
     counts = counts or {}
     capacity, margin = {}, {}
     for k in cat.priority:
@@ -50,13 +50,13 @@ def inspect_allocation(cat, q, options, paths, *, counts=None, pending=()):
     maximum = min(target, max(direct, with_b))
     minimum = minimum_spend(q.slots)
 
-    def check_plan(plan, slots, budget):
+    def check_plan(plan, slots, budget, quantity=target):
         units = plan["units"]
         require(0 < len(units) <= slots and
                 all(type(n) is int and 0 < n <= capacity.get(k, 0) for k, n in units.items()),
                 "商品可用量、款数或利润底线不符。")
-        spend = base + units.get("B", 0) * q.extra
-        require(sum(units.values()) == plan["quantity"] == target and
+        spend = quantity * q.coupon + units.get("B", 0) * q.extra
+        require(sum(units.values()) == plan["quantity"] == quantity and
                 spend == plan["spend"] <= budget and max(units.values()) == plan["peak"] and
                 sum(margin[k] * n for k, n in units.items()) == plan["profit"],
                 "分配件数、券费或预计利润不符。")
@@ -65,6 +65,31 @@ def inspect_allocation(cat, q, options, paths, *, counts=None, pending=()):
                   capacity=capacity, pending=sorted(pending))
     if maximum < target:
         require(not options, "当前条件不足以完成目标。")
+        if recovery is not None:
+            require(paths == recovery["paths"] and recovery["maximum"] <= maximum,
+                    "调整方案或可供上限不符。")
+            if recovery["clarify"]:
+                require(not paths and not recovery["alternative"], "请先核实附加条件。")
+                return dict(result, clarify=True)
+            smaller = recovery["alternative"]
+            if smaller:
+                check_plan(smaller, q.slots, q.budget, recovery["maximum"])
+            else:
+                require(recovery["maximum"] == 0, "未提供可行的缩量方案。")
+            from .portfolio import assortment_warning
+            from dataclasses import replace
+            for p in paths:
+                slots, budget = p["slots"], q.budget + p["increase"]
+                check_plan(p["plan"], slots, budget)
+                lower = minimum_spend(slots)
+                require(q.slots <= slots <= len(cat.priority) and lower is not None
+                        and lower <= p["plan"]["spend"] and not assortment_warning(
+                            q.preference, p["plan"], terms=replace(q, budget=budget, slots=slots),
+                            budget=budget), "调整方案违反活动限制。")
+            first = paths[0] if paths and paths[0]["slots"] == q.slots else None
+            return dict(result, restricted=True, maximum=recovery["maximum"],
+                        minimum_spend=first["plan"]["spend"] if first else None,
+                        minimum_budget=q.budget + first["increase"] if first else None)
         # Check that no smaller change in slots or budget was overlooked.
         expected = []
         for slots in range(q.slots, len(cat.priority) + 1):

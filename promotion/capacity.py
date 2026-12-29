@@ -1,7 +1,7 @@
 """Use the lower of the catalog and explicit counts; never inflate stock."""
 from .stock_alerts import replaces_prior
 
-from .portfolio import GOALS, maximum, solve, verify, recovery_paths
+from .portfolio import GOALS, maximum, solve, verify, recovery_paths, constrained_recovery
 
 
 def sources(records):
@@ -70,7 +70,8 @@ def reconsider(m, previous):
             verify_limits(plan, m.caps)
             options[goal] = plan
     m.options = options
-    m.paths = [] if options else recovery_paths(m.cat, q, m.rows)
+    recovery = None if options else constrained_recovery(m.cat, q, m.rows, version=m.review_version)
+    m.paths = [] if options else recovery["paths"] if recovery else recovery_paths(m.cat, q, m.rows)
     target = options.get(m.goal)
     # A unique allocation had no chosen objective. More stock can create
     # a second allocation even when the old one is still feasible.
@@ -83,7 +84,9 @@ def reconsider(m, previous):
     if reopened:
         return "库存变化后，三种目标的分配不再相同。请先选择经营目标，再确认分配。"
     if not options:
-        n = maximum(q, m.rows)
+        if recovery and recovery["clarify"]:
+            return "表单条件已不足以完成目标，请先核实附加要求。"
+        n = recovery["maximum"] if recovery else maximum(q, m.rows)
         return f"按当前条件最多可供 {n} 件，距目标还差 {q.quantity-n} 件，暂不能确认组合。"
     if previous:
         gaps = [f"商品 {k} 原分配 {previous['units'][k]} 件，超出 {previous['units'][k]-c['free']} 件。"

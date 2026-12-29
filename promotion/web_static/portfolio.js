@@ -64,20 +64,20 @@ function show(v){
     $("dialog").replaceChildren();
     $("results").hidden=false;
     $("summary").className=v.status==="proposed"?"ok":"warn";
-    $("summary").textContent=v.status==="blocked"?"当前方案还缺 "+(q.quantity-v.maximum)+" 件":
+    $("summary").textContent=v.clarify?"仅按表单计算，最多可供 "+v.maximum+" 件":v.status==="blocked"?"当前方案还缺 "+(q.quantity-v.maximum)+" 件":
         d.goal?"建议组合　"+units(v.options[d.goal]):d.explanation?"三种常规分配均受限":"可行组合已核对，请明确经营偏好";
     $("decision").textContent=routes[d.route]+(d.goal?" · "+names[d.goal]:"")+
         (d.reply!==undefined?"。模型返回的分类「"+d.reply+"」，输入 "+d.input_tokens+"、输出 "+d.output_tokens+" Token。":"");
     $("plans").hidden=!plans.length;
     table("plans",["目标","商品及件数","券费 / 元","总利润 / 元","单款最多件数"],plans.map(([k,p])=>[names[k]+(d.excluded?.[k]?"（不符合要求）":""),units(p),price(p.spend),price(p.profit),p.peak+" 件"]),plans.findIndex(([k])=>k===d.goal));
-    $("explain").textContent=d.explanation|| (d.excluded?
+    $("explain").textContent=v.clarify?"附加要求尚未确认，请明确条件后再试算。":d.explanation|| (d.excluded?
         Object.entries(d.excluded).map(([k,why])=>names[k]+"方案受限。"+why).join(" "):v.single?"按当前条件，一款商品就能满足目标。只选一款时，最高预计利润为 "+price(v.single.profit)+" 元。":
         "按当前条件，单款商品无法满足目标件数。"+(plans.length?"表中列出的组合均符合活动条件。":""));
     $("alternatives").hidden=!v.outages.length && plans.length>0;
     $("changes").replaceChildren();
     if(!plans.length){
         $("scenario").textContent="维持 "+q.quantity+" 件目标的调整方案";
-        $("premise").textContent=v.adjustments.length?
+        $("premise").textContent=v.clarify?"请先核实附加要求，暂不提供调整方案。":v.adjustments.length?
             "以下方案保持库存、预留件数、单件券额和利润底线不变。每行列出该款数上限下的最低券费。选定后请手动修改条件。":
             "即使增加上架款数和券费预算，仍无法达到目标件数。请检查各款库存、预留与利润底线。";
         if(v.adjustments.length)table("changes",["款数上限","需增加预算","最低券费","可行分配"],
@@ -104,7 +104,7 @@ function show(v){
                 "若 "+s.sku+" 完全断供，需替换 "+s.loss+" 件。保持原有条件重新分配，最多满足目标中的 "+s.capacity_without+" 件。":
                 (s.saving==null?"利润最高的常规分配不符合附加要求。":"比利润最高的组合少用 "+price(s.saving)+" 元券费，")+"剩余预算 "+price(s.budget_left)+" 元。");
         }
-    }else note("库存与定价复核",v.reduced?"若允许下调目标，最多可供 "+v.maximum+" 件。备选为 "+describe(v.reduced)+"。原目标未更改。":"按当前条件，可供数量为 0 件。请调整券费、预留或利润底线。");
+    }else note("库存与定价复核",v.clarify?"表单条件已不足以达到目标，附加要求尚待核实。":v.reduced?"若允许下调目标，最多可供 "+v.maximum+" 件。备选为 "+describe(v.reduced)+"。原目标未更改。":"没有符合全部条件的分配。请核对券费、上架款数、预留、利润底线及附加要求。");
     if(v.pending.length)note("待核实",v.pending.join("、")+" 缺少库存记录，未计入可用件数。");
     table("facts",["商品","可售","预留","可用","券额 / 元","单件利润 / 元","利润是否达标","依据"],Object.entries(v.rows).map(([k,r])=>
         [k+" "+r.name,r.available??"未知",r.held,r.free??"未知",price(r.coupon),price(r.margin),r.eligible?"达标":"未达标",proofButton(v,k,r)]));

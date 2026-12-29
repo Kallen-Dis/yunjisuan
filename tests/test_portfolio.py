@@ -18,6 +18,30 @@ class CombinationTest(unittest.TestCase):
     def run_plan(self, **kw):
         return evaluate(self.cat, self.model, kw)
 
+    def test_blocked_recovery_obeys_terms(self):
+        base = dict(quantity=384, region="华南", held_sku="D", hold=7, coupon=2000,
+                    extra=1000, slots=3, budget=908999, floor=1500)
+        for text, limit, changes in [
+            ("不能叠券，利润优先", 353, []), ("只准上两款", 273, []),
+            ("预算必须有结余", 383, [(3, 2), (4, 0)]),
+            ("必须用完预算", 0, [(3, 1)]), ("不发券", 0, []),
+        ]:
+            with self.subTest(text=text):
+                result = self.run_plan(**base, preference=text)
+                self.assertEqual(result["maximum"], limit)
+                self.assertEqual([(p["slots"], p["increase"]) for p in result["adjustments"]], changes)
+                if limit:
+                    self.assertEqual(result["reduced"]["quantity"], limit)
+                else:
+                    self.assertIsNone(result["reduced"])
+                if "叠券" in text:
+                    self.assertNotIn("B", result["reduced"]["units"])
+        unknown = self.run_plan(**base, preference="每张订单最多抵扣20元")
+        self.assertTrue(unknown["clarify"])
+        self.assertFalse(unknown["adjustments"] or unknown["reduced"])
+        old = evaluate(self.cat, self.model, dict(base, preference="不能叠券"), preference_version=35)
+        self.assertEqual(old["maximum"], 383)  # Historical replay.
+
     def test_cross_check(self):
         rng = random.Random(93751)
         for case in range(320):

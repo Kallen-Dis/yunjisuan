@@ -96,14 +96,15 @@ function proof(id,openPanel=true){
         const lines=Object.entries(check.capacity).map(([k,n])=>k+" "+n+" 件");
         panel.append(el("p",lines.length?"满足利润底线且库存已核实的可用量："+lines.join("、")+"。":"暂无满足利润底线且有可用库存的商品。"));
         const terms=list.find(r=>r.kind==="terms")?.data.current || list[0]?.data?.terms;
-        if(terms?.preference){
+        if(terms?.preference && !check.restricted){
             panel.append(el("p","下列数值按表单条件试算，尚未计入经营偏好中的额外限制。请以各方案的核对结果为准。"));
         }
         if(check.maximum_profit!==undefined){
             panel.append(el("p","按库存、成本和券费分别复核三种目标。最高预计利润为 "+money(check.maximum_profit)+
                 "，最低券费为 "+money(check.minimum_spend)+"，分散供货时单款最少需承担 "+check.minimum_peak+" 件。"));
         }else{
-            panel.append(el("p","按现有条件最多可供 "+check.maximum+" 件。"+
+            panel.append(el("p",check.clarify?"仅按表单计算，最多可供 "+check.maximum+" 件。请先核实附加要求。":
+                "按现有条件最多可供 "+check.maximum+" 件。"+
                 (check.minimum_spend===null?"仅增加预算无法达到目标。":"保持目标件数至少需要 "+money(check.minimum_spend)+" 券费。")));
         }
     }
@@ -326,9 +327,10 @@ function show(){
         if(bounds && !goals.length){
             const n=bounds.maximum;
             const gap=bounds.minimum_spend===null?"仅增加预算无法补足缺口。":
-                "保持现有款数上限和目标件数，券费预算至少还需增加 "+money(bounds.minimum_spend-q.budget)+"。";
-            list.append(el("p","目前最多可供 "+n+" 件，比目标少 "+(q.quantity-n)+" 件。"+gap,"j-origin"));
-            if(!full && left>0 && n>0 && !s.pending_terms){
+                "保持现有款数上限和目标件数，券费预算至少还需增加 "+money((bounds.minimum_budget??bounds.minimum_spend)-q.budget)+"。";
+            list.append(el("p",bounds.clarify?"仅按表单计算，上限为 "+n+" 件。请先核实附加要求，再调整活动条件。":
+                "目前最多可供 "+n+" 件，比目标少 "+(q.quantity-n)+" 件。"+gap,"j-origin"));
+            if(!full && left>0 && n>0 && !s.pending_terms && !bounds.clarify){
                 list.append(choice("试算减至 "+n+" 件",()=>{edit();field("quantity").value=n;}));
             }
         }

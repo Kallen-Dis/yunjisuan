@@ -52,6 +52,47 @@ class JointLimits(unittest.TestCase):
         last = w.view(self.key)["final_id"]
         return w.ask(self.key, dict(last=last, sku=sku, text=text))
 
+    def test_explicit_choice_cannot_override_payment_terms(self):
+        self.start()
+        for text in ("不能用两种优惠", "不可以用双券", "券费要留出一分钱", "券费不能全部用完"):
+            result = self.act("conditions", {"preference": text + "，利润优先"})
+            self.assertIsNone(result["selected"])
+            with self.assertRaises(ValueError):
+                self.act("choose", "profit")
+            self.assertEqual(process(self.reload(), self.parent), result)
+            self.assertIsNotNone(self.act("choose", "saving")["selected"])
+        for text in ("如果不能用两种优惠呢？", "不要求券费留出一分钱", "尽量留点余量"):
+            result = self.act("conditions", {"preference": text})
+            from promotion.portfolio import assortment_warning, Request
+            self.assertIsNone(assortment_warning(text, result["options"]["profit"],
+                                                 budget=900000, terms=Request(**result["terms"])))
+
+    def test_clear_preference_in_same_turn_as_external_recount(self):
+        self.start()
+        self.act("conditions", dict(preference="不能叠券", quantity=805, budget=1500000))
+        self.w.apply(self.key, dict(action="message", text="华东仓A复点可售180件"))
+        preview = process(self.w, self.parent)
+        self.assertEqual(preview["records"][-1]["data"]["bounds"]["maximum"], 540)
+        result = self.act("conditions", dict(preference="", quantity=400))
+        self.assertEqual(process(self.reload(), self.parent), result)
+
+    def test_recovery_after_recount_keeps_voucher_policy(self):
+        self.start()
+        data = dict(quantity=384, region="华南", held_sku="D", hold=7, coupon=2000,
+                    extra=1000, slots=3, budget=908999, floor=1500, preference="不能叠券")
+        for kind, value, expected in [
+            ("conditions", data, 353), ("message", "华南仓A复点后确认可售102件", 335),
+            ("message", "华南仓A复点后确认可售120件", 353),
+        ]:
+            result = self.act(kind, value)
+            self.assertEqual(result["records"][-1]["data"]["bounds"]["maximum"], expected)
+            self.assertFalse(result["paths"] or result["selected"])
+            self.assertEqual(process(self.reload(), self.parent), result)
+        result = self.act("conditions", {"preference": "预算必须有结余"})
+        self.assertEqual(result["records"][-1]["data"]["bounds"]["minimum_budget"], 909001)
+        self.assertEqual(result["paths"][0]["increase"], 2)
+        self.assertEqual(process(self.reload(), self.parent), result)
+
     def test_stock_survives_submission_and_restart(self):
         for strategy in ("dynamic", "round-robin"):
             for sku, coupon in (("B", 35), ("A", 20)):

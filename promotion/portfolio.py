@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 35
+PREFERENCE_VERSION = 36
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -293,6 +293,70 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
             if best is None or score > rank:
                 best, rank = plan, score
     return best
+
+
+def constrained_recovery(cat, req, rows, *, version=PREFERENCE_VERSION):
+    """Apply the same hard terms to smaller orders and to changed budgets."""
+    if version < 36 or not req.preference:
+        return None
+    if preference_guard(req.preference, version=version) == "terms":
+        return dict(maximum=maximum(req, rows), alternative=None, paths=[], clarify=True)
+    # A limit may first bind when adding a slot or increasing a zero budget.
+    broad = replace(req, slots=len(rows), budget=10**11)
+    if backup_limits(broad, version=version) is None:
+        return None
+    limits = backup_limits(req, version=version) or (range(1, req.slots + 1), req.budget)
+    reduced = constrained_backup(req, rows, limits, version=version)
+    if reduced:
+        verify(cat, replace(req, quantity=reduced["quantity"]), reduced)
+        if assortment_warning(req.preference, reduced, terms=req, budget=req.budget, version=version):
+            raise ValueError("缩量方案不符合活动限制。")
+
+    # For each set of items the charge rises only with the number of B units.
+    # A requirement to spend the entire budget can force that number upwards.
+    live = [k for k, r in rows.items() if r["eligible"] and r["free"]]
+    full = "full" in voucher_rules(_hard_aliases(req.preference, version), version=version)
+    base = req.quantity * req.coupon
+    best = {}
+    for size in range(1, min(req.quantity, len(live)) + 1):
+        for group in combinations(live, size):
+            if sum(rows[k]["free"] for k in group) < req.quantity:
+                continue
+            take = dict.fromkeys(group, 1)
+            if "B" in group and req.extra:
+                b = max(1, req.quantity - sum(rows[k]["free"] for k in group if k != "B"))
+                if full:
+                    b = max(b, (req.budget - base + req.extra - 1) // req.extra)
+                if b > min(rows["B"]["free"], req.quantity - size + 1):
+                    continue
+                take["B"] = b
+            left = req.quantity - sum(take.values())
+            for k in sorted(group, key=lambda k: -rows[k]["margin"]):
+                if k == "B" and req.extra:
+                    continue
+                add = min(left, rows[k]["free"] - 1)
+                take[k] += add
+                left -= add
+            plan = offer(take, rows)
+            slots = max(size, req.slots)
+            # Leaving a positive balance needs one cent beyond the bill.
+            for budget in sorted({max(req.budget, plan["spend"] + delta) for delta in (0, 1)}):
+                proposed = replace(req, slots=slots, budget=budget)
+                if budget > broad.budget or assortment_warning(
+                        req.preference, plan, terms=proposed, budget=budget, version=version):
+                    continue
+                rank = (budget, plan["spend"], -plan["profit"])
+                if slots not in best or rank < best[slots][0]:
+                    verify(cat, proposed, plan)
+                    best[slots] = rank, dict(slots=slots, increase=budget-req.budget, plan=plan)
+                break
+    paths = []
+    for slots in sorted(best):
+        path = best[slots][1]
+        if not paths or path["increase"] < paths[-1]["increase"]:
+            paths.append(path)
+    return dict(maximum=reduced["quantity"] if reduced else 0, alternative=reduced,
+                paths=paths, clarify=False)
 
 
 def check_other_allocations(cat, req, rows, *, version=PREFERENCE_VERSION):
@@ -975,6 +1039,14 @@ def _limit_clause(clause, version):
     if re.fullmatch(ban + r"(?:再)?(?:追加|增加|额外发放?)(?:任何|额外的?)?(?:补贴|优惠券|券)", clause):
         return "不发追加券"
     spend = r"(?:(?:全部|都|全)?(?:用尽|花尽|耗尽|用光|花光|用完|花完|用满)|(?:全部|都|全)(?:花|用)(?:掉|了))"
+    if version >= 36:
+        funds = rf"(?:{budget}|券费|钱)"
+        if re.fullmatch(
+                rf"{funds}{ban}(?:一分(?:钱)?(?:也|都)?不剩|{spend})|"
+                rf"{ban}(?:把|将)?{funds}{spend}|{ban}{spend}{funds}|"
+                rf"{funds}(?:至少)?(?:必须|务必|一定要|需要|要|得|需)?(?:至少)?"
+                r"(?:预留|保留|留出|留|剩下|剩)(?:至少)?(?:一|1)分(?:钱)?", clause):
+            return "预算不能用完"
     if re.fullmatch(budget + ban + spend + "|" + ban + spend + budget + "|" +
                     ban + "(?:把|将)" + budget + spend, clause):
         return "预算不能用完"
@@ -990,6 +1062,12 @@ def _coupon_clause(clause, version):
     base = r"通用(?:优惠)?券"
     extra = r"(?:额外|追加)(?:优惠券|券|补贴)"
     pair = rf"(?:{base}(?:和|与|及|、){extra}|{extra}(?:和|与|及|、){base})"
+    if version >= 36:
+        # Complete prohibitions can refer to both coupons without saying “叠加”.
+        if re.fullmatch(
+                rf"(?:单件|单款|每件|每款|同一件|一件)?(?:商品)?{ban}(?:同时|一起)?"
+                r"(?:使用|用|发放|发|享受|领取|抵扣)(?:这)?(?:双券|(?:两|2|二)(?:种|张|类)(?:优惠券|券|优惠|补贴))", clause):
+            return "通用券与追加券不可叠加"
     if version >= 35:
         both = rf"(?:{pair}|(?:这)?两(?:张|种|类)(?:优惠)?券|双券)"
         together = r"(?:叠在一起|叠加在一起|叠加|叠着|一起|同时|合并|混合|合起来|一块儿?)"
@@ -1276,6 +1354,8 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
         # Never interpret a ranking as permission to ignore an unresolved
         # prohibition. Do not infer stacking from a request to save coupons.
         for clause in re.split(r"[，,。;；!！]", text):
+            if version >= 36 and re.fullmatch(r"(?:请)?不用叠券", clause):
+                return "terms"
             if (re.search(r"禁止|不准|不得|不能|不许|不允许|不可|不要|不做|不搞|不支持|别", clause)
                     and re.search(r"折上折|双重优惠|重复优惠|叠在|叠着|叠加|共用|同用|同享|混用|兼享", clause)
                     and not re.search(r"取消|不再禁止|不是不能|不必禁止|不要求|无需禁止", clause)):
@@ -1699,18 +1779,20 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
     single = solve(replace(req, slots=1), rows)
     if single:
         verify(cat, req, single)
-    limit = req.quantity if options else maximum(req, rows)
-    fallback = solve(replace(req, quantity=limit), rows) if limit and not options else None
+    recovery = None if options else constrained_recovery(cat, req, rows, version=preference_version)
+    limit = req.quantity if options else recovery["maximum"] if recovery else maximum(req, rows)
+    fallback = (recovery["alternative"] if recovery else
+                solve(replace(req, quantity=limit), rows) if limit and not options else None)
     if fallback:
         verify(cat, replace(req, quantity=limit), fallback)
-    adjustments = [] if options else recovery_paths(cat, req, rows)
-    bounds = inspect_allocation(cat, req, options, adjustments)
+    adjustments = [] if options else recovery["paths"] if recovery else recovery_paths(cat, req, rows)
+    bounds = inspect_allocation(cat, req, options, adjustments, recovery=recovery)
     if limit != bounds["maximum"]:
         raise ValueError("库存、券费与可供件数不一致，请重新核算。")
     if not options:
         refs.append(
             trace.add(
-                "alternative_limits", dict(paths=adjustments), [*refs, order, *stocks, *prices]
+                "alternative_limits", dict(paths=adjustments, **({"bounds": bounds} if recovery else {})), [*refs, order, *stocks, *prices]
             )
         )
     revision = trace.add(
@@ -1777,6 +1859,7 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         adjustments=adjustments,
         maximum=limit,
         reduced=fallback,
+        **({"clarify": True} if recovery and recovery["clarify"] else {}),
         decision=decision,
         stress=stress,
         status=status,

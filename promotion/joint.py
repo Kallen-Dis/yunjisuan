@@ -22,6 +22,7 @@ from .portfolio import (
     stock_review,
     price_review,
     recovery_paths,
+    constrained_recovery,
     outage_review,
     backup_limits,
     check_other_allocations,
@@ -599,19 +600,21 @@ class Meeting:
                 text = "目标不明确或冲突，保留三个方案，请先选定经营目标。"
         else:
             d = self.dispatch("inventory", "核算能承诺的件数", refs)
-            n = maximum(q, self.rows)
+            recovery = constrained_recovery(self.cat, q, self.rows, version=version)
+            clarify = recovery and recovery["clarify"]
+            n = recovery["maximum"] if recovery else maximum(q, self.rows)
             self.reported_maximum = n
-            fallback = solve(replace(q, quantity=n), self.rows) if n else None
+            fallback = recovery["alternative"] if recovery else solve(replace(q, quantity=n), self.rows) if n else None
             if fallback:
                 verify(self.cat, replace(q, quantity=n), fallback)
             i = self.say(
                 "inventory",
-                f"维持原条件最多可供{n}件。",
+                f"仅按表单条件估算，上限为 {n} 件。附加要求尚待核实。" if clarify else f"维持原条件最多可供{n}件。",
                 dict(maximum=n, alternative=fallback),
                 [d],
             )
             d = self.dispatch("pricing", "核算保留件数所需的最低券费", [i])
-            self.paths = recovery_paths(self.cat, q, self.rows)
+            self.paths = recovery["paths"] if recovery else recovery_paths(self.cat, q, self.rows)
             msg = "；".join(
                 f"限{a['slots']}款，最低券费{money(a['plan']['spend'])}，需追加{money(a['increase'])}"
                 for a in self.paths
@@ -619,6 +622,7 @@ class Meeting:
             refs = [
                 self.say(
                     "pricing",
+                    "请先明确附加要求，再核算调整方案。" if clarify else
                     msg + "。" if msg else "仅放宽预算和款数也无法达到目标。",
                     self.paths,
                     [d],
@@ -626,6 +630,8 @@ class Meeting:
             ]
             text = (f"活动需要 {q.quantity} 件，目前最多可供 {n} 件，还差 {q.quantity-n} 件。请调整活动条件后重新核算。"
                     if self.plain else f"暂停，缺{q.quantity-n}件。调整条件需用户确认。")
+            if clarify:
+                text = "表单条件已不足以完成目标。请先核实附加要求，再调整活动条件。"
         d = self.dispatch("planner", "汇总双方复核意见", refs)
         pending = [k for k, r in self.rows.items() if r["free"] is None]
         if pending:
@@ -1238,8 +1244,12 @@ class Meeting:
         if record["kind"] == "final" and not record["data"]["approved"]:
             return
         counts = capacity.observations(self.observations, self.req.region, self.stock)
+        recovery = None if self.options else constrained_recovery(
+            self.cat, self.req, self.rows, version=self.review_version)
+        if recovery:
+            self.paths = recovery["paths"]
         bounds = inspect_allocation(self.cat, self.req, self.options, self.paths,
-                                    counts=counts, pending=self.excluded())
+                                    counts=counts, pending=self.excluded(), recovery=recovery)
         if self.reported_maximum is not None:
             require(self.reported_maximum == bounds["maximum"], "可供件数复核不一致，请重新核算。")
             self.reported_maximum = None
@@ -1334,7 +1344,11 @@ class Meeting:
             verify(self.cat, self.req, self.selected)
             capacity.verify_limits(self.selected, self.caps)
         reviewed = updated if kind == "conditions" else self.req
-        if self.strict_review and backup_limits(reviewed, version=self.review_version) is not None:
+        # Parent recounts are applied before the new conditions. Even if this
+        # edit clears the preference, replay must use its original restrictions.
+        has_terms = reviewed.preference or (self.pending_sources and self.req.preference)
+        if self.strict_review and ((self.review_version >= 36 and has_terms)
+                                   or backup_limits(reviewed, version=self.review_version) is not None):
             version["backup_control"] = backup
         self.event = self.trace.add("input", event, [self.last or self.origin])
         if kind == "conditions":
@@ -1566,6 +1580,8 @@ def process(w, payload, *, single=None):
     if stored and not meeting.closed and cursor < len(later):
         if view["editable"]:
             w.check_saved(key)
+        meeting.strict_review = True
+        meeting.review_version = PREFERENCE_VERSION
         meeting.refresh(later[cursor:])
         if "event" not in payload:
             return dict(meeting.dump(), preview_sources=meeting.pending_sources)
