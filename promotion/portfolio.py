@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 32
+PREFERENCE_VERSION = 33
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -923,6 +923,11 @@ def _limit_clause(clause, version):
     """Normalize explicit instructions, not hypotheticals or soft preferences."""
     size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
     head = r"(?:商品|产品)?(?:上架|参与|参加活动|选用|使用|活动)?(?:商品|产品)?(?:款数|种类|数量)?"
+    if version >= 33:
+        clause = re.sub(r"(?:只|仅)(?:准许?|许|可|允许|能|限)(?=上|选|用|使用|挑|卖|搭配|包含|放|推荐|安排|有|[0-9一二两三四五])",
+                        "只能", clause)
+        clause = re.sub(r"(只能|至多|最多|至少|最少)(?:上|卖|放|有|上架|安排|使用)?(?=[0-9一二两三四五]+(?:个)?(?:种|款))",
+                        r"\1选", clause)
     if version >= 32:
         # Translate only explicit SKU limits. A ranking or a question alone
         # does not change how many products can be offered.
@@ -1121,7 +1126,7 @@ def sales_policy(q):
         r"|(?:单款|任何一款|每款|单品).{0,8}(?:过半|一半|比例|占比)", q)
 
 
-def _requires_exact_distribution(text):
+def _requires_exact_distribution(text, *, version=PREFERENCE_VERSION):
     """Peak minimization does not impose full participation or exact equality."""
     import unicodedata
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
@@ -1135,6 +1140,11 @@ def _requires_exact_distribution(text):
                 continue
             if soft and not re.search(r"必须|务必|严格|一定|不得|都不能|也不能|完全|一模一样|都得", clause):
                 continue
+            if version >= 33 and re.search(
+                    rf"{products}(?:的)?(?:都|均)?(?:要|得|应|须|必须)?(?:平均|严格|完全)?"
+                    r"(?:卖出?|售出|销售|分到|分得|分配到?|拿到|供货|上架)(?:的)?(?:件数|数量|份额)?"
+                    r"(?:都|均)?(?:要|得|必须)?(?:完全|严格)?(?:相同|相等|一样|同样|一致|等量)", clause, re.I):
+                return True
             if re.search(
                 rf"(?:一款|一种商品|一个商品)(?:商品)?(?:也|都)(?:不(?:能|可|许|准)|别)(?:漏|少|缺)"
                 rf"|{products}(?:全|都|均|全部)(?:得|要|需|须|必须|应)?(?:上架|入选|参加|参与|选中|分到|有份|上$|选$)"
@@ -1194,8 +1204,16 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
         return None
     if version >= 26 and _requires_all_products(q):
         return "terms"
-    if version >= 25 and _requires_exact_distribution(text):
+    if version >= 25 and _requires_exact_distribution(text, version=version):
         return "terms"
+    if version >= 33:
+        # The form supports an overall SKU count, not per-product exclusions
+        # or per-customer coupon histories. Do not infer a SKU from a nickname.
+        item = r"(?:鼠标|扩展坞|音箱|支架|硬盘盒)"
+        restriction = r"(?:不要|不能|不得|禁止|不许|不准|别|不选|不放|不用|不卖|不上|排除|去掉|剔除|只要|仅选|只选|只用|必须|务必)"
+        if (re.search(rf"{restriction}.{{0,10}}{item}|{item}(?:这款)?(?:先)?(?:{restriction}|不参加|不参与)", q)
+                or re.search(r"(?:不能|不要|不得|禁止|不准|不许|不可|不允许)(?:重复|多次|再次)(?:发放?|用|领|叠加)(?:优惠)?券", q)):
+            return "terms"
     if version >= 24 and re.search(
             r"(?:一|每|同一)(?:个|位|名)?(?:人|户|账号|账户|用户|顾客|客户|会员)(?:仅限|只能|限|仅准|只准)?(?:下|领|买)?(?:一|1)(?:单|次|张|券|件|份)"
             r"|(?:不能|不得|不许|禁止|不允许|不可)(?:重复|多次|再次)(?:享受|享有|使用|参加|参与|下单|购买|领取)"

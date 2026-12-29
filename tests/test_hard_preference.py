@@ -36,9 +36,22 @@ class HardPreferenceTests(unittest.TestCase):
             again.step(record["event"], ReplyTape(None, record))
         self.assertEqual(s.dump(), again.dump())
 
+    def test_worded_limits_are_checked_on_manual_choice(self):
+        for text in ("只准上两款，利润优先", "仅允许使用2种商品", "只许卖两款"):
+            for s in self.meetings(text):
+                saved = deepcopy(s.dump())
+                with self.assertRaises(ValueError, msg=text):
+                    self.step(s, "choose", "profit")
+                self.assertEqual(saved, s.dump())
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
+                self.check_replay(s)
+
     def test_strict_equal_shares_and_no_subsidies(self):
         for note in ("三款平分", "严格平均分给三款商品", "利润优先，但三种商品一定要平分",
-                     "不发补贴", "一分钱券都不发"):
+                     "不发补贴", "一分钱券都不发", "每款都卖一样多", "要求每款平均卖相同件数",
+                     "活动里不放无线鼠标", "不要扩展坞，利润优先", "不得重复发放优惠券"):
             for s in self.meetings(note):
                 saved = deepcopy(s.dump())
                 for target in ("profit", "saving", "balance"):

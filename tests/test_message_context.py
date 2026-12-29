@@ -133,6 +133,38 @@ class MessageContext(unittest.TestCase):
         self.assertEqual(v["output"]["status"], "ready")
         self.replay()
 
+    def test_margin_requires_consistent_price_inputs(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.create(strategy)
+            for basis in ("B成本待核实", "B未包含配送费", "B进价高了", "B按原价计算",
+                          "B售价129元，成本75元", "B费用8.01元", "B售价128.99元",
+                          "B的进货价从65元涨到75元", "B成本65元改到75元",
+                          "B打八五折", "B实付94元", "B每件加收5元运费"):
+                with self.subTest(strategy=strategy, basis=basis):
+                    v = self.message(f"{basis}，B利润36元，A利润21元，C库存110件")
+                    last = max(i for i, r in enumerate(v["records"]) if r["kind"] == "event")
+                    status = [(r["data"].get("sku"), r["data"]["status"])
+                              for r in v["records"][last:] if r["kind"] == "resolution"]
+                    self.assertCountEqual(status, [(None, "pending"), ("A", "verified"), ("C", "verified")])
+            v = self.message("商品B售价129元，成本65元，费用8元，B的单件利润为36元")
+            self.assertEqual([r["data"]["status"] for r in v["records"] if r["kind"] == "resolution"][-1], "verified")
+            self.replay()
+
+    def test_group_price_basis_uses_product_discount(self):
+        for strategy in ("dynamic", "round-robin"):
+            self.create(strategy)
+            v = self.group("conditions", dict(quantity=400, extra=1000, coupon=2000))
+            plan = v["selected"]
+            for text, expected in (("B实付109元，B利润26元", "暂不采纳"),
+                                   ("B实付99元，B利润26元", "两者一致"),
+                                   ("B成本75元，B利润26元", "暂不采纳")):
+                start = len(v["records"])
+                v = self.group("message", text)
+                replies = [r["data"].get("text", "") for r in v["records"][start:]]
+                self.assertTrue(any(expected in t for t in replies), replies)
+                self.assertEqual(v["selected"], plan)
+            self.replay(v)
+
     def test_mixed_group_prices(self):
         self.create()
         self.group("conditions", dict(quantity=400, extra=1000, coupon=2000))

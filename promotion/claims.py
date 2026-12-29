@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 52
+CLAIM_POLICY = 53
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -549,7 +549,10 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
                     and part["reason"] == "无法确认可售数量，请区分已盘点的库存和预计到货量")]
                 unclear.append(dict(text=source_text, reason=(
                     f"商品 {names} 的盘点数与补充信息不一致。请重新核对{region}仓当前可售件数")))
-        return _check_coupon(source_text, claims, unclear, coupon, policy=policy)
+        claims, unclear = _check_coupon(source_text, claims, unclear, coupon, policy=policy)
+        if policy >= 53 and claims:
+            from .pricing_context import check_price_basis
+            return check_price_basis(source_text, claims, unclear, catalog, coupon, WIDTH)
     return claims, unclear
 
 
