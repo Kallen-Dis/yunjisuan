@@ -4,7 +4,7 @@
 
 | 评分项 | 现场展示或提交证据 |
 | --- | --- |
-| 问题建模与独立任务 · 10 分 | 说明为何需要库存、定价和策划三个角色。让老师选一个角色并更换输入，现场先报通过条件，再查看实际输出字段和原始依据。[现场抽测用例](agent-spot-checks.md) · [报告第 3.2 节业务结果](../evidence/final-submission/independent/verification.json) · [三项模型说明核验](../evidence/scheduling/final-check/after/) |
+| 问题建模与独立任务 · 10 分 | 说明为何需要库存、定价和策划三个角色。让老师选一个角色并更换输入，现场先报通过条件，再查看实际输出字段和原始依据。[现场抽测用例](agent-spot-checks.md) · [第 3.2 节独立运行记录](../evidence/scheduling/independent/README.md) · [独立策划与群聊核对](../evidence/scheduling/handoff/README.md) |
 | 动态调度机制 · 30 分 | 先显示 20 元券的 A 方案，改到 35 元选 B，展示定价优先与库存继续有效。再开历史复用会话跑 20 → 35 → 20 元，从复用记录回查原定价产物。[主实验逐例数据](../evidence/scheduling/input-review/comparison/report.csv) · [历史复用对照](../evidence/scheduling/README.md) |
 | 证据链与讨论控制 · 25 分 | 点击库存依据，从终稿 B 的库存判断回查 `stock:B:华东`。展示两条错误库存主张如何被拒绝，以及缺失库存的 E 何时保留待核实、何时因地区切换而退出当前依据。[连续变更补充验证](../evidence/boundary-validation/README.md) |
 | 协作过程与最终结论 · 10 分 | 从最终策划产物点到被引用的库存、定价产物，说明为什么限量仍为 200 件。再用 X02 说明回合预算耗尽后如何输出阻塞并保留有效库存依据。[补充验证原始索引](../evidence/boundary-validation/report.json) |
@@ -13,9 +13,9 @@
 
 ## 独立抽测的业务结果和模型说明
 
-报告第 3.2 节的三项业务断言均通过，三次模型调用均成功，共用 663 Token。其中，[库存原始日志](../evidence/final-submission/independent/traces/14d4d9dd4b72/trace.jsonl)的产物记录了华南 B 可售 150 件，但模型发言只有“核验结论”，未说明商品、地区和件数。
+报告第 3.2 节的[库存](../evidence/scheduling/independent/e6baa0d75d3e.json)、[定价](../evidence/scheduling/independent/419cb759e091.json)和[策划](../evidence/scheduling/independent/90f0ca075a03.json)各调用一次本地模型，业务产物与模型说明均通过核验，共用 337 Token。华南商品 B 可售 150 件。商品 D 在 20.01 元券下单件利润为 14.99 元，低于底线。华东限量 211 件时，策划给出 B 的 210 件备选，须由用户批准。
 
-同样的输入另行抽测后，[库存](../evidence/scheduling/final-check/after/5cc1a8d450a5/trace.jsonl)、[定价](../evidence/scheduling/final-check/after/00751971a7ac/trace.jsonl)和[策划](../evidence/scheduling/final-check/after/67ce1234533a/trace.jsonl)三条模型说明均通过完整性核验。说明完整 3/3 对应[这组记录](../evidence/scheduling/final-check/README.md)。
+报告第 6.4 节的[单品与组合记录](../evidence/linked/README.md)保留了模型回答“省钱”时的处置。要求不发额外补贴时，系统按实际补贴金额核对用户选择。单品终稿中的库存上限来自同仓复点，组合额外预留的 32 件只在组合中扣除。
 
 ## 容易被抽问的三个问题
 

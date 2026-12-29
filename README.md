@@ -76,6 +76,8 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 
 运行 `python -B -m promotion.turn_review`，按[边界测试说明](evidence/turn-review/README.md)复验两种策略。
 
+报告第 3.2 节的[独立抽测](evidence/scheduling/independent/README.md)与第 6.4 节的[单品和组合联动](evidence/linked/README.md)可用 `python -B -m unittest discover -s tests -p test_report_cases.py` 核对。程序读取本地模型的实际回答，复算产物、补贴限制和归档后的库存余量。
+
 运行 `python -B -m promotion.trace_review` 可[核对两版的消息来源、确认结果与模型用量](evidence/trace-review/README.md)。
 
 ## 从单品群聊更新组合库存
