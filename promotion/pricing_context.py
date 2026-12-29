@@ -25,10 +25,39 @@ _QUALIFIER = re.compile(
 _UPDATE = re.compile(rf"(?:目前|现在|改为|改成|改到|调到|现为|涨到|降到)(?:为|是)?{_VALUE}元")
 
 
-def _different_basis(clause, product, discount):
+# Keep the historical vocabulary for replay. A fee component cannot be
+# compared directly with the catalog's aggregate per-unit fee.
+_CURRENT_LABELS = dict(
+    _LABELS,
+    price=rf"现价|卖价|零售价|定价(?=为|是|改|变|调|升|降|涨|[:：]|{_VALUE})|" + _LABELS["price"],
+    cost="采购价|购入价|" + _LABELS["cost"],
+)
+_CURRENT_FIELDS = re.compile("|".join(f"(?P<{k}>{v})" for k, v in _CURRENT_LABELS.items()))
+_CURRENT_QUALIFIER = re.compile(
+    rf"(?:商品)?(?:[a-zA-Z](?:\d{{5}})?)?的?(?:{_CURRENT_FIELDS.pattern}){_AMOUNT.pattern}(?:/件|每件)?")
+_COMPONENT = re.compile(
+    r"佣金|税金|税款|税费|不计税|扣税|扣点|抽成|手续费|服务费|仓储费|包装费|物流费|运费|配送费|结算价|渠道费|平台费"
+    r"|(?:降价|涨价|调价|改价|提价|折后只卖|券后只卖|折后只要|券后只要|现卖|现在卖)"
+    rf"|(?:扣除?|扣掉|扣去|少收|少卖|多付|另付|另计|减去|减掉)(?:了|每件)?{_VALUE}(?:元|块|圆|%)")
+
+
+def _unpriced_component(clause):
+    if not _COMPONENT.search(clause):
+        return False
+    if re.fullmatch(r"(?:商品)?(?:[A-Za-z](?:\d{5})?)?的?(?:无需|不用|不必)(?:再|另|额外)?(?:付|承担|支付)"
+                    r"(?:运费|佣金|手续费|配送费|税费|包装费|服务费)", clause):
+        return False
+    # Merely confirming the existing terms doesn't introduce another cost.
+    if re.fullmatch(r"(?:商品)?(?:[A-Za-z](?:\d{5})?)?的?(?:运费|佣金|手续费|配送费|税费|包装费|服务费)"
+                    r"(?:保持不变|没变|未变|不变|照旧)", clause):
+        return False
+    return bool(re.search(rf"{_VALUE}(?:元|块|圆|%)|\d|涨|升|改|调|新增|另|额外|承担|降|未知|待核|不含|未计|不计|加|扣|少收", clause))
+
+
+def _different_basis(clause, product, discount, fields):
     if _DIFFERENT_RULE.search(clause):
         return True
-    for field in _FIELDS.finditer(clause):
+    for field in fields.finditer(clause):
         tail = clause[field.end():]
         if tail in ("不变", "保持不变", "没变", "未变", "不调整", "照旧", "维持原值"):
             continue
@@ -56,11 +85,13 @@ def _different_basis(clause, product, discount):
     return False
 
 
-def check_price_basis(text, claims, unclear, catalog, coupon, width):
+def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
     """A margin only verifies against the same catalog and campaign terms."""
     margins = {c["sku"] for c in claims if c["metric"] == "margin"}
     if not margins:
         return claims, unclear
+    fields = _CURRENT_FIELDS if policy >= 54 else _FIELDS
+    qualifier = _CURRENT_QUALIFIER if policy >= 54 else _QUALIFIER
     held = set()
     covered = set()
     # A product carries over consecutive price fields, never a new sentence.
@@ -74,16 +105,17 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width):
         # An amount-only correction revises the preceding field. Following
         # a margin it belongs to the claim parser, not to the cost basis.
         changed = price_field and _UPDATE.match(clause)
-        price_field = bool(_FIELDS.search(clause))
+        component = policy >= 54 and _unpriced_component(clause)
+        price_field = component or bool(fields.search(clause))
         if not (price_field or _DIFFERENT_RULE.search(clause) or changed):
             scope = named if "利润" in clause else set()
             continue
         scope = named or scope or margins
-        if scope <= margins and _QUALIFIER.fullmatch(clause):
+        if scope <= margins and qualifier.fullmatch(clause):
             covered.add(part.strip())
         for sku in margins & scope:
             discount = coupon(sku) if callable(coupon) else coupon
-            if changed or _different_basis(clause, catalog.products[sku], discount):
+            if changed or component or _different_basis(clause, catalog.products[sku], discount, fields):
                 held.add(sku)
                 covered.add(part.strip())
     kept = [c for c in claims if c["metric"] != "margin" or c["sku"] not in held]

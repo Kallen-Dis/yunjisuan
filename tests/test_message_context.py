@@ -150,6 +150,29 @@ class MessageContext(unittest.TestCase):
             self.assertEqual([r["data"]["status"] for r in v["records"] if r["kind"] == "resolution"][-1], "verified")
             self.replay()
 
+    def test_new_fees_only_suspend_the_related_margin(self):
+        for strategy in ("dynamic", "round-robin"):
+            v = self.create(strategy)
+            for basis in ("B每件需付平台服务费5元", "B商家承担5元运费", "B每件佣金加了3元",
+                          "B现价99元", "B采购价80元", "B每件少收1元", "B仓储费涨了5%"):
+                with self.subTest(strategy=strategy, basis=basis):
+                    start = len(v["records"])
+                    v = self.message(f"{basis}，B利润36元，A利润21元，C库存110件")
+                    states = [(r["data"].get("sku"), r["data"]["status"])
+                              for r in v["records"][start:] if r["kind"] == "resolution"]
+                    self.assertCountEqual(states, [(None, "pending"), ("A", "verified"), ("C", "verified")])
+            v = self.message("B售价129元，成本65元，费用8元，B利润36元")
+            last = [r["data"] for r in v["records"] if r["kind"] == "resolution"][-1]
+            self.assertEqual((last["sku"], last["status"]), ("B", "verified"))
+            self.replay()
+
+    def test_pricing_role_is_not_a_price_change(self):
+        from promotion.claims import parse_message
+        for message in ("定价助手核对，B利润36元", "定价与利润智能体，B利润36元",
+                        "B不用另付运费，B利润36元", "B现价129元，B采购价65元，B利润36元"):
+            claims, _ = parse_message(message, Catalog(), "华东", quantity=200, coupon=2000)
+            self.assertEqual([(c["sku"], c["claimed"]) for c in claims], [("B", 3600)], message)
+
     def test_group_price_basis_uses_product_discount(self):
         for strategy in ("dynamic", "round-robin"):
             self.create(strategy)
@@ -157,7 +180,9 @@ class MessageContext(unittest.TestCase):
             plan = v["selected"]
             for text, expected in (("B实付109元，B利润26元", "暂不采纳"),
                                    ("B实付99元，B利润26元", "两者一致"),
-                                   ("B成本75元，B利润26元", "暂不采纳")):
+                                   ("B成本75元，B利润26元", "暂不采纳"),
+                                   ("B各件另计2元包装费，B利润26元", "暂不采纳"),
+                                   ("B采购价65元，B现价129元，B利润26元", "两者一致")):
                 start = len(v["records"])
                 v = self.group("message", text)
                 replies = [r["data"].get("text", "") for r in v["records"][start:]]

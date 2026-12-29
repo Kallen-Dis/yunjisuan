@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 53
+CLAIM_POLICY = 54
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -152,6 +152,11 @@ def unknown_heading(heading, policy):
     )
 
 
+def _warehouse_label(label, policy):
+    # A warehousing fee is a cost, not a change of warehouse.
+    return "仓" in (label.replace("仓储费", "") if policy >= 54 else label)
+
+
 def report_lines(text, areas, policy):
     """An explicit new heading may start after a sentence on the same line."""
     for line in text.splitlines():
@@ -166,12 +171,12 @@ def report_lines(text, areas, policy):
             label = heading["label"]
             explicit = heading[0].rstrip().endswith((":", "：", "】", "]"))
             # An SKU with a colon (B库存：150件) continues the current area.
-            warehouse = "仓" in label and heading.end() < len(tail)
+            warehouse = _warehouse_label(label, policy) and heading.end() < len(tail)
             state = label.strip("【】[] ")
             status = policy >= 3 and explicit and (
                 confirmed(state, policy) or notice(state, policy))
             if (status or heading["prefix"] or warehouse or (policy >= 2 and unknown_heading(heading, policy))
-                    or (explicit and ("仓" in label or any(a in label for a in areas)))):
+                    or (explicit and (_warehouse_label(label, policy) or any(a in label for a in areas)))):
                 yield line[start:boundary.end()]
                 start = boundary.end()
         yield line[start:]
@@ -188,7 +193,7 @@ def split_headers(text, areas, policy):
                     break
                 name = re.sub(r"\s+", "", match["label"]).strip("【】[]")
                 if not (notice(name, policy) or confirmed(name, policy)
-                        or any(a in name for a in areas) or "仓" in name or match["prefix"]):
+                        or any(a in name for a in areas) or _warehouse_label(name, policy) or match["prefix"]):
                     break
                 rest = line[match.end():].strip()
                 if not rest or re.match(r"[-+0-9０-９]", rest):
@@ -253,7 +258,7 @@ def section_lines(text, areas, region, pattern, policy):
                 if policy < 3:
                     pending_section = False
                 line = line[heading.end():].strip()
-            elif (heading["prefix"] or "仓" in label or len(names) > 1 or
+            elif (heading["prefix"] or _warehouse_label(label, policy) or len(names) > 1 or
                   (policy >= 2 and unknown_heading(heading, policy)) or
                   (names and ("库存" in label or "区域" in label or "地区" in label))):
                 # A product assertion (e.g. A在华南仓库存120件) is not a heading.
@@ -552,7 +557,7 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
         claims, unclear = _check_coupon(source_text, claims, unclear, coupon, policy=policy)
         if policy >= 53 and claims:
             from .pricing_context import check_price_basis
-            return check_price_basis(source_text, claims, unclear, catalog, coupon, WIDTH)
+            return check_price_basis(source_text, claims, unclear, catalog, coupon, WIDTH, policy=policy)
     return claims, unclear
 
 

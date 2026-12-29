@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 34
+PREFERENCE_VERSION = 35
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -983,13 +983,25 @@ def _limit_clause(clause, version):
     return None
 
 
-def _coupon_clause(clause):
+def _coupon_clause(clause, version):
     """Only complete directives about this campaign's two voucher types."""
     clause = re.sub(r"^(?:要求|必须|一定要|务必|请)+", "", clause)
     ban = r"(?:不能|不可以|不可|不要|不得|禁止|不允许|不许|不准|别|不)"
     base = r"通用(?:优惠)?券"
     extra = r"(?:额外|追加)(?:优惠券|券|补贴)"
     pair = rf"(?:{base}(?:和|与|及|、){extra}|{extra}(?:和|与|及|、){base})"
+    if version >= 35:
+        both = rf"(?:{pair}|(?:这)?两(?:张|种|类)(?:优惠)?券|双券)"
+        together = r"(?:叠在一起|叠加在一起|叠加|叠着|一起|同时|合并|混合|合起来|一块儿?)"
+        use = r"(?:使用|用|抵扣|发放|享受|核销)"
+        if re.fullmatch(
+                rf"(?:同一件商品|每件商品|同一款商品|每件|每款)?(?:"
+                rf"(?:只|只能|只允许|仅|仅可|最多|至多|最多只能){use}(?:一|1)(?:张|种)(?:优惠)?券|"
+                rf"{ban}(?:把|将)?{both}{together}{use}?|{both}{ban}{together}{use}?|"
+                rf"{ban}{together}{use}{both}|{both}{ban}同用|"
+                rf"(?:{base}{ban}(?:跟|与|和){extra}|{extra}{ban}(?:跟|与|和){base})(?:同用|{together}{use}?)"
+                rf")", clause):
+            return "通用券与追加券不可叠加"
     if re.fullmatch(
             rf"(?:{pair}|(?:两种|两张)?(?:优惠券|优惠|补贴|券))?{ban}"
             r"(?:叠券|券上加券|叠加(?:使用|发放|优惠券|优惠|补贴)?|叠用|同享|兼享)"
@@ -1020,12 +1032,16 @@ def _hard_aliases(text, version):
         if re.search(r"取消|不再要求|解除限制|不强求|不做硬性要求|"
                      r"如果|假设|假如|要是|请问|能否|是否|比如|例如|[?]|[吗呢][。!]?$", sentence):
             continue
-        separator = (r"([,。;!]|但是|并且|而且|且|同时(?!使用|发|用|享受)|但)"
-                     if version >= 34 else r"([,。;!]|但是|并且|而且|且|同时|但)")
+        simultaneous = "同时"
+        if version >= 35:
+            simultaneous += r"(?!使用|发|用|享受|核销|抵扣)"
+        elif version == 34:
+            simultaneous += r"(?!使用|发|用|享受)"
+        separator = rf"([,。;!]|但是|并且|而且|且|{simultaneous}|但)"
         parts = re.split(separator, sentence)
         for i in range(0, len(parts), 2):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
-            if version >= 34 and (directive := _coupon_clause(clause)):
+            if version >= 34 and (directive := _coupon_clause(clause, version)):
                 parts[i] = directive
                 changed = True
                 continue
@@ -1256,6 +1272,14 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
         return "terms"
     if version >= 25 and _requires_exact_distribution(text, version=version):
         return "terms"
+    if version >= 35:
+        # Never interpret a ranking as permission to ignore an unresolved
+        # prohibition. Do not infer stacking from a request to save coupons.
+        for clause in re.split(r"[，,。;；!！]", text):
+            if (re.search(r"禁止|不准|不得|不能|不许|不允许|不可|不要|不做|不搞|不支持|别", clause)
+                    and re.search(r"折上折|双重优惠|重复优惠|叠在|叠着|叠加|共用|同用|同享|混用|兼享", clause)
+                    and not re.search(r"取消|不再禁止|不是不能|不必禁止|不要求|无需禁止", clause)):
+                return "terms"
     if version >= 34 and re.search(
             r"(?:只|仅|限定|限)(?:允许|能|可)?(?:发货|送货|配送|送|寄送|寄|运|发(?:到|往|至|给))(?:到|往|至|给)?[一-龥]{2,}"
             r"|(?:优惠力度|优惠比例|折扣力度|折扣率)(?:都|均)?(?:必须|要|应|须)?(?:保持)?(?:一致|相同|一样)"

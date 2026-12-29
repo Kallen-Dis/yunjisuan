@@ -51,7 +51,9 @@ class HardPreferenceTests(unittest.TestCase):
                 self.check_replay(s)
 
     def test_subsidy_rules_follow_recipients_and_comparison(self):
-        for text in ("不可以叠券，利润优先", "通用券和额外补贴不能同时用", "每款优惠金额保持一致"):
+        for text in ("不可以叠券，利润优先", "通用券和额外补贴不能同时用", "每款优惠金额保持一致",
+                     "不能把两种券叠在一起用，优先提高总利润", "通用券和追加券不能同时抵扣",
+                     "每件商品最多用一张优惠券", "追加券不跟通用券同用"):
             for s in self.meetings(text):
                 before = deepcopy(s.dump())
                 with self.assertRaises(ValueError):
@@ -83,7 +85,7 @@ class HardPreferenceTests(unittest.TestCase):
         for note in ("三款平分", "严格平均分给三款商品", "利润优先，但三种商品一定要平分",
                      "不发补贴", "一分钱券都不发", "每款都卖一样多", "要求每款平均卖相同件数",
                      "活动里不放无线鼠标", "不要扩展坞，利润优先", "不得重复发放优惠券",
-                     "只送广州市区", "不允许分开下单", "江浙沪以外不发"):
+                     "禁止折上折，利润优先", "不做双重优惠，优先看利润", "只送广州市区", "不允许分开下单", "江浙沪以外不发"):
             for s in self.meetings(note):
                 saved = deepcopy(s.dump())
                 for target in ("profit", "saving", "balance"):
