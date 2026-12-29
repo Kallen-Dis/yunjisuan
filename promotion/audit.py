@@ -454,7 +454,7 @@ def replay_chat(records, catalog, *, finished):
                         rid, "另计在途数量与复点记录不一致")
                 notice = separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3))
             if "partial_control" in data:
-                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19)), rid, "未核实的部分库存缺少来源")
+                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20)), rid, "未核实的部分库存缺少来源")
             if "pending_stock" in data:
                 from .count_language import pending_notices
                 require(data["type"] == "message", rid, "待核实库存来源错误")
@@ -482,11 +482,11 @@ def replay_chat(records, catalog, *, finished):
                 require(type(policy) is int and 1 <= policy <= CLAIM_POLICY, rid, "未知的群聊解析版本")
                 reports = []
                 parsed, unclear = parse_message(data["text"], catalog, c.region, policy=policy,
-                                                quantity=c.quantity, reports=reports)
+                                                quantity=c.quantity, reports=reports, coupon=c.coupon)
                 require(same_value(data.get("stock_reports"), reports or None)
                         and ("stock_reports" in data) == bool(reports), rid, "盘点记录与消息不一致")
                 if policy >= 3 and not reports:
-                    require(all((parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=earlier, quantity=c.quantity)
+                    require(all((parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=earlier, quantity=c.quantity, coupon=c.coupon)
                                 for earlier in range(1, policy)), rid, "群聊解析版本与记录不符")
                 require(same_value(parsed, data["claims"]), rid, "主张与群聊原文不符")
                 if "decision_notes" in data:
@@ -537,7 +537,7 @@ def replay_chat(records, catalog, *, finished):
                     for q in incoming), rid, "主张的商品、指标或数值不符")
                 pending = incoming
                 needs_basis = (data["type"] == "message" and policy >= 12 and
-                               (parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=policy))
+                               (parsed, unclear) != parse_message(data["text"], catalog, c.region, policy=policy, coupon=c.coupon))
                 check_refs = refs
                 if needs_basis:
                     require(data.get("quantity_basis") == fields["quantity"] and

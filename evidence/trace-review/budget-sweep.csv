@@ -1,0 +1,113 @@
+﻿case,text,strategy,budget,first,turns,approved,B,total
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,9,7,9,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,9,9,9,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,9,7,9,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,9,9,9,0,,0
+decline,B 库存已降为 40 件。,dynamic,9,7,9,0,,0
+decline,B 库存已降为 40 件。,round-robin,9,9,9,0,,0
+floor,B 库存已降为 32 件。,dynamic,9,7,9,0,,0
+floor,B 库存已降为 32 件。,round-robin,9,9,9,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,9,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,9,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,9,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,9,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,9,7,7,0,,0
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,9,9,9,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,10,7,9,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,10,9,9,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,10,7,9,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,10,9,9,0,,0
+decline,B 库存已降为 40 件。,dynamic,10,7,9,0,,0
+decline,B 库存已降为 40 件。,round-robin,10,9,9,0,,0
+floor,B 库存已降为 32 件。,dynamic,10,7,9,0,,0
+floor,B 库存已降为 32 件。,round-robin,10,9,9,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,10,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,10,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,10,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,10,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,10,7,10,0,,0
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,10,9,9,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,11,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,11,9,9,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,11,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,11,9,9,0,,0
+decline,B 库存已降为 40 件。,dynamic,11,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,11,9,9,0,,0
+floor,B 库存已降为 32 件。,dynamic,11,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,11,9,9,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,11,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,11,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,11,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,11,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,11,7,10,0,,0
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,11,9,9,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,12,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,12,9,12,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,12,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,12,9,12,0,,0
+decline,B 库存已降为 40 件。,dynamic,12,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,12,9,12,0,,0
+floor,B 库存已降为 32 件。,dynamic,12,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,12,9,12,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,12,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,12,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,12,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,12,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,12,7,12,1,8,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,12,9,12,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,13,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,13,9,12,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,13,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,13,9,12,0,,0
+decline,B 库存已降为 40 件。,dynamic,13,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,13,9,12,0,,0
+floor,B 库存已降为 32 件。,dynamic,13,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,13,9,12,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,13,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,13,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,13,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,13,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,13,7,12,1,8,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,13,9,12,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,14,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,14,9,12,0,,0
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,14,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,14,9,12,0,,0
+decline,B 库存已降为 40 件。,dynamic,14,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,14,9,12,0,,0
+floor,B 库存已降为 32 件。,dynamic,14,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,14,9,12,0,,0
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,14,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,14,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,14,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,14,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,14,7,12,1,8,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,14,9,12,0,,0
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,15,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,15,9,15,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,15,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,15,9,15,1,8,400
+decline,B 库存已降为 40 件。,dynamic,15,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,15,9,15,1,8,400
+floor,B 库存已降为 32 件。,dynamic,15,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,15,9,15,1,0,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,15,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,15,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,15,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,15,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,15,7,12,1,8,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,15,9,15,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,dynamic,16,7,11,1,8,400
+stock,华东仓盘点发现商品 B 只剩下 40 件。,round-robin,16,9,15,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,dynamic,16,7,11,1,8,400
+count,商品 B 刚刚盘点，只有 40 件。,round-robin,16,9,15,1,8,400
+decline,B 库存已降为 40 件。,dynamic,16,7,11,1,8,400
+decline,B 库存已降为 40 件。,round-robin,16,9,15,1,8,400
+floor,B 库存已降为 32 件。,dynamic,16,7,11,1,0,400
+floor,B 库存已降为 32 件。,round-robin,16,9,15,1,0,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,dynamic,16,7,7,1,100,400
+withdraw,商品 B 只剩 40 件，别用这个数字。,round-robin,16,9,9,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,dynamic,16,7,7,1,100,400
+south,华南仓盘点发现商品 B 只剩下 40 件。,round-robin,16,9,9,1,100,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,dynamic,16,7,12,1,8,400
+mixed,商品 B 只剩 40 件，商品 A 的单件利润为 21 元。,round-robin,16,9,15,1,8,400

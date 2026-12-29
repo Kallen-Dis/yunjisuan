@@ -132,7 +132,7 @@ class Session:
             if kind == "message":
                 if any(x["metric"] == "stock" for x in claims):
                     current = parse_message(data["text"], self.catalog, self.constraints.region,
-                                            quantity=self.constraints.quantity, reports=reports)
+                                            quantity=self.constraints.quantity, reports=reports, coupon=self.constraints.coupon)
                     if current != (claims, unclear):
                         reports.clear()
                 region = self.constraints.region
@@ -144,11 +144,11 @@ class Session:
                     else:
                         data["separate_transit"] = 7 if separate_transit(data["text"], region, details=False) != notice else 2
                 pending = pending_notices(notice, region, reports, claims) & set(self.catalog.priority)
-                extra = partial_counts(data["text"], region, details=16)[1] & set(self.catalog.priority)
+                extra = partial_counts(data["text"], region, details=17)[1] & set(self.catalog.priority)
                 if extra - pending:
                     pending.update(extra)
-                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16):
-                        if detail == 16 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
+                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17):
+                        if detail == 17 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
                             data["partial_control"] = detail + 3
                             break
                 from .count_language import unresolved_recounts
@@ -165,12 +165,12 @@ class Session:
                     if policy >= 14:
                         prior_reports = []
                         parse_message(data["text"], self.catalog, self.constraints.region,
-                                      policy=policy, quantity=self.constraints.quantity, reports=prior_reports)
+                                      policy=policy, quantity=self.constraints.quantity, reports=prior_reports, coupon=self.constraints.coupon)
                         if prior_reports != reports:
                             continue
                     if (claims, unclear) == parse_message(
                             data["text"], self.catalog, self.constraints.region, policy=policy,
-                            quantity=self.constraints.quantity):
+                            quantity=self.constraints.quantity, coupon=self.constraints.coupon):
                         if policy > 1:
                             data["claim_policy"] = policy
                         break
@@ -185,7 +185,7 @@ class Session:
                 data["repeat_of"] = repeats
             refs = [ref for ref in links if ref]
             if (data.get("claim_policy", 1) >= 12 and
-                    (claims, unclear) != parse_message(data["text"], self.catalog, self.constraints.region, policy=data["claim_policy"])):
+                    (claims, unclear) != parse_message(data["text"], self.catalog, self.constraints.region, policy=data["claim_policy"], coupon=self.constraints.coupon)):
                 data["quantity_basis"] = self.fields["quantity"]
                 refs.insert(0, data["quantity_basis"])
             self.last_event = self.trace.add("event", data, refs)
@@ -245,7 +245,7 @@ class Session:
     def parse_event(self, event):
         if event["type"] == "message":
             return parse_message(event["message"], self.catalog, self.constraints.region,
-                                 quantity=self.constraints.quantity)
+                                 quantity=self.constraints.quantity, coupon=self.constraints.coupon)
         if event["type"] == "claim":
             claims = event["claims"]
             if not isinstance(claims, list):

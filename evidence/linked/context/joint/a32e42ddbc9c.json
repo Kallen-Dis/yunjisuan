@@ -1,0 +1,1564 @@
+{
+  "parent": {
+    "session": "a32e42ddbc9c",
+    "stock_sources": [
+      {
+        "event": "r0067",
+        "text": "B只剩100件",
+        "region": "华东",
+        "reports": [
+          {
+            "sku": "B",
+            "region": "华东",
+            "count": 100,
+            "recount": false
+          }
+        ],
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 100
+          }
+        ]
+      },
+      {
+        "event": "r0083",
+        "text": "B复点205件，刚又卖了12件",
+        "region": "华东",
+        "reports": [],
+        "claims": [],
+        "bounded": true,
+        "partial": 20
+      },
+      {
+        "event": "r0085",
+        "text": "华东仓商品B复点确认可售205件",
+        "region": "华东",
+        "reports": [
+          {
+            "sku": "B",
+            "region": "华东",
+            "count": 205,
+            "recount": true,
+            "verified": true
+          }
+        ],
+        "claims": [
+          {
+            "sku": "B",
+            "metric": "stock",
+            "claimed": 205
+          }
+        ]
+      }
+    ],
+    "anchor": "r0100",
+    "artifacts": {
+      "inventory": "r0020",
+      "pricing": "r0058",
+      "planner": "r0098"
+    },
+    "conditions": {
+      "region": "华东",
+      "quantity": 200,
+      "coupon": 3500,
+      "floor": 1500
+    },
+    "strategy": "dynamic",
+    "budget": 80,
+    "review_policy": 48,
+    "capacity_version": 1,
+    "confirmed_only": 5,
+    "comparison_version": 1,
+    "allocation_check": 1,
+    "trace_version": 1,
+    "coordination_version": 1,
+    "dispute_version": 3
+  },
+  "revision": 3,
+  "history": [
+    {
+      "event": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "held_sku": "B",
+          "hold": 32,
+          "coupon": 2000,
+          "extra": 1000,
+          "preference": "限两款，利润优先",
+          "slots": 3,
+          "budget": 900000,
+          "floor": 1500
+        }
+      },
+      "backup_control": 5,
+      "preference_control": 31,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [
+        {
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 6,
+            "messages": [
+              {
+                "role": "system",
+                "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+              },
+              {
+                "role": "user",
+                "content": "希望尽可能多赚一些"
+              },
+              {
+                "role": "assistant",
+                "content": "利润"
+              },
+              {
+                "role": "user",
+                "content": "折扣投入能少则少"
+              },
+              {
+                "role": "assistant",
+                "content": "省钱"
+              },
+              {
+                "role": "user",
+                "content": "几款尽量平均铺货"
+              },
+              {
+                "role": "assistant",
+                "content": "分散"
+              },
+              {
+                "role": "user",
+                "content": "明天的天气"
+              },
+              {
+                "role": "assistant",
+                "content": "未知"
+              },
+              {
+                "role": "user",
+                "content": "限两款，利润优先"
+              }
+            ]
+          },
+          "reply": "利润",
+          "inputs": 138,
+          "outputs": 2
+        }
+      ],
+      "upto": 47
+    },
+    {
+      "event": {
+        "kind": "choose",
+        "value": "saving"
+      },
+      "backup_control": 5,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 52
+    },
+    {
+      "event": {
+        "kind": "finish"
+      },
+      "backup_control": 5,
+      "mode": "local-llm",
+      "name": "qwen2.5-0.5b-instruct",
+      "calls": [],
+      "upto": 54
+    }
+  ],
+  "records": [
+    {
+      "seq": 1,
+      "id": "r0001",
+      "kind": "origin",
+      "data": {
+        "session": "a32e42ddbc9c",
+        "stock_sources": [
+          {
+            "event": "r0067",
+            "text": "B只剩100件",
+            "region": "华东",
+            "reports": [
+              {
+                "sku": "B",
+                "region": "华东",
+                "count": 100,
+                "recount": false
+              }
+            ],
+            "claims": [
+              {
+                "sku": "B",
+                "metric": "stock",
+                "claimed": 100
+              }
+            ]
+          },
+          {
+            "event": "r0083",
+            "text": "B复点205件，刚又卖了12件",
+            "region": "华东",
+            "reports": [],
+            "claims": [],
+            "bounded": true,
+            "partial": 20
+          },
+          {
+            "event": "r0085",
+            "text": "华东仓商品B复点确认可售205件",
+            "region": "华东",
+            "reports": [
+              {
+                "sku": "B",
+                "region": "华东",
+                "count": 205,
+                "recount": true,
+                "verified": true
+              }
+            ],
+            "claims": [
+              {
+                "sku": "B",
+                "metric": "stock",
+                "claimed": 205
+              }
+            ]
+          }
+        ],
+        "anchor": "r0100",
+        "artifacts": {
+          "inventory": "r0020",
+          "pricing": "r0058",
+          "planner": "r0098"
+        },
+        "conditions": {
+          "region": "华东",
+          "quantity": 200,
+          "coupon": 3500,
+          "floor": 1500
+        },
+        "strategy": "dynamic",
+        "budget": 80,
+        "review_policy": 48,
+        "capacity_version": 1,
+        "confirmed_only": 5,
+        "comparison_version": 1,
+        "allocation_check": 1,
+        "trace_version": 1,
+        "coordination_version": 1,
+        "dispute_version": 3
+      },
+      "refs": []
+    },
+    {
+      "seq": 2,
+      "id": "r0002",
+      "kind": "source_stock",
+      "data": {
+        "session": "a32e42ddbc9c",
+        "updates": [
+          {
+            "event": "r0067",
+            "text": "B只剩100件",
+            "region": "华东",
+            "reports": [
+              {
+                "sku": "B",
+                "region": "华东",
+                "count": 100,
+                "recount": false
+              }
+            ],
+            "claims": [
+              {
+                "sku": "B",
+                "metric": "stock",
+                "claimed": 100
+              }
+            ]
+          }
+        ]
+      },
+      "refs": [
+        "r0001"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "r0003",
+      "kind": "source_stock",
+      "data": {
+        "session": "a32e42ddbc9c",
+        "updates": [
+          {
+            "event": "r0083",
+            "text": "B复点205件，刚又卖了12件",
+            "region": "华东",
+            "reports": [],
+            "claims": [],
+            "bounded": true,
+            "partial": 20
+          }
+        ]
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 4,
+      "id": "r0004",
+      "kind": "stock_dispute",
+      "data": {
+        "sku": "B",
+        "region": "华东",
+        "counts": [],
+        "status": "pending",
+        "source": "r0003"
+      },
+      "refs": [
+        "r0003"
+      ]
+    },
+    {
+      "seq": 5,
+      "id": "r0005",
+      "kind": "source_stock",
+      "data": {
+        "session": "a32e42ddbc9c",
+        "updates": [
+          {
+            "event": "r0085",
+            "text": "华东仓商品B复点确认可售205件",
+            "region": "华东",
+            "reports": [
+              {
+                "sku": "B",
+                "region": "华东",
+                "count": 205,
+                "recount": true,
+                "verified": true
+              }
+            ],
+            "claims": [
+              {
+                "sku": "B",
+                "metric": "stock",
+                "claimed": 205
+              }
+            ]
+          }
+        ]
+      },
+      "refs": [
+        "r0003",
+        "r0004"
+      ]
+    },
+    {
+      "seq": 6,
+      "id": "r0006",
+      "kind": "stock_dispute",
+      "data": {
+        "sku": "B",
+        "region": "华东",
+        "counts": [
+          205
+        ],
+        "status": "resolved",
+        "source": "r0005"
+      },
+      "refs": [
+        "r0005",
+        "r0004"
+      ]
+    },
+    {
+      "seq": 7,
+      "id": "r0007",
+      "kind": "stock_import",
+      "data": {
+        "text": "无法确认可售数量，请区分已盘点的库存和预计到货量。华东仓商品 B 的库存数量尚未核实。华东仓商品 B 的库存争议已根据复点记录解除。",
+        "source": "a32e42ddbc9c"
+      },
+      "refs": [
+        "r0005",
+        "r0006"
+      ]
+    },
+    {
+      "seq": 8,
+      "id": "r0008",
+      "kind": "input",
+      "data": {
+        "kind": "conditions",
+        "value": {
+          "quantity": 400,
+          "held_sku": "B",
+          "hold": 32,
+          "coupon": 2000,
+          "extra": 1000,
+          "preference": "限两款，利润优先",
+          "slots": 3,
+          "budget": 900000,
+          "floor": 1500
+        }
+      },
+      "refs": [
+        "r0007"
+      ]
+    },
+    {
+      "seq": 9,
+      "id": "r0009",
+      "kind": "terms",
+      "data": {
+        "current": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 900000,
+          "floor": 1500,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": "限两款，利润优先"
+        },
+        "changes": [
+          "budget",
+          "coupon",
+          "extra",
+          "held_sku",
+          "hold",
+          "preference",
+          "quantity",
+          "slots"
+        ]
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 10,
+      "id": "rules",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "rules",
+        "json_pointer": "/rules",
+        "snapshot": "SIM-001",
+        "value": {
+          "regions": [
+            "华东",
+            "华南"
+          ],
+          "priority": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "defaults": {
+            "region": "华东",
+            "quantity": 200,
+            "coupon": 2000,
+            "min_margin": 1500
+          }
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 11,
+      "id": "r0011",
+      "kind": "dispatch",
+      "data": {
+        "role": "inventory",
+        "turn": 1,
+        "action": "复核仓库与预留",
+        "requested": "inventory",
+        "active": true
+      },
+      "refs": [
+        "r0008",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 12,
+      "id": "stock:A:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:A:华东",
+        "json_pointer": "/stock/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 360,
+          "reserved": 40,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 13,
+      "id": "r0013",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 300,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:A:华东",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 14,
+      "id": "stock:B:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:B:华东",
+        "json_pointer": "/stock/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 250,
+          "reserved": 30,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 15,
+      "id": "r0015",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 210,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:B:华东",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 16,
+      "id": "stock:C:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:C:华东",
+        "json_pointer": "/stock/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 140,
+          "reserved": 20,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 17,
+      "id": "r0017",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 110,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:C:华东",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 18,
+      "id": "stock:D:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:D:华东",
+        "json_pointer": "/stock/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 300,
+          "reserved": 30,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 19,
+      "id": "r0019",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 250,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:D:华东",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 20,
+      "id": "missing:E:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "missing:E:华东",
+        "json_pointer": null,
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "region": "华东",
+          "found": false
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 21,
+      "id": "r0021",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": null,
+        "status": "pending"
+      },
+      "refs": [
+        "missing:E:华东",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 22,
+      "id": "r0022",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "华东仓扣除预留后，各款可用数量为 A 300 件、B 178 件、C 110 件、D 250 件。商品 E 的库存待核实。",
+        "value": {
+          "A": {
+            "available": 300,
+            "free": 300,
+            "stock_ref": "r0013"
+          },
+          "B": {
+            "available": 210,
+            "free": 178,
+            "stock_ref": "r0015"
+          },
+          "C": {
+            "available": 110,
+            "free": 110,
+            "stock_ref": "r0017"
+          },
+          "D": {
+            "available": 250,
+            "free": 250,
+            "stock_ref": "r0019"
+          },
+          "E": {
+            "available": null,
+            "free": null,
+            "stock_ref": "r0021"
+          }
+        }
+      },
+      "refs": [
+        "r0011",
+        "r0013",
+        "r0015",
+        "r0017",
+        "r0019",
+        "r0021"
+      ]
+    },
+    {
+      "seq": 23,
+      "id": "r0023",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 2,
+        "action": "核算每件利润",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0008",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 24,
+      "id": "r0024",
+      "kind": "voucher",
+      "data": {
+        "sku": "A",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 25,
+      "id": "product:A",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:A",
+        "json_pointer": "/products/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "name": "无线鼠标",
+          "price": 9900,
+          "cost": 5000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 26,
+      "id": "r0026",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 7900,
+          "margin": 2100,
+          "formula": [
+            9900,
+            2000,
+            5000,
+            800
+          ],
+          "max_coupon": 2600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:A",
+        "r0024",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 27,
+      "id": "r0027",
+      "kind": "voucher",
+      "data": {
+        "sku": "B",
+        "coupon": 3000
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 28,
+      "id": "product:B",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:B",
+        "json_pointer": "/products/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "name": "USB 扩展坞",
+          "price": 12900,
+          "cost": 6500,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 29,
+      "id": "r0029",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 2600,
+          "formula": [
+            12900,
+            3000,
+            6500,
+            800
+          ],
+          "max_coupon": 4100,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:B",
+        "r0027",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 30,
+      "id": "r0030",
+      "kind": "voucher",
+      "data": {
+        "sku": "C",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 31,
+      "id": "product:C",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:C",
+        "json_pointer": "/products/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "name": "桌面音箱",
+          "price": 11900,
+          "cost": 5400,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 32,
+      "id": "r0032",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 3700,
+          "formula": [
+            11900,
+            2000,
+            5400,
+            800
+          ],
+          "max_coupon": 4200,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:C",
+        "r0030",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 33,
+      "id": "r0033",
+      "kind": "voucher",
+      "data": {
+        "sku": "D",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 34,
+      "id": "product:D",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:D",
+        "json_pointer": "/products/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "name": "笔记本支架",
+          "price": 8500,
+          "cost": 4200,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 35,
+      "id": "r0035",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 6500,
+          "margin": 1500,
+          "formula": [
+            8500,
+            2000,
+            4200,
+            800
+          ],
+          "max_coupon": 2000,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:D",
+        "r0033",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 36,
+      "id": "r0036",
+      "kind": "voucher",
+      "data": {
+        "sku": "E",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0008"
+      ]
+    },
+    {
+      "seq": 37,
+      "id": "product:E",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:E",
+        "json_pointer": "/products/4",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "name": "移动硬盘盒",
+          "price": 14900,
+          "cost": 7000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 38,
+      "id": "r0038",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 12900,
+          "margin": 5100,
+          "formula": [
+            14900,
+            2000,
+            7000,
+            800
+          ],
+          "max_coupon": 5600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:E",
+        "r0036",
+        "r0008"
+      ]
+    },
+    {
+      "seq": 39,
+      "id": "r0039",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "扣除优惠券、成本和费用后，各款单件利润为 A 21.00 元、B 26.00 元、C 37.00 元、D 15.00 元、E 51.00 元。",
+        "value": {
+          "A": {
+            "margin": 2100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0026"
+          },
+          "B": {
+            "margin": 2600,
+            "coupon": 3000,
+            "eligible": true,
+            "price_ref": "r0029"
+          },
+          "C": {
+            "margin": 3700,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0032"
+          },
+          "D": {
+            "margin": 1500,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0035"
+          },
+          "E": {
+            "margin": 5100,
+            "coupon": 2000,
+            "eligible": true,
+            "price_ref": "r0038"
+          }
+        }
+      },
+      "refs": [
+        "r0023",
+        "r0026",
+        "r0029",
+        "r0032",
+        "r0035",
+        "r0038"
+      ]
+    },
+    {
+      "seq": 40,
+      "id": "r0040",
+      "kind": "message",
+      "data": {
+        "role": "inventory",
+        "text": "商品 B 账面可售 210 件，盘点反馈为 205 件，扣除额外预留的 32 件后，本次最多分配 173 件。",
+        "value": {
+          "B": {
+            "count": 205,
+            "event": "r0085",
+            "snapshot": 210,
+            "held": 32,
+            "free": 173
+          }
+        }
+      },
+      "refs": [
+        "r0022",
+        "r0007",
+        "r0009"
+      ]
+    },
+    {
+      "seq": 41,
+      "id": "r0041",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 3,
+        "action": "检查上一提案或起草组合",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0008",
+        "r0022",
+        "r0039",
+        "rules",
+        "r0040"
+      ]
+    },
+    {
+      "seq": 42,
+      "id": "r0042",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "按盘点结果和预留量拟定分配方案，A 117 件、B 173 件、C 110 件。请核对券费。",
+        "value": {
+          "units": {
+            "C": 110,
+            "B": 173,
+            "A": 117
+          },
+          "quantity": 400,
+          "profit": 1102500,
+          "spend": 973000,
+          "peak": 173
+        }
+      },
+      "refs": [
+        "r0041"
+      ]
+    },
+    {
+      "seq": 43,
+      "id": "r0043",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 4,
+        "action": "反对超限方案并提出替代",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0008",
+        "r0042"
+      ]
+    },
+    {
+      "seq": 44,
+      "id": "r0044",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "券费超出 730.00 元。建议分配 A 290 件、C 110 件，券费为 8000.00 元。",
+        "value": {
+          "issues": [
+            "券费超出 730.00 元"
+          ],
+          "alternative": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "peer": null
+        }
+      },
+      "refs": [
+        "r0043"
+      ]
+    },
+    {
+      "seq": 45,
+      "id": "r0045",
+      "kind": "objective",
+      "data": {
+        "decision": {
+          "route": "ambiguous",
+          "goal": null,
+          "request": {
+            "model": "qwen2.5-0.5b-instruct",
+            "temperature": 0,
+            "max_tokens": 6,
+            "messages": [
+              {
+                "role": "system",
+                "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+              },
+              {
+                "role": "user",
+                "content": "希望尽可能多赚一些"
+              },
+              {
+                "role": "assistant",
+                "content": "利润"
+              },
+              {
+                "role": "user",
+                "content": "折扣投入能少则少"
+              },
+              {
+                "role": "assistant",
+                "content": "省钱"
+              },
+              {
+                "role": "user",
+                "content": "几款尽量平均铺货"
+              },
+              {
+                "role": "assistant",
+                "content": "分散"
+              },
+              {
+                "role": "user",
+                "content": "明天的天气"
+              },
+              {
+                "role": "assistant",
+                "content": "未知"
+              },
+              {
+                "role": "user",
+                "content": "限两款，利润优先"
+              }
+            ]
+          },
+          "reply": "利润",
+          "input_tokens": 138,
+          "output_tokens": 2
+        },
+        "offers": {
+          "saving": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "profit": {
+            "units": {
+              "C": 110,
+              "B": 100,
+              "A": 190
+            },
+            "quantity": 400,
+            "profit": 1066000,
+            "spend": 900000,
+            "peak": 190
+          },
+          "balance": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          }
+        }
+      },
+      "refs": [
+        "r0008",
+        "r0042",
+        "r0044"
+      ]
+    },
+    {
+      "seq": 46,
+      "id": "r0046",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 5,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0008",
+        "r0045"
+      ]
+    },
+    {
+      "seq": 47,
+      "id": "r0047",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "上架款数以活动条件为准。请核对最多上架款数，如需单品请设为 1。直接选择下方方案将按列出的商品和件数分配。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": null,
+          "pending": [
+            "E"
+          ],
+          "goal": null
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 173,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1066000,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0046",
+        "r0022",
+        "r0039"
+      ]
+    },
+    {
+      "seq": 48,
+      "id": "r0048",
+      "kind": "input",
+      "data": {
+        "kind": "choose",
+        "value": "saving"
+      },
+      "refs": [
+        "r0047"
+      ]
+    },
+    {
+      "seq": 49,
+      "id": "r0049",
+      "kind": "dispatch",
+      "data": {
+        "role": "pricing",
+        "turn": 6,
+        "action": "核对比较方案的适用条件",
+        "requested": "pricing",
+        "active": true
+      },
+      "refs": [
+        "r0048",
+        "r0047"
+      ]
+    },
+    {
+      "seq": 50,
+      "id": "r0050",
+      "kind": "message",
+      "data": {
+        "role": "pricing",
+        "text": "“总利润最高”候选不满足活动要求。该方案有 3 款商品，不符合“最多选两款”的上架款数要求。请调整组合条件，或明确选择符合要求的方案。",
+        "value": {
+          "excluded": "“总利润最高”候选不满足活动要求。该方案有 3 款商品，不符合“最多选两款”的上架款数要求。请调整组合条件，或明确选择符合要求的方案。"
+        }
+      },
+      "refs": [
+        "r0049"
+      ]
+    },
+    {
+      "seq": 51,
+      "id": "r0051",
+      "kind": "dispatch",
+      "data": {
+        "role": "planner",
+        "turn": 7,
+        "action": "汇总双方复核意见",
+        "requested": "planner",
+        "active": true
+      },
+      "refs": [
+        "r0048",
+        "r0050"
+      ]
+    },
+    {
+      "seq": 52,
+      "id": "r0052",
+      "kind": "message",
+      "data": {
+        "role": "planner",
+        "text": "建议分配 A 290 件、C 110 件，券费为 8000.00 元，预计总利润为 10160.00 元。商品 E 的库存尚未核实，本次不参与分配。",
+        "value": {
+          "choice": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "pending": [
+            "E"
+          ],
+          "goal": "saving"
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 173,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1066000,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0051",
+        "r0022",
+        "r0039"
+      ]
+    },
+    {
+      "seq": 53,
+      "id": "r0053",
+      "kind": "input",
+      "data": {
+        "kind": "finish"
+      },
+      "refs": [
+        "r0052"
+      ]
+    },
+    {
+      "seq": 54,
+      "id": "r0054",
+      "kind": "final",
+      "data": {
+        "plan": {
+          "units": {
+            "C": 110,
+            "A": 290
+          },
+          "quantity": 400,
+          "profit": 1016000,
+          "spend": 800000,
+          "peak": 290
+        },
+        "approved": true,
+        "comparison": null,
+        "pending": [
+          "E"
+        ],
+        "terms": {
+          "region": "华东",
+          "quantity": 400,
+          "coupon": 2000,
+          "extra": 1000,
+          "budget": 900000,
+          "floor": 1500,
+          "slots": 3,
+          "held_sku": "B",
+          "hold": 32,
+          "preference": "限两款，利润优先"
+        },
+        "bounds": {
+          "maximum": 400,
+          "minimum_spend": 800000,
+          "base_spend": 800000,
+          "capacity": {
+            "A": 300,
+            "B": 173,
+            "C": 110,
+            "D": 250
+          },
+          "pending": [],
+          "maximum_profit": 1066000,
+          "minimum_peak": 145
+        }
+      },
+      "refs": [
+        "r0052",
+        "r0053",
+        "r0022",
+        "r0039"
+      ]
+    }
+  ],
+  "turns": 7,
+  "closed": true,
+  "terms": {
+    "region": "华东",
+    "quantity": 400,
+    "coupon": 2000,
+    "extra": 1000,
+    "budget": 900000,
+    "floor": 1500,
+    "slots": 3,
+    "held_sku": "B",
+    "hold": 32,
+    "preference": "限两款，利润优先"
+  },
+  "options": {
+    "saving": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    },
+    "profit": {
+      "units": {
+        "C": 110,
+        "B": 100,
+        "A": 190
+      },
+      "quantity": 400,
+      "profit": 1066000,
+      "spend": 900000,
+      "peak": 190
+    },
+    "balance": {
+      "units": {
+        "C": 110,
+        "A": 145,
+        "D": 145
+      },
+      "quantity": 400,
+      "profit": 929000,
+      "spend": 800000,
+      "peak": 145
+    }
+  },
+  "goal": "saving",
+  "route": "manual",
+  "selected": {
+    "units": {
+      "C": 110,
+      "A": 290
+    },
+    "quantity": 400,
+    "profit": 1016000,
+    "spend": 800000,
+    "peak": 290
+  },
+  "paths": [],
+  "active": {
+    "inventory": "r0022",
+    "pricing": "r0039"
+  },
+  "conclusion": "r0054",
+  "stock_limits": {
+    "B": {
+      "count": 205,
+      "event": "r0085",
+      "snapshot": 210,
+      "held": 32,
+      "free": 173
+    }
+  }
+}

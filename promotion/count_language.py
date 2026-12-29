@@ -1754,14 +1754,107 @@ def _stock_prefix(text, region):
     return text
 
 
+_COUNT_CHANGE = re.compile(
+    rf"(?:后来|接着|之后|随后|后面|复点后|盘点后|刚才|刚刚|刚|又|还|已|已经|新|其中|有|被|订单|其他订单|另外|新增|再|多){{0,8}}"
+    rf"(?:(?:售出|售|卖出(?:去)?|卖掉|卖|订走|预订|出库|锁单|锁定|锁|占用|预留|扣掉|扣减|冻结|下单|发走|报损)(?:了)?"
+    rf"(?P<after>{_QUANTITY})件|(?P<before>{_QUANTITY})件"
+    rf"(?:又|刚|已|已经|被|其他订单|订单|刚刚)*(?:卖出(?:去)?|卖掉|售出|预订|订走|出库|锁单|锁定|占用|预留|冻结|下单|报损)(?:了)?)")
+_WITHDRAWN_TAIL = re.compile(
+    r"(?:我|我们)?(?:这次|刚才|本次|刚刚|上面|之前|前面|这个|该)?(?:的)?(?:盘点|复点|清点|库存|可售|报|数|点|计算|算)?"
+    r"(?:的)?(?:数据|结果|件数|数值|数字|数量|数|记录|信息)?"
+    r"(?:有误|不对|不准确|不准|作废|无效|算错|报错|记错|点错|数错|错|错了|有问题|不可信|不算数|错误)(?:了)?")
+_RECOUNT_AREA = re.compile(
+    r"(?:这|那|指|说|这是指|这个|这批|刚才|上述|上面|这里|前面|该|数据|数量|库存|复点|盘点|说的|指的|报的|的|其实|是|来自|属于)*"
+    r"(华东|华南|华北|华中|东北|西南|西北)(?:仓库|仓)?(?:的)?(?:数据|数量|库存|结果|记录|数字|盘点结果|复点结果)?")
+_AFTER_COUNT = re.compile(
+    rf"(?P<subject>[^、，,。；;！!？?\n（）()]{{1,65}}?)(?P<qty>{_QUANTITY})\s*件(?:了)?\s*"
+    r"(?=[，,。；;（(]\s*(?P<tail>[^，,。；;！!？?\n（）()]+)(?=[，,。；;！!）)\n]|$))")
+
+
+def _recount_tail(text, region):
+    """Bind a follow-up to one stock count. Never compute a new balance from a sale."""
+    from .claims import WIDTH
+    from .speech import cn
+    waiting = set()
+
+    def scope(match):
+        tail_end = match.end("tail")
+        head = re.sub(r"\s+", "", match["subject"].translate(WIDTH))
+        skus = re.findall(r"(?<![A-Za-z0-9])([A-Za-z](?:\d{5})?)(?![A-Za-z0-9])", head)
+        if (len(skus) != 1 or not re.search(r"盘点|复点|清点|可售|库存|只剩|剩余|还剩|盘库", head)
+                or re.search(r"预计|计划|假设|假如|如果|昨天|昨日|是否|明天|下周|听说|据说|限量", head)):
+            return None
+        sku = skus[0].upper()
+        note = re.sub(r"^(?:不过|但是|但|可是|然而)", "", re.sub(r"\s+", "", match["tail"].translate(WIDTH)))
+        earlier = re.split(r"[。！？!?]", text[:match.start()])[-1]
+        areas = re.findall(r"华东|华南|华北|华中|东北|西南|西北", earlier + head)
+        area = areas[-1] if areas else region
+        label = _RECOUNT_AREA.fullmatch(note)
+        if label:
+            if label[1] != region or area != region:
+                return (f"{label[1]}仓商品{sku}库存{match['qty']}件" if not areas else "仓库归属待核实"), tail_end
+            return None
+        if area != region:
+            return None
+        change = _COUNT_CHANGE.fullmatch(note)
+        if change:
+            # Preserve the existing itemised breakdown and warehouse scope.
+            if _SUBTOTAL.fullmatch(note) and not re.search(r"又|刚|卖|售出|出库|下单", note):
+                return None
+            amount = cn(change["before"] or change["after"])
+            if amount == 0:
+                return None
+            # Keep a separately stated, consistent final net count. If the figures
+            # conflict, require a fresh check instead of accepting the first one.
+            after = re.match(r"[，,；;。]\s*([^，,。；;！!？?\n]+)(?=[，,。；;！!\n]|$)", text[tail_end:])
+            net = _REMAINDER.fullmatch(re.sub(r"\s+", "", after[1].translate(WIDTH))) if after else None
+            initial = cn(match["qty"].translate(WIDTH))
+            if net and amount is not None and initial is not None and cn(net[1]) == initial - amount:
+                return f"{area}仓商品{sku}复点后可售{net[1]}件", tail_end + after.end()
+        elif not ((_WITHDRAWN_TAIL.fullmatch(note) and not _INVALID_COUNT.fullmatch(note)
+                   and not _CANCEL.fullmatch(note))
+                  or re.fullmatch(r"(?:还|另)?有?[0-9一二两三四五六七八九十百千]+件(?:还|尚)?(?:没|未|没有)(?:扣除|扣减|扣掉|扣去|扣)", note)
+                  or re.fullmatch(
+                r"(?:还|尚|仍)?(?:没|未|没有|需|需要|要|待)(?:再)?(?:扣除|扣减|扣掉|扣去|扣)"
+                r"(?:已|被|订单|其他|已锁|锁定|冻结|占用|预留|售出|卖出|在途|报损|安全库存|量|的|件|[0-9一二两三四五六七八九十百千])+", note)):
+            return None
+        waiting.add(sku)
+        # Keep a warehouse heading attached to the remaining products.
+        header = re.match(r"^(?:(?:华东|华南)(?:仓库|仓)?)?(?:盘点|复点|清点)(?:后|结果)?[:：]", head)
+        if header and re.match(r"[，,]\s*(?:商品)?[a-zA-ZＡ-Ｚａ-ｚ]", text[tail_end:]):
+            return f"{header[0]}{sku}未核实。{header[0]}", tail_end + 1
+        return f"{area}仓商品{sku}库存待核实", tail_end
+
+    # Peek at the next clause. It can itself start an unrelated recount.
+    chunks, end = [], 0
+    for match in _AFTER_COUNT.finditer(text):
+        if match.start() < end:
+            continue
+        replacement = scope(match)
+        if replacement:
+            value, stop = replacement
+            chunks.extend((text[end:match.start()], value))
+            end = stop
+    return "".join(chunks) + text[end:], waiting
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
     if details >= 16 and not separate_only:
         text = _stock_prefix(text, region)
+    follow_up = set()
+    if details >= 17 and not separate_only:
+        text, follow_up = _recount_tail(text, region)
+        # A separate hypothetical sale is not a correction to a firm count.
+        text = re.sub(
+            rf"((?:盘点|复点|清点)[^，,。；;？?\n]{{0,26}}{_QUANTITY}\s*件)[，,]\s*"
+            rf"(?:(?:假如|如果|假设)(?:再)?(?:卖|售出|卖出)(?:了)?\s*{_QUANTITY}\s*件(?:呢)?[？?]?"
+            rf"|还(?:可以|能)卖\s*{_QUANTITY}\s*件吗[？?]?)\s*$", r"\1", text)
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
                                   depletion=details >= 16)
                     if details >= 9 and not separate_only else set())
+    status_holds.update(follow_up)
     if "件" not in text:
         return text, status_holds
     if details >= 14 and not separate_only:

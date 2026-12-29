@@ -2,6 +2,8 @@
 
 在仓库根目录运行 `python -B -m promotion.linked_check`。使用自带的商品数据和存档，无需配置模型。运行 `python -B -m unittest discover -s tests -p test_linked.py` 可单独检查跨页面更新、两次盘点、撤回、旧页提交和记录复核。
 
+[券额、复点与限选款数](context/README.md)列出券额不一致、盘点后又有销售及组合限选两款时的判断依据。
+
 ## 库存消息与发布状态
 
 [测试用例](../../promotion/review_cases.py)包含32条消息，每条分别使用动态调度和固定轮询。每次从相同的初始状态开始。

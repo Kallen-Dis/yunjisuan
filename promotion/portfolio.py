@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 30
+PREFERENCE_VERSION = 31
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -217,7 +217,7 @@ def backup_limits(req, *, version=PREFERENCE_VERSION):
     ceiling = req.budget
     if not allowed(sizes[0], ceiling):
         ceiling = ceiling - 1 if allowed(sizes[0], 1) else 0
-    note = _hard_aliases(req.preference) if version >= 29 else req.preference
+    note = _hard_aliases(req.preference, version) if version >= 29 else req.preference
     restrictions = voucher_rules(note) if version >= 28 else set()
     if len(sizes) != req.slots or ceiling != req.budget or restrictions:
         return sizes, ceiling, restrictions
@@ -293,15 +293,15 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION):
     return best
 
 
-def check_other_allocations(cat, req, rows):
+def check_other_allocations(cat, req, rows, *, version=PREFERENCE_VERSION):
     """Test full-volume feasibility only. Never authorize the witness as a ranked offer."""
-    limits = backup_limits(req)
-    if not limits or preference_guard(req.preference) == "terms" or re.search(
+    limits = backup_limits(req, version=version)
+    if not limits or preference_guard(req.preference, version=version) == "terms" or re.search(
             r"[?？]|吗|能否|是否|举例|例如|假设|如果|假如|撤回|取消|不强求|不要求|作废|请问", req.preference):
         return None
-    trial = constrained_backup(req, rows, limits)
+    trial = constrained_backup(req, rows, limits, version=version)
     if not trial or trial["quantity"] != req.quantity or assortment_warning(
-            req.preference, trial, budget=req.budget, terms=req):
+            req.preference, trial, budget=req.budget, terms=req, version=version):
         return None
     verify(cat, req, trial)
     if any(n > (rows[k]["free"] or 0) for k, n in trial["units"].items()):
@@ -919,7 +919,44 @@ def _spending_warning(text, plan, budget):
     return None
 
 
-def _hard_aliases(text):
+def _limit_clause(clause):
+    """Normalize explicit instructions, not hypotheticals or soft preferences."""
+    size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
+    head = r"(?:商品|产品)?(?:上架|参与|参加活动|选用|使用|活动)?(?:商品|产品)?(?:款数|种类|数量)?"
+    limit = r"(?:最多|至多|最大|最高)" + head + r"(?:为|是|[:：])"
+    fixed = re.fullmatch(limit + size, clause)
+    if fixed:
+        return f"最多选{fixed[1]}款"
+    cap = re.fullmatch(head + r"(?:的)?(?:上限|限于|限|控制在|最多为|至多为)"
+                       r"(?:为|是|只|选择|使用|选用|上架|选|用|上|到|[:：])?" + size + r"(?:以内|之内|为限)?", clause)
+    if cap:
+        return f"最多选{cap[1]}款"
+    exact = re.fullmatch(r"(?:就选|就用|只选|只用|选定|限定为|固定为|只上|必须上|必须选|必须用)" + size
+                         + r"(?:就行|即可|就够了)?", clause)
+    exact = exact or re.fullmatch(r"(?:上架|选择|使用|安排|选|用|上)" + size + r"(?:就行|即可|就够了)", clause)
+    if exact:
+        return f"只选{exact[1]}款"
+    if re.fullmatch(r"(?:必须|务必|严格|一定要)?" + size + r"(?:严格|必须|务必)?(?:平摊|均分|等分)", clause):
+        return "严格均分"
+    voucher = r"((?:额外|追加|通用)(?:优惠)?券|追加补贴|额外补贴)"
+    disabled = re.fullmatch(r"(?:禁用|停用|禁止|关闭|不再使用)" + voucher, clause)
+    disabled = disabled or re.fullmatch(voucher + r"(?:一律|全部)?(?:禁用|停用|关闭|不发|不使用|禁止使用)", clause)
+    if disabled:
+        return "不发通用券" if disabled[1].startswith("通用") else "不发追加券"
+    budget = r"(?:券费|优惠券|发券)?预算"
+    ban = r"(?:不能|不要|不可|不允许|不得|禁止|别|不许|不准)"
+    if re.fullmatch(ban + r"(?:再)?(?:追加|增加|额外发放?)(?:任何|额外的?)?(?:补贴|优惠券|券)", clause):
+        return "不发追加券"
+    spend = r"(?:(?:全部|都|全)?(?:用尽|花尽|耗尽|用光|花光|用完|花完|用满)|(?:全部|都|全)(?:花|用)(?:掉|了))"
+    if re.fullmatch(budget + ban + spend + "|" + ban + spend + budget + "|" +
+                    ban + "(?:把|将)" + budget + spend, clause):
+        return "预算不能用完"
+    if re.fullmatch(budget + r"(?:必须|务必|一定要|需要|要)" + spend, clause):
+        return "必须用完预算"
+    return None
+
+
+def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
     if re.search(r"撤回|作废|改口|说错|算了|改主意|取消(?:这|刚才|上述|上面|之前|前面|限制|要求)", text):
@@ -936,6 +973,12 @@ def _hard_aliases(text):
         parts = re.split(r"([,。;!]|但是|并且|而且|且|同时|但)", sentence)
         for i in range(0, len(parts), 2):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
+            if version >= 31:
+                normalized = _limit_clause(clause)
+                if normalized:
+                    parts[i] = normalized
+                    changed = True
+                    continue
             if re.fullmatch(rf"(?:必须|一定要|严格)?(?:{count}(?:必须|一定要|严格)?(?:平分|平均分配)|"
                             rf"(?:平分|平均分(?:配)?|均分)给{count})", clause):
                 parts[i] = "严格均分"
@@ -992,7 +1035,7 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
     import unicodedata
     q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     if version >= 29:
-        q = _hard_aliases(q)
+        q = _hard_aliases(q, version)
     size = len(plan["units"])
     if version >= 26 and _requires_all_products(q):
         return None  # The terms guard requests clarification for every option.
@@ -1102,7 +1145,7 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     """Distinguish requests for figures and extra conditions from a ranking."""
     import unicodedata
     if version >= 29:
-        text = _hard_aliases(text)
+        text = _hard_aliases(text, version)
     if version >= 30:
         # Count and positive-balance checks use the actual allocation. Leave
         # compound requests with any other condition for clarification.
@@ -1569,7 +1612,7 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         if warnings:
             decision["excluded"] = warnings
             if len(warnings) == len(options):
-                trial = check_other_allocations(cat, req, rows)
+                trial = check_other_allocations(cat, req, rows, version=preference_version)
                 decision.update(trial=trial, explanation=allocation_note(req, trial))
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.

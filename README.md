@@ -143,6 +143,8 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 - `python -B -m promotion.repeated_check` 逐条复算 24 次单品实测和 6 次组合实测。回放不请求模型。
 - 配置好本地模型后重新实测，使用 `python -B -m promotion compare --local-model "模型目录" --repeat 3 --max-turns 9 --out runs/repeats`。三种表述的组合实测使用 `python -B -m promotion.review_variants --local-model "模型目录" --out runs/wording`，每次指定未创建的输出目录。
 
+[券额、复点与限选款数](evidence/linked/context/README.md)记录了两种调度下从单品到组合的完整会话。
+
 ## 从单品群聊接续组合促销
 
 基础五款会话生成初稿后，在消息框上方点“组合协作”。可修改目标、地区、券费、额外预留和偏好。原单品会话保留，组合讨论按进入时的快照单独存档，未确认的组合在重新打开时会核查单品群聊新增的盘点记录，其他活动条件仍以组合页为准。已确认的组合保留原记录。每个单品会话对应一条组合讨论，重新试验可新建会话。侧栏“组合试算”供单次计算。

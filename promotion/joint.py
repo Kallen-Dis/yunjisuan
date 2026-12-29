@@ -559,7 +559,7 @@ class Meeting:
                         for p in self.options.values()] if version >= 26 else []
             if warnings and all(warnings):
                 if version >= 30:
-                    trial = check_other_allocations(self.cat, q, self.confirmed_rows(self.rows))
+                    trial = check_other_allocations(self.cat, q, self.confirmed_rows(self.rows), version=version)
                     if trial:
                         capacity.verify_limits(trial, self.caps)
                     text = allocation_note(q, trial)
@@ -949,7 +949,7 @@ class Meeting:
         q = self.req
         reports = []
         claims, unclear = parse_message(text, self.cat, q.region, policy=policy,
-                                        reports=reports if self.guard else None)
+                                        reports=reports if self.guard else None, coupon=q.discount)
         before = self.excluded()
         decisions = []
         if self.parent.get("dispute_version"):
@@ -1261,8 +1261,8 @@ class Meeting:
         # Preserve pre-upgrade turns. Fresh messages in reopened discussions
         # use today's grammar and record it without rewriting the old snapshot.
         version = {}
-        backup = 3 if tape.saved is None else tape.saved.get("backup_control", 0)
-        require(type(backup) is int and backup in (0, 1, 2, 3), "未知替代方案核验版本")
+        backup = 5 if tape.saved is None else tape.saved.get("backup_control", 0)
+        require(type(backup) is int and backup in (0, 1, 2, 3, 5), "未知替代方案核验版本")
         self.strict_review = bool(backup)
         self.review_version = 26 + max(1, backup)
         stock_control = tape.stock_control if tape.saved is None else tape.saved.get("stock_control", 0)

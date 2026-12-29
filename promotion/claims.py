@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 46
+CLAIM_POLICY = 49
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -372,7 +372,81 @@ def change_request(clause, sku, subjects, catalog, quantity):
     return dict(sku=sku, metric="quantity", claimed=target)
 
 
-def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, reports=None):
+def _coupon_context(q, number):
+    """Bind an explicit change to its destination, never the previous face value."""
+    unit = r"(?:元|块钱?|圆)"
+    label = r"(?:优惠|通用|满减)?券(?:面额|面值|面金额|面|额|金额)?"
+    change = r"(?:改|调整|调|换|提高|降低|提|降|升|加|减|变)(?:为|成|到|至)"
+    transition = re.compile(
+        rf"(?:把|将)?{label}(?:从|由){number}{unit}?{change}({number}){unit}?(?![.\d])"
+        rf"(?=(?:以|之)?后|时|的情况下|[,，。;；]|$)")
+    q = transition.sub(r"券额为\g<1>元", q)
+    # A bare number is a face value only with an explicit coupon label and a boundary.
+    shorthand = re.compile(
+        rf"{label}(?:{change}|为|是|[:：])?({number}){unit}?(?=(?:以|之)?后|时|的情况下|[,，。;；]|$)")
+    q = shorthand.sub(r"券额为\g<1>元", q)
+    if re.search(rf"{label}(?:从|由){number}|{label}{change}|券前|满{number}{unit}?减{number}", q):
+        return q, True
+    return q, False
+
+
+def _check_coupon(text, claims, unclear, coupon, *, policy):
+    """A statement about a different discount is not evidence under today's terms."""
+    explain = policy >= 48
+    from .speech import cn
+    q = re.sub(r"\s+", "", text.translate(WIDTH))
+    if "券" not in q or not any(c["metric"] == "margin" for c in claims):
+        return claims, unclear
+    number = r"(?:\d{1,12}(?:\.\d{1,2})?|[零一二三四五六七八九十百千万两]{1,12})"
+    contextual = policy >= 49
+    q, ambiguous = _coupon_context(q, number) if contextual else (q, False)
+    amount = re.compile(
+        rf"(?<![\d.])({number})(?:元|块钱?|圆)?(?:的)?(?:优惠|通用|满减)?券"
+        rf"|(?:优惠|通用|追加|满减)?券(?:面额|面值|面|额|金额)?(?:改为|调整为|调整到|改成|调到|调为|调成|提高到|为|是|用|发|[:：])?({number})(?:元|块钱?|圆)(?![\d.])")
+    amounts = {None} if ambiguous else set()
+    for match in amount.finditer(q):
+        raw = match[1] or match[2]
+        whole, _, decimal = raw.partition(".")
+        integer = cn(whole)
+        amounts.add(None if integer is None else integer * 100 + int(decimal.ljust(2, "0")))
+    if re.search(r"不(?:使用|发|用)(?:优惠|通用)?券|无券|未用券", q):
+        amounts.add(0)
+    if not amounts and not re.search(r"改券|调券|发券前|用券前|换券|券额变化|另一张券", q):
+        return claims, unclear
+    kept, held = [], []
+    for claim in claims:
+        sku = claim["sku"]
+        basis = coupon(sku) if callable(coupon) else coupon
+        if claim["metric"] == "margin" and (basis is None or amounts != {basis}
+                or re.search(r"追加券|叠加|额外补贴|改券前|换券前|发券前|用券前", q)):
+            held.append(sku)
+        else:
+            kept.append(claim)
+    if explain:
+        # A complete coupon qualifier supplies context, not an independent claim.
+        def qualifier(part):
+            plain = re.sub(r"\s+", "", part["text"].translate(WIDTH))
+            if contextual:
+                plain, _ = _coupon_context(plain, number)
+            return (part["reason"] == "请用肯定陈述写明商品、指标和数值"
+                    and amount.search(plain)
+                    and re.fullmatch(r"(?:在|按)?(?:发放?|使用|用|按|采用)?@(?:时|后|的情况下)?",
+                                     amount.sub("@", plain)))
+        unclear = [part for part in unclear if not qualifier(part)]
+    if held:
+        names = "、".join(dict.fromkeys(held))
+        reason = f"商品 {names} 的利润说法涉及不同或不明确的券额，暂不采纳。请核对活动条件后再确认利润"
+        if not explain:
+            unclear = [part for part in unclear if "券" not in part["text"] or part["text"] == text]
+        elif not callable(coupon) and coupon is not None and len(amounts) == 1 and None not in amounts and coupon not in amounts:
+            stated = next(iter(amounts))
+            reason = (f"消息按 {stated/100:.2f} 元券计算，当前活动使用 {coupon/100:.2f} 元券。"
+                      f"券额不同，商品 {names} 的利润暂不采纳")
+        unclear.append(dict(text=text, reason=reason))
+    return kept, unclear
+
+
+def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, reports=None, coupon=None):
     """Keep the area through a coordinated list; never infer across messages."""
     if policy >= 14:
         from .stock_alerts import count_headers
@@ -463,6 +537,18 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
         for item in unclear:
             if item["reason"] == "请明确单一活动地区":
                 item["reason"] = "请说明这个件数是仓库的可售库存，还是本次活动的限量"
+    if policy >= 47:
+        if policy >= 48 and "件" in source_text:
+            from .count_language import _recount_tail
+            _, affected = _recount_tail(source_text, region)
+            if affected:
+                names = "、".join(sorted(affected))
+                unclear = [part for part in unclear if not (
+                    part["text"] == source_text.strip()
+                    and part["reason"] == "无法确认可售数量，请区分已盘点的库存和预计到货量")]
+                unclear.append(dict(text=source_text, reason=(
+                    f"商品 {names} 的盘点数与补充信息不一致。请重新核对{region}仓当前可售件数")))
+        return _check_coupon(source_text, claims, unclear, coupon, policy=policy)
     return claims, unclear
 
 
