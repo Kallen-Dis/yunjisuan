@@ -1,6 +1,6 @@
 # 方案 B 从首版到当前版的改动
 
-[当前 B 源码](https://github.com/Kallen-Dis/yunjisuan/tree/97c20ef68bce36a0c4c2710f42192fe42187b5f6) · [实验报告 PDF](https://github.com/Kallen-Dis/yunjisuan/blob/97c20ef68bce36a0c4c2710f42192fe42187b5f6/output/pdf/experiment-report.pdf) · [四版逐例对照](B-cases.md) · [全部文件差异](https://github.com/Kallen-Dis/yunjisuan/compare/2ba948cd76056f960c2e3f335e87fed7e5d6143c...97c20ef68bce36a0c4c2710f42192fe42187b5f6) · [早期 50 项清单](#archive)
+**[改进对照清单（首版 B 至当前 B）](%E6%94%B9%E8%BF%9B%E5%AF%B9%E7%85%A7%E6%B8%85%E5%8D%95.md)** · [当前 B 源码](https://github.com/Kallen-Dis/yunjisuan/tree/97c20ef68bce36a0c4c2710f42192fe42187b5f6) · [实验报告 PDF](https://github.com/Kallen-Dis/yunjisuan/blob/97c20ef68bce36a0c4c2710f42192fe42187b5f6/output/pdf/experiment-report.pdf) · [四版逐例对照](B-cases.md) · [全部文件差异](https://github.com/Kallen-Dis/yunjisuan/compare/2ba948cd76056f960c2e3f335e87fed7e5d6143c...97c20ef68bce36a0c4c2710f42192fe42187b5f6) · [早期 50 项清单](#archive)
 
 对照起点是 [12 月 22 日首次上传的 B](https://github.com/Kallen-Dis/yunjisuan/commit/2ba948cd76056f960c2e3f335e87fed7e5d6143c)。旧清单引用的是 [12 月 23 日的 B](https://github.com/Kallen-Dis/yunjisuan/commit/0971c35c03226ac70df273670592ce9ddd69011a)，当时已经修复了复点问题。下表直接比较首版、旧清单版和[当前 B](https://github.com/Kallen-Dis/yunjisuan/commit/97c20ef68bce36a0c4c2710f42192fe42187b5f6)。这份对照供组内验收，报告与运行记录在 [PR #3](https://github.com/Kallen-Dis/yunjisuan/pull/3)。
 
@@ -60,7 +60,9 @@
 
 ## 历史对照 · 原系统与早期 A、B
 
-以下 50 项、截图、测试数和交互包保留当时的版本，基准为首次整合后的 `32b3830`。要复现上面的当前版结果，请使用[当前 B 的源码](https://github.com/Kallen-Dis/yunjisuan/archive/a4ac31f0c7c02e120f650e81b12a99fd5d8e75a0.zip)。
+从首版 B 到当前 B 的改动见[改进对照清单](%E6%94%B9%E8%BF%9B%E5%AF%B9%E7%85%A7%E6%B8%85%E5%8D%95.md)，包括最近修复的 6 组情况。
+
+以下 50 项、截图、测试数和交互包保留当时的版本，基准为首次整合后的 `32b3830`。要复现上面的当前版结果，请使用[当前 B 的源码](https://github.com/Kallen-Dis/yunjisuan/archive/97c20ef68bce36a0c4c2710f42192fe42187b5f6.zip)。
 
 [共有改进 01–30](#common) · [组合扩展 31–50](#plus) · [下载早期交互对照包](https://raw.githubusercontent.com/Kallen-Dis/yunjisuan/ed29699a14c7f98792bd0f8f14ca9d0eb5ef6a89/review/compare.zip) · [查看复核记录](logs/)
 
