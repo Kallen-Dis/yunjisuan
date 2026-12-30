@@ -235,6 +235,85 @@ def amount(key, cents):
     return f"{cents} 件" if key == "peak" else f"{cents/100:.2f} 元"
 
 
+def last_outage(session, text):
+    """Resolve an omitted subject only within an uninterrupted single-SKU trial."""
+    if (not session.history or session.pending_sources or not session.selected
+            or session.history[-1]["event"]["kind"] != "message"
+            or session.history[-1]["upto"] != len(session.trace.records) - 1):
+        return None
+    # No new SKU, values, warehouse, named goal or edits. A short question
+    # about the selected plan itself must still use the ordinary totals path.
+    if not re.fullmatch(
+            r"(?:那(?:么)?|这样|这么算|这种情况下|按刚才(?:的|那种)(?:分配|情况|方案|结果)|"
+            r"刚才(?:的|那种)(?:分配|情况|方案|结果)|按这个(?:结果|分配)|(?=还差多少件))"
+            r"[,，]?[\u4e00-\u9fff]{1,30}[?？]?", text):
+        return None
+    if (re.search(r"当前|实际|原方案|原分配|原价|原先|原来的?(?:利润|券费|分配|方案)|换|断供|缺货|没货|卖光|库存|调整|改|另|撤|恢复|"
+                  r"如果|假设|万一|要是|若|取消|不发|停|追加|预留|上限|上架|预算|达标|最低|最高|"
+                  r"优先|分散|平均|每|单件|单价|利润率|发货|配送|运费|税|成本|收入|售价|订单|"
+                  r"明天|时间|折扣|退款|翻倍|客单|人工|降价|涨价|[零一二两三四五六七八九十百千]+[件元款折]", text)
+            or not re.search(r"利润|赚|挣|到手|落袋|花|掏|券费|发券|贴|钱|开销|支出|"
+                             r"几件|多少件|缺口|够|凑|补齐|能完成|交付|顶得住", text)):
+        return None
+    start = session.history[-2]["upto"] if len(session.history) > 1 else 0
+    turn = session.trace.records[start:session.history[-1]["upto"]]
+    if not turn or turn[-1]["id"] != session.last or turn[-1]["kind"] != "message":
+        return None
+    route = next((r for r in turn if r["kind"] == "question_route"), None)
+    if not route or not route["data"].get("reviewer"):
+        return None
+    sku, goal = route["data"].get("sku"), route["data"].get("outage_goal")
+    if sku not in session.selected["units"] or goal not in NAMES or goal == "current":
+        return None
+    # The witness must be an actual inventory result, not a model label.
+    if any(r["kind"] == "message" and r["data"].get("role") == "inventory"
+           and isinstance(r["data"].get("value"), list) and len(r["data"]["value"]) == 1
+           and r["data"]["value"][0].get("sku") == sku for r in turn):
+        return sku, goal, route["id"]
+    return None
+
+
+def explain_outage(session, sku, goal, text):
+    """Reconcile the requested trial totals or their changes, item by item."""
+    if not re.search(r"为什么|为何|(?:怎么|如何)(?:计?算|得)|差在哪|原因|算法", text):
+        return ""
+    current = session.selected
+    trial, = session.outage_cases(sku, goal=goal)
+    other = trial["backup"]
+    if not other:
+        return ""
+    cost = re.search(r"券费|补贴|花|掏|发券|开销|支出", text)
+    profit = re.search(r"利润|赚|挣|到手|落袋", text)
+    fields = [f for f, wanted in (("spend", cost), ("profit", profit)) if wanted]
+    if not fields:
+        return ""
+    change = re.search(r"差额|差在哪|变化|减少|增加|下降|上升|多[花掏赚付贴挣]|少[花掏赚付贴挣]|省|为什么|为何|原因", text)
+    return "".join(_item_math(session, other, current if change else None, f) for f in fields)
+
+
+def _item_math(session, other, current, field):
+    key = "margin" if field == "profit" else "coupon"
+    if current is None:
+        rows = [(item, n, session.rows[item][key]) for item, n in sorted(other["units"].items())]
+        total = sum(n * unit for _, n, unit in rows)
+        if total != other[field]:
+            raise ValueError("逐款复算与方案总额不符。")
+        terms = " + ".join(f"{item}（{n} 件 × {unit / 100:.2f} 元/件）" for item, n, unit in rows)
+        return f"替代方案的{FIELDS[field]}为 {terms} = {total / 100:.2f} 元。"
+    changes = []
+    total = 0
+    for item in sorted(set(current["units"]) | set(other["units"])):
+        units = other["units"].get(item, 0) - current["units"].get(item, 0)
+        if units:
+            delta = units * session.rows[item][key]
+            total += delta
+            changes.append(f"{item} {'多' if units > 0 else '少'} {abs(units)} 件"
+                           f"（{delta / 100:+.2f} 元）")
+    if total != other[field] - current[field]:
+        raise ValueError("逐款复算与方案差额不符。")
+    return f"按商品分解{FIELDS[field]}差额，" + "，".join(changes) + "。"
+
+
 def compare(session, tape, operands, *, direct_totals=False):
     keys, question, explicit, soft = operands
     first, second = keys

@@ -60,6 +60,86 @@ class OutageFollowupTests(unittest.TestCase):
             again.step(turn["event"], ReplyTape(None, turn))
         self.assertEqual(again.dump(), s.dump())
 
+    def ask(self, s, text, vote="元"):
+        original = deepcopy(s.selected)
+        s.step(dict(kind="message", value=text), ReplyTape(UnitVote(vote)))
+        self.assertEqual(original, s.selected)
+        return s.trace.records[-1]["data"]["text"]
+
+    def test_follow_up_keeps_the_last_sku_and_objective(self):
+        for strategy in ("dynamic", "round-robin"):
+            for goal, expected in (("利润优先", "8900.00"), ("券费最低", "7800.00"), ("分散供货", "8000.00")):
+                s = self.meeting(strategy)
+                self.step(s, "choose", "profit")
+                self.ask(s, f"如果C断供，仍按{goal}分配，预计利润是多少？", "财务")
+                for q, vote in (("那还能交付多少件？", "元"), ("那利润呢？", "件"),
+                                ("那券费和利润分别是多少？", "未知")):
+                    answer = self.ask(s, q, vote)
+                    self.assertIn("商品 C 断供", answer)
+                    if "利润" in q:
+                        self.assertIn(expected, answer)
+                self.assertEqual(s.history[-1]["calls"], [])
+                self.step(s, "finish")
+                self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                self.replay(s)
+
+    def test_follow_up_explains_net_change_and_stops_on_reselection(self):
+        s = self.meeting()
+        self.step(s, "choose", "profit")
+        self.ask(s, "如果A被买光了，余下的货够不够？", "件")
+        answer = self.ask(s, "那为什么少赚了？")
+        for expected in ("9520.00", "1140.00", "-3990.00", "+2850.00"):
+            self.assertIn(expected, answer)
+        self.step(s, "choose", "saving")
+        answer = self.ask(s, "那利润呢？", "财务")
+        self.assertIn("10160.00", answer)
+        self.assertNotIn("断供", answer)
+        self.replay(s)
+
+    def test_unit_vote_routes_follow_up_without_dropping_requested_totals(self):
+        base = self.meeting()
+        self.step(base, "choose", "profit")
+        self.ask(base, "如果A被买光了，余下的货够不够？", "件")
+        for text, vote, roles in (
+            ("那还能顶得住吗？", "件", ["inventory"]),
+            ("这样能赚几个钱？", "元", ["pricing", "inventory"]),
+            ("那能落袋多少？", "件", ["inventory", "pricing"]),
+        ):
+            s = deepcopy(base)
+            answer = self.ask(s, text, vote)
+            self.assertIn("400 件", answer)
+            self.assertEqual("9520.00" in answer, "pricing" in roles)
+            turn = s.trace.records[len(base.trace.records):]
+            self.assertEqual([r["data"]["role"] for r in turn if r["kind"] == "message"
+                              and r["data"]["role"] != "planner"], roles)
+            self.replay(s)
+
+    def test_follow_up_does_not_override_direct_questions_or_new_terms(self):
+        s = self.meeting()
+        self.step(s, "choose", "profit")
+        self.ask(s, "如果B被买光了，其他货顶得住吗？", "件")
+        for question in ("当前方案的利润是多少？", "那改成两款，券费是多少？", "那包邮能赚多少钱？"):
+            copy = deepcopy(s)
+            answer = self.ask(copy, question, "财务")
+            self.assertNotIn("若商品 B 断供", answer)
+            self.assertNotIn("10160.00", answer)
+            self.replay(copy)
+
+    def test_calculation_uses_trial_units_instead_of_the_differences(self):
+        s = self.meeting()
+        self.step(s, "choose", "profit")
+        self.ask(s, "如果C被买光了，其他货顶得住吗？", "件")
+        for q, terms in (
+            ("那券费怎么计算？", ("300 件 × 20.00 元/件", "100 件 × 30.00 元/件", "= 9000.00 元")),
+            ("那利润是怎么得出的？", ("300 件 × 21.00 元/件", "100 件 × 26.00 元/件", "= 8900.00 元")),
+            ("那利润和券费怎么算？", ("= 8900.00 元", "= 9000.00 元")),
+        ):
+            answer = self.ask(s, q)
+            for term in terms:
+                self.assertIn(term, answer)
+            self.assertNotIn("差额", answer)
+        self.replay(s)
+
     def test_spoken_outage_cannot_be_overruled_by_a_model_vote(self):
         for strategy in ("dynamic", "round-robin"):
             base = self.meeting(strategy)

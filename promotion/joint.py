@@ -845,6 +845,7 @@ class Meeting:
         compare_supply = False
         outage_goal = "profit"
         spoken = None
+        previous = None
         if policy >= 42 and len(text) <= 100:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
@@ -852,9 +853,15 @@ class Meeting:
             if policy >= 67:
                 from .count_language import spoken_outage_question
                 spoken = spoken_outage_question(compact)
+                if policy >= 68 and not spoken and tape.mode == "local-llm":
+                    previous = comparison.last_outage(self, compact)
+                    if previous:
+                        spoken = (previous[0], compact)
                 if spoken:
                     # "其余几款" refers to possible replacements, not more outages.
                     tail = re.sub(r"(?:其余|其他|剩下的?)几款", "余下商品", spoken[1])
+                    if previous:
+                        tail = re.sub(r"^按刚才(?:的|那种)(?:分配|情况|方案|结果)[,，]?", "", tail)
                     compact = f"如果{spoken[0]}断供，{tail}"
             query = comparison.QUESTION_CUE if policy >= 62 else r"[?？]|多少|能否|吗$"
             if policy >= 57 and self.selected and re.search(query, compact):
@@ -882,6 +889,8 @@ class Meeting:
                     # when an empty preference left no rule number in the log.
                     rule = 42 if policy in (62, 63) and not self.strict_review else self.review_version
                     outage_goal, reason = comparison.outage_ranking(compact, self.goal, self.req, rule)
+                    if previous:
+                        outage_goal = previous[1]
                     if reason:
                         self.last = self.say("planner", reason + "当前方案未变。",
                                              dict(reviewer=None), [self.event, self.last, self.scope])
@@ -908,6 +917,10 @@ class Meeting:
                                              "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
                         return True
                     total = comparison.plan_total(compact)
+                    if policy >= 68 and not previous and re.fullmatch(
+                            r"(?:那(?:么)?|现在|当前|实际|目前)(?:呢|的)?(?:预计)?(?:总?利润|券费)"
+                            r"(?:呢|有多少|是多少|多少)(?:钱|元)?[?？]?", compact):
+                        total = ("current", "profit" if "利润" in compact else "spend")
                     if total:
                         subject, field = total
                         if subject != "current":
@@ -1013,15 +1026,28 @@ class Meeting:
         if not supply and (warning := self.excluded_goal(considered)):
             self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
             return True
-        if spoken:
+        both_totals = (previous and re.search("利润", text) and re.search("券费", text))
+        if both_totals:
+            # Both figures are explicit, so there is no unit to infer.
+            vote = None
+        elif spoken:
             follow_up = spoken[1]
-            vote = tape.label(
-                "按问题需要的答案单位分类。如果问钱、利润或花销，只输出元；如果问货够不够、能否完成，只输出件。",
-                follow_up, [("这笔开销要多少？", "元"), ("还能卖够吗？", "件"),
-                            ("咱们能剩几个钱？", "元"), ("别的货能补上吗？", "件")], record_limit=True)
+            if previous:
+                vote = tape.label(
+                    "按问题选择回答单位。货量、能否供应选件，利润、费用选元。只输出件或元。",
+                    follow_up, [("多少收益？", "元"), ("货还够用吗？", "件")], record_limit=True)
+            else:
+                vote = tape.label(
+                    "按问题需要的答案单位分类。如果问钱、利润或花销，只输出元；如果问货够不够、能否完成，只输出件。",
+                    follow_up, [("这笔开销要多少？", "元"), ("还能卖够吗？", "件"),
+                                ("咱们能剩几个钱？", "元"), ("别的货能补上吗？", "件")], record_limit=True)
             # A quantity vote cannot drop an explicit request for financial figures.
             finance = bool(finance or re.search(r"钱|到手|倒贴|多搭|开销|花费", follow_up))
+            if previous and re.search(r"利润|券费|赚|挣|落袋|掏|花|贴|支出", follow_up):
+                finance = True
             mixed = finance or (vote or "").strip(" 。！!，,\n") == "元"
+            if previous and not finance and re.search(r"缺口|多少件|几件|够卖|货够|补齐|交付", follow_up):
+                mixed = False
         elif follow_up:
             vote = tape.label(
                 "判断商家问的是钱还是件数。费用、支出、收入、收益都属于财务，备货数量和能否供货属于库存。只回复财务或库存。",
@@ -1037,6 +1063,8 @@ class Meeting:
         def reviewer(reply):
             label = (reply or "").strip(" 。！!，,\n")
             if spoken:
+                if previous and label == "元" and not mixed:
+                    return "inventory"
                 return {"元": "pricing", "件": "inventory"}.get(label)
             if label in ("财务", "券费", "补贴") and finance:
                 return "pricing"
@@ -1044,7 +1072,7 @@ class Meeting:
                 return "inventory"
             return None
 
-        role = reviewer(vote)
+        role = "pricing" if both_totals else reviewer(vote)
         check = None
         if not spoken and not role and (vote or (policy >= 42 and tape.log and tape.log[-1].get("truncated"))):
             # Retry only conflicting votes or a known length cutoff, never a service failure.
@@ -1053,10 +1081,12 @@ class Meeting:
                                 ("利润降多少？", "财务"), ("停供影响几件？", "库存")], record_limit=policy >= 42)
             role = reviewer(check)
         ref = self.trace.add("question_route", dict(reply=vote, second=check, reviewer=role,
+                             **({"continued_from": previous[2]} if previous else {}),
                              **({"plans": [named_goal]} if named_goal else {}),
                              **({"outage_goal": outage_goal} if supply and policy >= 62 else {}),
                              **({"follow_up": follow_up} if follow_up else {}), **({"sku": target} if target else {})),
-                             [self.event, self.last, self.scope, self.capacity_ref, *self.active.values()])
+                             [self.event, self.last, self.scope, self.capacity_ref, *self.active.values(),
+                              *([previous[2]] if previous else [])])
         if not role:
             self.last = self.say("planner", "未能确定要核对的内容。请分别询问方案费用或单款断供的影响。当前方案未变。",
                                  dict(reviewer=None), [ref])
@@ -1070,6 +1100,8 @@ class Meeting:
                                                       goal=outage_goal, show_goal=policy >= 62)
             if policy >= 59:
                 conclusion = conclusion.replace("比当前方案不变", "与当前方案相同")
+            if previous:
+                conclusion += comparison.explain_outage(self, target, outage_goal, text)
         elif role == "pricing" and current_profit and current_cost:
             d = self.dispatch(role, f"核对{allocation}的券费和预计总利润", [ref])
             profit = sum(n * self.rows[k]["margin"] for k, n in plan["units"].items())
