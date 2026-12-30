@@ -235,6 +235,41 @@ def amount(key, cents):
     return f"{cents} 件" if key == "peak" else f"{cents/100:.2f} 元"
 
 
+# A reference to a trial can carry its subject, never a new assumption.
+# Consume only language describing the requested result. Unconsumed words may
+# describe another warehouse, discount, cost or supply shock.
+_FOLLOW_UP_WORDS = re.compile(
+    r"按刚才(?:的|那种)(?:分配|情况|方案|结果)|刚才(?:的|那种)(?:分配|情况|方案|结果)|"
+    r"按这个(?:结果|分配)|这样|这么算|这种情况下|那么?|原来的量|比现在|比当前|"
+    r"原计划|原目标|剩下的货|其余的货?|其他货|余下的货|顶得住|够不够|能不能|够卖|交付|能否|"
+    r"重新分配后|这回|全场|最后|变化|结果|能卖|可售|卖出|多出|还差|到手|降|少了|"
+    r"补齐|补上|凑齐|凑到|凑够|完成|保证|困难|缺口|没着落|供货|供|凑|差|够|"
+    r"怎么算|怎么|计算|得出|算法|为什么|为何|原因|如何|在哪|预计|估计|估算|"
+    r"利润|券费|补贴|发券|落袋|开销|支出|赚头|赚|挣|掏|花费|花|倒贴|贴|"
+    r"增加|减少|省下|省|相差|多少|几个|几件|有多大|一共|总共|合计|分别|算下来|大概|"
+    r"还有|能够|可以|额外|[那还我需能会要得有是的了呢吗总剩多少到大元钱块件和及与，,？?]"
+)
+
+
+def trial_boundary(text, *, continuing):
+    """Return a clarification instead of quoting figures for a different trial."""
+    if re.search(r"(?:其余|其他|剩下|余下|别的).{0,8}(?:也|全|都).{0,6}(?:断|缺|卖完|没货|订完|订光|抢光|售罄|卖光)", text):
+        return "只能分别试算单款断供。多款同时缺货时，原替代分配不再适用。"
+    if re.search(r"(?<![券花])费(?!用)|含税|扣税|税后|赠品|赠送|退掉|"
+                 r"半价|一半|减半|加倍|翻番|[几一二三四五六七八九十]成|少上|多上|"
+                 r"不(?:计|算|叠|用)(?:优惠|追加|通用|补贴|券)|免券|撤掉|多发|少发|上调|调高|调低|"
+                 r"忽略|不再计入|不含|不包括|不考虑|不计入|算上|加上|扣掉|另扣|另外收|额外收|"
+                 r"西南|西北|东北|华北|华中", text):
+        return "这次试算只改变一款商品的供货情况。请先核对新条件，再重新试算。"
+    if re.search(r"原本|原来预计|之前能|原来的组合|未断供前|不缺货时|目前真实|实际情况", text):
+        return "请明确要查当前方案还是断供后的试算结果。"
+    if re.search(r"(?:平均|每件|每款)(?:能赚|赚|利润|券费)|(?:利润|券费)平均", text):
+        return "断供试算提供整份分配的预计总利润和总券费，请明确要核对的总额。"
+    if continuing and _FOLLOW_UP_WORDS.sub("", text):
+        return "请单独询问刚才试算的供货量、券费或利润。如需更改条件，请先调整组合条件。"
+    return ""
+
+
 def last_outage(session, text):
     """Resolve an omitted subject only within an uninterrupted single-SKU trial."""
     if (not session.history or session.pending_sources or not session.selected

@@ -850,6 +850,12 @@ class Meeting:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
             compact = re.sub(r"\s+", "", text)
+            if policy >= 69:
+                # Resolve an explicit return to the active plan before using any
+                # previous trial. The input record still contains the user's text.
+                compact = re.sub(
+                    r"^那(?:么)?[,，]?按?(?:目前真实情况|实际情况|当前方案|已选方案|现在的方案)"
+                    r"(?=的?(?:预计|总?利润|券费|能赚|赚))", "当前方案", compact)
             if policy >= 67:
                 from .count_language import spoken_outage_question
                 spoken = spoken_outage_question(compact)
@@ -986,6 +992,13 @@ class Meeting:
             return False
         if policy >= 44 and re.search(r"运费|配送费|手续费|利息|税费|广告费|快递费|营业收入|毛利率|收益率|回报率|赔偿", text):
             return False
+        if policy >= 69 and (target or re.match(r"那|这样|这么算|这种情况下|按刚才", compact)):
+            warning = comparison.trial_boundary(spoken[1] if spoken else compact,
+                                                 continuing=bool(previous))
+            if warning:
+                self.last = self.say("planner", warning + "当前方案未变。",
+                                     dict(reviewer=None), [self.event, self.last, self.scope])
+                return True
         if policy >= 43 and not target:
             operands = comparison.pair(text, self.goal, quantity_query=policy >= 57)
             if operands:

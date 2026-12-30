@@ -140,6 +140,29 @@ class OutageFollowupTests(unittest.TestCase):
             self.assertNotIn("差额", answer)
         self.replay(s)
 
+    def test_changed_scope_cannot_reuse_trial_even_with_a_finance_vote(self):
+        for strategy in ("dynamic", "round-robin"):
+            base = self.meeting(strategy)
+            self.step(base, "choose", "profit")
+            trial = deepcopy(base)
+            self.ask(trial, "如果C被买光了，其他货顶得住吗？", "件")
+            for tail in ("只卖一半能赚多少？", "算上包装费能剩多少钱？", "不算券费的利润是多少？",
+                         "其他款也被订完还能赚多少？", "按西南地区能赚多少？", "不叠券还能赚多少？"):
+                for source, prefix in ((base, "如果C断供，"), (base, "如果C被买光了，"), (trial, "那")):
+                    s = deepcopy(source)
+                    answer = self.ask(s, prefix + tail)
+                    self.assertNotIn(" 元", answer, prefix + tail)
+                    self.assertFalse(s.history[-1]["calls"], prefix + tail)
+                    self.step(s, "finish")
+                    self.replay(s)
+            s = deepcopy(trial)
+            answer = self.ask(s, "那按目前真实情况能赚多少？", "财务")
+            self.assertIn("10660.00", answer)
+            self.assertNotIn("8900.00", answer)
+            self.replay(s)
+            self.assertNotIn(" 元", self.ask(trial, "那之前能赚多少？"))
+            self.replay(trial)
+
     def test_spoken_outage_cannot_be_overruled_by_a_model_vote(self):
         for strategy in ("dynamic", "round-robin"):
             base = self.meeting(strategy)
