@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 44
+PREFERENCE_VERSION = 45
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1187,6 +1187,41 @@ def _budget_relation(clause, budget, ban, version):
         return "必须用完预算"
 
 
+def _sales_count(clause):
+    """Normalize a complete product-count instruction, not a mention of a count."""
+    if not re.search(r"款|种|个商品", clause):
+        return None
+    size = r"([一二两三四五六七八九十0-9]+)(?:个?(?:款|种)(?:不同的?|不同类型的?)?(?:商品|产品)?|个商品)"
+    # In “排除不到三款的方案” the exclusion reverses the comparison.
+    excluded = re.fullmatch(
+        r"(?:把|将)?(不到|少于|低于|超过|多于|高于)" + size
+        + r"的(?:组合|方案)(?:全部|都)?(?:排除|剔除|不选|不要)", clause)
+    if excluded:
+        bound = "至少" if excluded[1] in ("不到", "少于", "低于") else "最多"
+        return f"{bound}选{excluded[2]}款"
+
+    action = (rf"(?:同时|一起|一共|总共)?(?:{_COUNT_ACTION}|卖出|售出|上架销售|销售|出售|开卖|售卖|"
+              r"促销|上线|入选|参与|参加|采用|包含|包括|涵盖|搭配|覆盖|分配给|分给|分到|带上|放入|推出)")
+    lower = r"至少|最少|不得少于|不能少于|不少于|不低于|不得低于|不能低于"
+    upper = r"最多|至多|不得超过|不能超过|不超过|不多于|不得多于|不高于"
+    exact = r"恰好|正好|刚好|只能|仅限|只允许|仅|只|必须|一定要"
+    prefix = r"(?:本场活动|这场活动|本次促销|活动|组合|方案)?(?:一共|总共)?"
+    # Preserve the entire bound on either side of the verb. Treating
+    # “至少上架三款” as “上架三款” would incorrectly exclude four products.
+    bound = rf"({lower}|{upper}|{exact})"
+    before = rf"(?:必须|要求|需要|务必|要)?{bound}(?:需要|要|得|能|可|允许|只能|只)?{action}"
+    after = rf"(?:必须|要求|需要|务必|要)?(?:{action})?{bound}"
+    match = re.fullmatch(prefix + before + size, clause) or re.fullmatch(prefix + after + size, clause)
+    if match:
+        if re.fullmatch(lower, match[1]):
+            op = "至少"
+        elif re.fullmatch(upper, match[1]):
+            op = "最多"
+        else:
+            op = "只"
+        return f"{op}选{match[2]}款"
+
+
 def _limit_clause(clause, version):
     """Normalize explicit instructions, not hypotheticals or soft preferences."""
     size = r"([一二两三四五六七八九十0-9]+)(?:个)?(?:款|种)(?:商品|产品)?"
@@ -1207,6 +1242,8 @@ def _limit_clause(clause, version):
             if low <= high:
                 return ",".join(f"不能选{n}款" for n in range(low, high + 1))
         clause = re.sub(r"^限制(?=最多|至少|至多|最少)", "", clause)
+    if version >= 45 and (limit := _sales_count(clause)):
+        return limit
     if version >= 40 and (limit := _count_restriction(clause, size)):
         return limit
     if version >= 39 and (limit := _count_bound(clause, size)):
@@ -1540,6 +1577,16 @@ def _coupon_clause(clause, version):
 
 def _active_limits(text, version=PREFERENCE_VERSION):
     """Exclude expressly withdrawn limits without dropping neighbouring rules."""
+    if version >= 45 and re.search(r"改为|改成|调整为", text):
+        # Only a direct replacement of a complete count clause cancels it.
+        # A budget edit or a second, independent bound leaves the first intact.
+        parts = re.split(r"([,。;!]|但是|但|并且|而且|且)", text)
+        change = re.compile(r"^(?:现在|现|最后|再|又)?(?:改为|改成|调整为)[:：]?")
+        for i in range(2, len(parts), 2):
+            revised = change.sub("", parts[i])
+            if revised != parts[i] and _sales_count(revised) and _sales_count(parts[i-2]):
+                parts[i-2], parts[i] = "", revised
+        text = "".join(parts)
     if version >= 44:
         # An amendment starts a new directive. Keep it separate from the
         # withdrawal so a second amendment can supersede just that directive.
@@ -1639,6 +1686,8 @@ def _hard_aliases(text, version):
         simultaneous = "同时"
         if version >= 40:
             simultaneous += r"(?!使用|发|用|享受|核销|抵扣|上|选|卖|参加|参与|生效)"
+            if version >= 45:
+                simultaneous += r"(?!销售|售出|出售|开卖|售卖|促销|推出|入选|覆盖|包含|分配给)"
         elif version >= 38:
             simultaneous += r"(?!使用|发|用|享受|核销|抵扣|上|选|卖|参加|参与)"
         elif version >= 35:
@@ -2119,6 +2168,26 @@ def compatible_vote(text, goal):
     """Unknown direction or two different priorities require a manual choice."""
     q = re.sub(r"\s+", "", text)
     return {key for key, pattern in _ADVISORY.items() if pattern.search(q)} == {goal}
+
+
+def merchant_suggestion(text, reply):
+    """Validate a model vote on a single business wish, never on new terms."""
+    # Recognize a complete direction, not just words such as 钱 or 货.
+    # No amount, exception, question or second goal may be left over.
+    prefix = r"(?:我|希望|想|要|能|让|请|帮我|尽量|尽可能|这次|本次|这场|活动|的|最好)*"
+    gain = r"(?:净收益|利润|净利润|收益|盈余)"
+    cost = r"(?:发券的?费用|发券的?开支|券费|补贴(?:负担|支出|开支)?)"
+    changes = {
+        "profit": rf"(?:拿到|留下|获得|带来|赚到)更多的?{gain}|多留(?:一点|一些|点)的?{gain}|"
+                  rf"让?更多的?钱留在店里|{gain}(?:再|能|要)?高(?:一点|一些|些)",
+        "saving": rf"少(?:垫|贴|掏|付)(?:一点|一些|点)?(?:券钱|补贴|钱|券费)|"
+                  rf"把{cost}(?:压|降)下来|{cost}(?:再|能|要)?(?:小|低|少)(?:一点|一些|些)",
+        "balance": r"几(?:款|个|种)(?:商品|产品|货)(?:一起|共同)(?:分担|承担|分摊)(?:销量|供货压力)|"
+                   r"(?:减少|降低)对单(?:款|个|一)(?:商品|产品)的依赖",
+    }
+    vote = {"利润": "profit", "省钱": "saving", "分散": "balance", "均摊": "balance"}.get(reply.strip())
+    if vote and re.fullmatch(rf"{prefix}(?:{changes[vote]})[。！!]?", re.sub(r"\s+", "", text)):
+        return vote
 
 
 def interpret(text, response=None, *, version=PREFERENCE_VERSION):

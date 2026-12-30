@@ -37,6 +37,35 @@ class HardPreferenceTests(unittest.TestCase):
             again.step(record["event"], ReplyTape(None, record))
         self.assertEqual(s.dump(), again.dump())
 
+    def test_sale_count_applies_to_choice_replacement_and_replay(self):
+        for text in ("至少卖出三款，先省券费", "最多两款，改为至少销售三款",
+                     "必须覆盖三个商品", "把不到三款的方案排除"):
+            for s in self.meetings(text):
+                with self.subTest(text=text, strategy=s.parent["strategy"]):
+                    before = deepcopy(s.dump())
+                    with self.assertRaisesRegex(ValueError, "2 款"):
+                        self.step(s, "choose", "saving")
+                    self.assertEqual(before, s.dump())
+                    self.step(s, "choose", "balance")
+                    for trial in s.probe:
+                        if trial["backup"]:
+                            self.assertEqual(len(trial["backup"]["units"]), 3)
+                    self.step(s, "finish")
+                    self.check_replay(s)
+
+    def test_count_edit_does_not_remove_budget_or_create_a_new_order(self):
+        for s in self.meetings("预算留点余量，至少卖出三款，改为最多同时销售两款"):
+            with self.assertRaises(ValueError):
+                self.step(s, "choose", "balance")
+            self.step(s, "choose", "saving")
+            self.step(s, "finish")
+            self.check_replay(s)
+        for text in ("至少卖出三款，可以吗？", "至少卖出三款，取消这个限制", "希望至少卖出三款"):
+            for s in self.meetings(text):
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.check_replay(s)
+
     def test_worded_limits_are_checked_on_manual_choice(self):
         for text in ("只准上两款，利润优先", "仅允许使用2种商品", "只许卖两款"):
             for s in self.meetings(text):

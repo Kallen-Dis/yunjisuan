@@ -28,6 +28,7 @@ from .portfolio import (
     check_other_allocations,
     allocation_note,
     preference_call,
+    merchant_suggestion,
     average_supply,
     compatible_vote,
     direction_conflict,
@@ -526,6 +527,12 @@ class Meeting:
                                  r"(?:净剩|赚头|挣头|进账)(?:再|能|要|更|尽量|多|高|大|一|点|些)+[。！!]?", q.preference)
                 and compatible_vote(q.preference, "profit")):
             decision = dict(goal="profit", route="suggestion", label="利润")
+        if version >= 45 and decision["route"] in ("ambiguous", "unclear"):
+            # Use the existing vote, without another model request. Suggestions
+            # have the same review budget and confirmation gate as above.
+            suggestion = merchant_suggestion(q.preference, decision.get("reply", ""))
+            if suggestion:
+                decision.update(goal=suggestion, route="suggestion", label=decision["reply"].strip())
         if version >= 24 and decision["route"] == "suggestion":
             reviewer = "inventory" if decision["goal"] == "balance" else "pricing"
             # Leave enough turns for a deliberate selection after the suggestion.

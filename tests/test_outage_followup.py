@@ -83,6 +83,27 @@ class OutageFollowupTests(unittest.TestCase):
                 self.assertTrue(s.trace.records[-1]["data"]["approved"])
                 self.replay(s)
 
+    def test_model_can_propose_but_not_confirm_a_business_goal(self):
+        for text, label, goal in (("希望拿到更多净收益", "利润", "profit"),
+                                  ("想把发券费用压下来", "省钱", "saving"),
+                                  ("让几个产品一起分担供货压力", "均摊", "balance")):
+            for strategy in ("dynamic", "round-robin"):
+                s = self.meeting(strategy)
+                s.step(dict(kind="conditions", value=dict(preference=text)), ReplyTape(UnitVote(label)))
+                self.assertEqual((s.goal, s.issue), (goal, "suggestion"))
+                self.assertEqual(len(s.history[-1]["calls"]), 1)
+                with self.assertRaises(ValueError):
+                    self.step(s, "finish")
+                self.step(s, "choose", goal)
+                self.step(s, "finish")
+                self.replay(s)
+        for text in ("想降低对单个商品的依赖", "希望能少贴一些钱吗？",
+                     "希望能少贴一些钱，至少卖出三款", "不想少贴一些钱"):
+            s = self.meeting()
+            s.step(dict(kind="conditions", value=dict(preference=text)), ReplyTape(UnitVote("省钱")))
+            self.assertIsNone(s.selected)
+            self.replay(s)
+
     def test_short_questions_follow_the_trial_until_the_current_plan_is_named(self):
         for strategy in ("dynamic", "round-robin"):
             s = self.meeting(strategy)
