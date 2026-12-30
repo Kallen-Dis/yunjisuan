@@ -190,6 +190,52 @@ class HardPreferenceTests(unittest.TestCase):
                 self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
                 self.check_replay(s)
 
+    def test_voucher_scope_checks_the_selected_recipient(self):
+        for note in ("仅允许通用券", "每款商品只能领通用券", "商品B不得享受追加券",
+                     "禁止商品B使用追加券", "B不能叠加用券", "优惠券一律停发，恢复通用券"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    before = deepcopy(s.dump())
+                    with self.assertRaises(ValueError):
+                        self.step(s, "choose", "profit")
+                    self.assertEqual(before, s.dump())
+                    self.step(s, "choose", "saving")
+                    self.assertNotIn("B", s.selected["units"])
+                    self.step(s, "conditions", dict(extra=0))
+                    self.step(s, "choose", "profit")
+                    self.assertIn("B", s.selected["units"])
+                    self.step(s, "finish")
+                    self.check_replay(s)
+
+    def test_no_subsidy_requires_zero_spend_even_for_manual_selection(self):
+        for note in ("活动禁止补贴", "利润优先，禁止任何形式的补贴", "优惠券一律停发"):
+            for s in self.meetings(note):
+                for goal in ("profit", "saving", "balance"):
+                    with self.assertRaises(ValueError):
+                        self.step(s, "choose", goal)
+                self.step(s, "conditions", dict(coupon=0, extra=0))
+                self.step(s, "choose", "profit")
+                self.assertEqual(s.selected["spend"], 0)
+                self.step(s, "finish")
+                self.check_replay(s)
+
+    def test_exhaust_budget_rechecked_to_the_cent(self):
+        for note in ("预算不能剩余", "这次不留一分钱预算", "把全部券费预算发完",
+                     "本轮不允许留下预算余额"):
+            for s in self.meetings(note):
+                with self.assertRaises(ValueError):
+                    self.step(s, "choose", "saving")
+                self.step(s, "choose", "profit")
+                self.step(s, "conditions", dict(budget=900001))
+                with self.assertRaises(ValueError):
+                    self.step(s, "choose", "profit")
+                with self.assertRaises(ValueError):
+                    self.step(s, "finish")
+                self.step(s, "conditions", dict(budget=800000))
+                self.step(s, "choose", "saving")
+                self.step(s, "finish")
+                self.check_replay(s)
+
     def test_actual_approved_options_under_combined_instructions(self):
         # Only profit uses B's extra coupon and spends the full 9,000 yuan.
         # Only saving uses two products. Balance uses three but excludes B.

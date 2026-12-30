@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 48
+PREFERENCE_VERSION = 49
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1131,6 +1131,15 @@ def _budget_relation(clause, budget, ban, version):
     cost = r"(?:实际)?(?:总)?(?:券费|发券成本|优惠券费用|券费支出)(?:总额)?"
     mandate = r"(?:一定要|必须|务必|需要|应当|要|需|须|应|得)"
     must = mandate + "?"
+    if version >= 49:
+        # A prohibition on a remainder requires equality, not a spending cap.
+        if re.fullmatch(
+                rf"{budget}{ban}(?:有|留有|留(?:下|出)?|剩下?)?(?:任何|一点|一分(?:钱)?)?(?:剩余|结余|余额)"
+                rf"|{ban}(?:有|留有|留(?:下|出)?)(?:任何|一点|一分(?:钱)?)?(?:(?:剩余|多余)的?{budget}|{budget}(?:余额|结余))"
+                rf"|(?:{ban}|不)留(?:下|出)?一分(?:钱)?(?:的)?{budget}"
+                rf"|{budget}{mandate}(?:全部|全额|完全)(?:使用|支出|发放|投入)"
+                rf"|(?:把|将)?(?:全部|所有)的?{budget}(?:全部)?(?:发完|用尽|用完|花完|花光|用光)", clause):
+            return "必须用完预算"
     exact = r"(?:正好|刚好|恰好|刚刚好)"
     allowed = r"(?:可以|允许|可|也可以|也行|也没问题|也能接受)"
     if version >= 43:
@@ -1506,6 +1515,29 @@ def _coupon_clause(clause, version):
     ban = r"(?:不能|不可以|不可|不要|不得|禁止|不允许|不许|不准|别|不)"
     base = r"通用(?:优惠)?券"
     extra = r"(?:额外|追加)(?:优惠券|券|补贴)"
+    if version >= 49:
+        # “只发通用券” rules out extra vouchers, but does not rule out B
+        # when the extra discount is zero. Check actual recipients later.
+        scope = r"(?:(?:本次|这次|本场|这场|此次)?(?:活动|促销)|全场|本轮)?"
+        subject = r"(?:(?:每款|每种|每件|所有|全部)(?:商品|产品)(?:均|都)?)?"
+        only = r"(?:只|仅)(?:能|可|允许|准|限)?(?:发放?|使用|用|领(?:取)?|享受|保留)?"
+        prohibit = rf"(?:严禁|{ban})"
+        # B is the only SKU eligible for the extra voucher. A stacking
+        # ban still permits the extra voucher on its own.
+        target = r"(?:商品|产品)?[Bb]"
+        directed = rf"(?:{target}{prohibit}|{prohibit}(?:给|让)?{target})"
+        if re.fullmatch(scope + directed + rf"(?:再)?(?:发放?|使用|享受|用|领)?{extra}", clause):
+            return "不发追加券"
+        if re.fullmatch(scope + directed + r"(?:再)?叠加(?:用券|使用优惠券|优惠券|补贴)", clause):
+            return "通用券与追加券不可叠加"
+        exclusive = rf"(?:是唯一(?:允许|可用)的(?:优惠)?券|以外的?(?:优惠券)?(?:一律|都|均)?{prohibit}(?:使用)?)"
+        for kind, rule in ((r"(?:基础|通用)(?:优惠)?券", "不发追加券"), (extra, "不发通用券")):
+            if re.fullmatch(scope + subject + rf"(?:{only}{kind}|{kind}{exclusive})", clause):
+                return rule
+        subsidy = r"(?:任何(?:形式|类型|种类)?的?|所有的?)?(?:补贴|优惠券|券费支出)"
+        if re.fullmatch(scope + rf"(?:{prohibit}(?:再)?(?:有|发放?|提供|使用|给|产生)?{subsidy}"
+                        rf"|{subsidy}(?:全部|一律|都|均)?{prohibit}(?:发放|使用|提供)?)", clause):
+            return "不发券"
     pair = rf"(?:{base}(?:和|与|及|、){extra}|{extra}(?:和|与|及|、){base})"
     if version >= 40:
         prohibit = rf"(?:严禁|不支持|{ban})"
@@ -1815,6 +1847,14 @@ def _hard_aliases(text, version):
             joiner += "|但是|但"
         compact, count = re.subn(rf"(?:{joiner})(?:要|需)?(?={subject})", ",", compact)
         changed = changed or bool(count or joined)
+    if version >= 49 and re.search(r"券|补贴|预算", compact):
+        # Separate a campaign prefix from a complete spending instruction.
+        compact, count = re.subn(
+            r"(^|[,。;!]|并且|而且|但|且)(?:同时)?(?:本轮|本场|这场|此次)(?:活动|促销)?(?=[^,。;!]*(?:券|补贴|预算))",
+            r"\1", compact)
+        compact, joined = re.subn(r"同时(?=(?:通用|追加|额外|基础)?(?:优惠)?券(?:一律|都|均|全部)?停[发用])",
+                                  ",", compact)
+        changed = changed or bool(count or joined)
     if version >= 47:
         orders = _direct_orders(compact, version)
         changed = changed or orders != compact
@@ -1822,6 +1862,9 @@ def _hard_aliases(text, version):
     if version >= 44:
         # Resolve a withdrawal only after separating coordinated instructions.
         # Otherwise “最多两款并禁用优惠券，撤回这个要求” loses the count as well.
+        if version >= 49:
+            # Treat “一律停发” as a status change so a later restart can supersede it.
+            compact = re.sub(r"(?<=券)一律(?=停发|停用|停止发放|暂停发放)", "全部", compact)
         active = _voucher_changes(_active_limits(compact, version))
         changed = changed or active != compact
         compact = active
