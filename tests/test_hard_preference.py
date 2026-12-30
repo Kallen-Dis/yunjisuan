@@ -190,6 +190,64 @@ class HardPreferenceTests(unittest.TestCase):
                 self.assertEqual(s.selected["units"], {"A": 290, "C": 110})
                 self.check_replay(s)
 
+    def test_ranking_does_not_authorize_an_extra_voucher(self):
+        for note in ("利润优先，另外不发追加券", "利润优先（每款商品只能领通用券）",
+                     "不发追加券\n利润优先", "优先利润，发券时不可以用追加券",
+                     "利润优先，追加券先别发", "本次活动中绝对不能发追加券"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    self.assertIn("B", s.options["profit"]["units"])
+                    with self.assertRaises(ValueError):
+                        self.step(s, "choose", "profit")
+                    self.step(s, "choose", "saving")
+                    self.step(s, "finish")
+                    self.check_replay(s)
+
+    def test_independent_mandates_intersect_in_either_order(self):
+        from promotion.portfolio import assortment_warning, preference_guard
+
+        s = next(self.meetings(""))
+        goals = {"profit", "saving", "balance"}
+        # Only profit uses B and exhausts the budget. Only saving sells two items.
+        allowed = {
+            "利润优先": goals, "不发追加券": goals - {"profit"},
+            "不允许有结余预算": {"profit"}, "预算必须留有余额": goals - {"profit"},
+            "至少选三款": goals - {"saving"}, "只能选两款": {"saving"},
+            "禁止组合促销": set(), "优惠券一律停发": set(),
+            "补贴一概不发": set(), "追加券先别发": goals - {"profit"},
+            "只有通用券": goals - {"profit"},
+            "通用券、追加券不得同时使用": goals - {"profit"},
+        }
+        for a, first in allowed.items():
+            for b, second in allowed.items():
+                if a == b:
+                    continue
+                for join in ("，另外", "，前提是", "；", "\n", " ", "、", "以及", " + ", "并"):
+                    note = a + join + b
+                    actual = set()
+                    if preference_guard(note) != "terms":
+                        actual = {g for g in goals if not assortment_warning(
+                            note, s.options[g], terms=s.req, budget=s.req.budget)}
+                    self.assertEqual(actual, first & second, note)
+
+    def test_unresolved_ban_is_not_a_ranking(self):
+        for note in ("利润优先，禁止给指定客户发追加券", "利润优先，补贴一概不发",
+                     "利润优先，另外禁止组合促销", "禁发一切优惠券"):
+            for s in self.meetings(note):
+                for goal in ("profit", "saving", "balance"):
+                    with self.assertRaises(ValueError, msg=note):
+                        self.step(s, "choose", goal)
+                with self.assertRaises(ValueError, msg=note):
+                    self.step(s, "finish")
+
+    def test_line_wraps_permissions_and_withdrawals(self):
+        for note in ("预算\n必须用完", "不禁止使用优惠券", "利润优先，尽量不发追加券",
+                     "利润优先，另外不发追加券，撤回这条限制"):
+            for s in self.meetings(note):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.check_replay(s)
+
     def test_voucher_scope_checks_the_selected_recipient(self):
         for note in ("仅允许通用券", "每款商品只能领通用券", "商品B不得享受追加券",
                      "禁止商品B使用追加券", "B不能叠加用券", "优惠券一律停发，恢复通用券"):

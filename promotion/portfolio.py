@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 49
+PREFERENCE_VERSION = 50
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1516,6 +1516,21 @@ def _coupon_clause(clause, version):
     base = r"通用(?:优惠)?券"
     extra = r"(?:额外|追加)(?:优惠券|券|补贴)"
     if version >= 49:
+        if version >= 50:
+            if re.fullmatch(r"(?:不|不用|无需)禁止(?:使用|发放?)(?:优惠)?券", clause):
+                return "允许发券"
+            clause = re.sub(r"^(?:(?:发券|用券|发放优惠券)时|活动期间|中(?=绝对|坚决|不能|不得|禁止|不发))", "", clause)
+            clause = re.sub(r"(?:绝对|坚决)(?=不能|不得|禁止|不发)", "", clause)
+            if re.fullmatch(r"禁发一切(?:优惠)?券", clause):
+                return "不发券"
+            clause = re.sub(r"^切勿(?=发|使用)", "禁止", clause)
+            clause = re.sub(r"^(?:只|仅)有(?=(?:通用|基础|额外|追加)(?:优惠)?券$)", "只发", clause)
+            if re.fullmatch(r"(?:优惠券|补贴)(?:一概|一律|全部|都|均)(?:不发放?|禁发|不得发放?)", clause):
+                return "不发券"
+            for kind, rule in ((base, "不发通用券"), (extra, "不发追加券")):
+                if re.fullmatch(rf"{kind}(?:先|暂时)?{ban}(?:发放?|使用|用)"
+                                rf"|{ban}(?:发放?|使用|用){kind}|不允许{kind}", clause):
+                    return rule
         # “只发通用券” rules out extra vouchers, but does not rule out B
         # when the extra discount is zero. Check actual recipients later.
         scope = r"(?:(?:本次|这次|本场|这场|此次)?(?:活动|促销)|全场|本轮)?"
@@ -1666,6 +1681,24 @@ def _active_limits(text, version=PREFERENCE_VERSION):
     return "".join(clauses).strip(",，;；。!！ ") if "" in clauses[::2] else text
 
 
+def _split_ranking(clause):
+    """Keep the ranking and the adjoining business rule as separate clauses."""
+    metric = r"(?:总?利润|净收益|券费|省钱|分散供货|节省券费|降低券费|提高利润)"
+    goal = rf"(?:优先(?:考虑)?{metric}|{metric}(?:优先|为先|最高|最低|最大化|最小化))"
+    join = r"(?:[、/+:,]|并要求|并且|而且|以及|且|并|同时|另外|还要|但)?"
+    if not re.search(r"券|补贴|预算|促销|组合|[款种]|单品", clause):
+        return clause
+    clause = re.sub(rf"\(({goal})\)$", r",\1", clause)
+    lead = re.fullmatch(rf"({goal}){join}[-•]?(.+)", clause)
+    if lead:
+        tail = lead[2]
+        if tail.startswith("(") and tail.endswith(")"):
+            tail = tail[1:-1]
+        return lead[1] + "," + tail
+    end = re.fullmatch(rf"(.+?){join}[-•]?({goal})", clause)
+    return end[1] + "," + end[2] if end else clause
+
+
 def _separate_requirements(text, version):
     """Keep each complete mandate intact before resolving edits and withdrawals."""
     # Normalization removes whitespace, including line breaks. A clause may
@@ -1688,9 +1721,18 @@ def _separate_requirements(text, version):
         end = rf"(?:{end}|{spend})"
     link = (r"(?:另外|此外|还有|接着|并且|而且|以及|并|且|同时|再?加上|外加|还|也)"
             r"(?:还|也)?(?:要求|需要|要|需|须|得)?")
+    if version >= 50:
+        clause_start = (rf"(?:{start}|(?:只|仅)(?:允许|能|可|用|发|有)|不发|禁止|严禁|不许|不得|"
+                        r"不允许|不能|每款|要求|预算|补贴|禁发|切勿|本次活动|(?:追加|额外|通用|优惠|发|用)券)")
+        link = rf"(?:{link}|前提是|条件(?:为|是)|注意|尤其是|但要|要求|还要)"
+        # A line wrap inside a number, a voucher pair or a subject and
+        # predicate is not a list separator. Keep these together.
+        last = r"(?:(?<=[券贴款种额销余完加发品用放])|(?<=[完尽光余]预算))"
+        text = re.sub(rf"{last} [-•]? *(?={clause_start})", "+", text).replace(" ", "")
     # A question, hypothetical or wish can govern the whole phrase. Splitting
     # it would turn the second half into an unconditional instruction.
-    if not re.search(r"款|种|券|预算|叠加|结余|余量", text):
+    if not (re.search(r"款|种|券|预算|叠加|结余|余量", text)
+            or version >= 50 and re.search(r"促销|组合|补贴", text)):
         return text
     parts = re.split(r"([,;。!])", text)
     hypothetical = False
@@ -1705,7 +1747,19 @@ def _separate_requirements(text, version):
                 or re.search(r"[吗呢?]$", clause)
                 or _FEASIBILITY_QUESTION.fullmatch(following)):
             continue
-        clause = re.sub(rf"^{link}(?={start})", "", clause)
+        if version >= 50:
+            clause = _split_ranking(clause)
+            # Keep paired names together when they share the predicate.
+            clause = re.sub(r"((?:通用|追加|额外)(?:优惠)?券)、"
+                            r"(?=(?:通用|追加|额外)(?:优惠)?券(?:不得同时|禁止同时|不能同时|不可叠加|不能叠加|均|都))",
+                            r"\1和", clause)
+            clause = re.sub(rf"{last}(?:[+/、]|以及|并且|并|且)(?={clause_start})", ",", clause)
+            clause = re.sub(rf"(^|,){link}(?={clause_start})", r"\1", clause)
+        else:
+            clause = re.sub(rf"^{link}(?={start})", "", clause)
+        if version >= 50:
+            # “有结余预算” is a single noun phrase, not a second budget clause.
+            clause = re.sub(r"有结余(?=(?:券费)?预算)", "有剩余", clause)
         parts[i] = re.sub(rf"({end})(?:和|与|{link}|、)?(?={start})", r"\1,", clause)
     return "".join(parts)
 
@@ -1813,11 +1867,12 @@ def _hard_aliases(text, version):
         text = _active_limits(text, version)
     if version < 40 and re.search(r"撤回|作废|改口|说错|算了|改主意|取消(?:这|刚才|上述|上面|之前|前面|限制|要求)", text):
         return text
-    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    # Browsers flatten pasted line breaks in single-line controls to spaces.
+    compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
     if version >= 46:
         separated = _separate_requirements(compact, version)
-        changed = separated != compact
+        changed = separated != compact.replace(" ", "")
         compact = separated
     if version >= 40:
         # Simultaneous participation is part of the bound, not a separator.
@@ -1996,7 +2051,7 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
     import unicodedata
     q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     if version >= 29:
-        q = _hard_aliases(q, version)
+        q = _hard_aliases(text if version >= 50 else q, version)
     size = len(plan["units"])
     if version >= 26 and _requires_all_products(q):
         return None  # The terms guard requests clarification for every option.
@@ -2109,8 +2164,26 @@ def _budget_terms(text):
         r"\1预算不能用完", text)
 
 
+def _unresolved_voucher_ban(clause, version):
+    """Never let a ranking authorize an unparsed prohibition on issuing vouchers."""
+    if not re.search(r"(?:追加|额外|通用|基础|优惠)券|补贴", clause):
+        return False
+    if re.search(r"也可以|也行|都行|并非|不是|不再禁止|不想|不优先|能不能|可不可以|"
+                 r"(?:不|不用|无需)禁止|不能不|不得不", clause):
+        return False
+    ban = r"(?:禁发|禁用|切勿|严禁|禁止|不得|不许|不可|不能|不准|不允许|不要|不发)"
+    item = r"(?:(?:追加|额外|通用|基础)(?:优惠)?券|优惠券|补贴)"
+    action = r"(?:发放?|使用|提供|给|领用?|叠加|用(?!完|光|尽))"
+    if not re.search(rf"{ban}(?:.{{0,8}}{action}.{{0,8}}|发放?|放|再|任何)?{item}(?:了|的)?$"
+                     rf"|{item}.{{0,6}}{ban}(?:再)?{action}$", clause):
+        return False
+    return not voucher_rules(clause, version=version)
+
+
 def preference_guard(text, *, version=PREFERENCE_VERSION):
     """Distinguish requests for figures and extra conditions from a ranking."""
+    hypothetical = version >= 50 and re.match(
+        r"^(?:如果|假设|假如|要是|举例|比如|例如|请问|能否|是否)[^。；;!！]*[?？吗呢]$", text.strip())
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text, version)
@@ -2125,6 +2198,8 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
             if re.search(r"如果|假设|假如|举例|比如|例如|请问|能否|是否|[?？]|[吗呢]$|取消|撤回|作废|"
                          r"不要求|没有要求|没要求|不强求|不用限制|不限制|不必|无需|不需要|尽量|最好|希望|可以不", clause):
                 continue
+            if version >= 50 and not hypothetical and _unresolved_voucher_ban(clause, version):
+                return "terms"
             if version >= 41:
                 # A partly understood prohibition cannot be resolved by
                 # clicking a ranking. Recognized restrictions are already
