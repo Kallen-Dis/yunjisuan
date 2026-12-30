@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 47
+PREFERENCE_VERSION = 48
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1678,10 +1678,34 @@ def _separate_requirements(text, version):
     return "".join(parts)
 
 
-def _direct_orders(text):
+def _single_item_order(clause):
+    """A single-item campaign restricts the allocation, not the number of slots."""
+    lead = r"(?:(?:这|本)(?:次|场|轮))?(?:活动|促销|方案)?(?:请)?"
+    one = r"(?:单品|(?:单一?|同?[一1])(?:款|种)(?:商品|产品|货品)?|(?:单一|同?[一1]个)(?:商品|产品))"
+    many = r"(?:多|几)(?:[款种](?:商品|产品|货品|货)?|[个件](?:商品|产品|货品|货))"
+    action = r"(?:采用|使用|安排|做|进行|用|选|是|卖|允许|接受)?"
+    required = r"(?:必须要?|务必|要求|只(?:能|允许)?|仅(?:限|允许)?|一定要|需要)"
+    banned = r"(?:禁止|严禁|不允许|不可以|不得|不能|不许|不要|不接受|不准)"
+    share = r"(?:一起|共同|同时)?(?:分担|承担|分摊)(?:销量|供货压力)"
+    return re.fullmatch(
+        lead + rf"(?:{required}{action}{one}(?:促销活动|促销|活动|参加|供货|销售|上架|参与)?"
+        rf"|{banned}{action}(?:组合(?:促销|销售|活动)?|多品促销|多商品组合促销)"
+        rf"|{banned}(?:让|由|用)?{many}(?:{share}|(?:共同|同时|一起)?(?:供货|卖|销售|上架|促销|参加活动))"
+        rf"|{required}?(?:让|由){one}(?:独自|单独)?承担(?:所有|全部)(?:销量|供货压力))", clause)
+
+
+def _direct_orders(text, version):
     """Resolve whole commands before withdrawals and corrections change their scope."""
-    if not re.search(r"款|种|个商品|预算|余[额量]|结余|一分", text):
+    if not (re.search(r"款|种|个商品|预算|余[额量]|结余|一分", text)
+            or version >= 48 and re.search(r"单品|单一|组合|促销|销售|承担|分摊|分担", text)):
         return text
+    if version >= 48:
+        # A standalone wish or feasibility question must not later match
+        # the literal count inside “只做单品” during the manual check.
+        body = re.sub(r"^(?:我)?(?:希望|尽量|最好|如果|假如|假设|请问是否|是否|不再要求|没有要求|没要求|不要求)", "", text)
+        body = re.sub(r"(?:,(?:能|可|可以)(?:完成|卖|配送|供应|卖出|供货)多少件|吗|呢)?[?。!]*$", "", body)
+        if body != text.rstrip("。!") and _single_item_order(body):
+            return "待确认"
     sentences = re.split(r"(?<=[。;!?])", text)
     for index, sentence in enumerate(sentences):
         # A request for a feasibility check can apply to all preceding clauses.
@@ -1702,6 +1726,11 @@ def _direct_orders(text):
             if amendment and re.fullmatch(r"[一二两三四五六七八九十0-9]+个?[款种](?:商品|产品)?", target):
                 target = "选" + target
             order = _allocation_directive(target)
+            if version >= 48:
+                if _single_item_order(target):
+                    order = "只选一款"
+                elif cap := re.fullmatch(r"允许同时上架([一二两三四五六七八九十0-9]+)[款种](?:商品|产品)?", target):
+                    order = f"最多{cap[1]}款"
             if order:
                 parts[i] = ("改为" if amendment else "") + order
         sentences[index] = "".join(parts)
@@ -1787,7 +1816,7 @@ def _hard_aliases(text, version):
         compact, count = re.subn(rf"(?:{joiner})(?:要|需)?(?={subject})", ",", compact)
         changed = changed or bool(count or joined)
     if version >= 47:
-        orders = _direct_orders(compact)
+        orders = _direct_orders(compact, version)
         changed = changed or orders != compact
         compact = orders
     if version >= 44:
@@ -2461,16 +2490,23 @@ def preference_call(req, model, *, version=PREFERENCE_VERSION):
     if model.mode != "local-llm":
         goal, _ = interpret(req.preference, version=version)
         return dict(route="offline" if goal else "manual", goal=goal)
+    # Match the example to the subject of the request. Keep the original
+    # wording for the model and the same confirmation checks for its vote.
+    sharing = version >= 48 and re.search(
+        r"(?:分担|承担|分摊)(?:销量|供货压力)", re.sub(r"\s+", "", req.preference)
+    )
+    instruction = (
+        "营销目标分类。净利润最高选利润，券费最低选省钱，多款共同分担销量或供货压力选分散。无关、冲突选未知。只输出分类名。"
+        if sharing else
+        "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。"
+    )
     messages = [
-        {
-            "role": "system",
-            "content": "给经营目标分类。多赚钱、提高净收益归为利润。降低发券成本、少花补贴归为省钱。均摊到各商品、避免单品缺货归为分散。其他情况、多个目标冲突归为未知。只输出分类名。",
-        },
+        {"role": "system", "content": instruction},
         {"role": "user", "content": "希望尽可能多赚一些"},
         {"role": "assistant", "content": "利润"},
         {"role": "user", "content": "折扣投入能少则少"},
         {"role": "assistant", "content": "省钱"},
-        {"role": "user", "content": "几款尽量平均铺货"},
+        {"role": "user", "content": "多种商品分摊销量" if sharing else "几款尽量平均铺货"},
         {"role": "assistant", "content": "分散"},
         {"role": "user", "content": "明天的天气"},
         {"role": "assistant", "content": "未知"},

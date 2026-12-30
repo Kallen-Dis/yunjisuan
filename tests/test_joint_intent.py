@@ -72,6 +72,42 @@ class IntentChecks(unittest.TestCase):
             self.assertEqual(m.issue, "suggestion")
             self.replay(m)
 
+    def test_sharing_vote_is_advisory_and_requires_a_complete_request(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("想让几个产品一起分担销量", "希望几款商品共同分摊供货压力"):
+                m = start(strategy)
+                m.step(first(text), ReplyTape(Vote("分散")))
+                self.assertEqual((m.goal, m.issue), ("balance", "suggestion"))
+                self.assertEqual(len(m.history[-1]["calls"]), 1)
+                with self.assertRaises(ValueError):
+                    m.step(dict(kind="finish"), ReplyTape(Vote("分散")))
+                m.step(dict(kind="choose", value="saving"), ReplyTape(Vote("分散")))
+                self.assertEqual(m.goal, "saving")
+                self.replay(m)
+            for text, vote in (("想让几个产品一起分担销量", "利润"),
+                               ("不要让几款商品共同分摊供货压力", "分散"),
+                               ("想让几种货一起承担销量，利润最高", "分散"),
+                               ("希望几种货共同分摊销量吗", "分散")):
+                m = start(strategy)
+                m.step(first(text), ReplyTape(Vote(vote)))
+                self.assertIsNone(m.goal, text)
+                self.replay(m)
+
+    def test_sharing_prompt_preserves_old_requests_for_replay(self):
+        from types import SimpleNamespace
+        from promotion.portfolio import preference_call
+
+        def messages(text, version):
+            req = SimpleNamespace(preference=text)
+            return preference_call(req, Vote("分散"), version=version)["request"]["messages"]
+
+        text = "我希望让几种产品一起承担销量"
+        self.assertEqual(messages(text, 47)[5]["content"], "几款尽量平均铺货")
+        self.assertIn("分摊销量", messages(text, 48)[5]["content"])
+        self.assertEqual(messages(text, 48)[-1]["content"], text)
+        for other in ("提高净收益", "降低补贴", "希望销量越高越好"):
+            self.assertEqual(messages(other, 47), messages(other, 48))
+
     def test_goal_in_question_changes_trial_only(self):
         for strategy in ("dynamic", "round-robin"):
             m = start(strategy)

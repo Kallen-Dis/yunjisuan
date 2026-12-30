@@ -37,6 +37,35 @@ class HardPreferenceTests(unittest.TestCase):
             again.step(record["event"], ReplyTape(None, record))
         self.assertEqual(s.dump(), again.dump())
 
+    def test_single_item_orders_check_actual_units_before_and_after_edits(self):
+        for note in ("必须是单品促销", "不允许组合促销", "禁止多款商品一起销售",
+                     "不允许多个商品共同承担供货压力", "让一个产品承担所有销量",
+                     "允许同时上架三款，但这次只做单品"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    before = deepcopy(s.dump())
+                    for goal in ("profit", "saving", "balance"):
+                        with self.assertRaises(ValueError):
+                            self.step(s, "choose", goal)
+                        self.assertEqual(s.dump(), before)
+                    with self.assertRaises(ValueError):
+                        self.step(s, "finish")
+                    self.step(s, "conditions", dict(quantity=150, slots=1))
+                    self.step(s, "choose", "saving")
+                    self.step(s, "finish")
+                    self.assertEqual(len(s.selected["units"]), 1)
+                    self.check_replay(s)
+
+    def test_single_item_wish_or_withdrawal_still_allows_explicit_selection(self):
+        for note in ("尽量只做单品促销", "不允许组合促销吗？", "没有要求只做单品促销",
+                     "禁止组合销售，撤回这个要求", "必须是单品促销，改为选三款",
+                     "如果只做单品促销，能完成多少件？"):
+            for s in self.meetings(note):
+                self.step(s, "choose", "profit")
+                self.step(s, "finish")
+                self.assertEqual(len(s.selected["units"]), 3)
+                self.check_replay(s)
+
     def test_parallel_limits_apply_together_to_the_actual_allocation(self):
         for note in ("预算必须有结余，另外至少卖出三款", "至少卖出三款 并要求预算必须有结余",
                      "预算必须有结余\n至少卖出三款", "禁止使用追加券，同时至少卖出三款"):
