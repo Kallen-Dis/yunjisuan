@@ -72,6 +72,28 @@ class ConfirmedQuestions(unittest.TestCase):
             self.step(s, "finish")
             self.replay(s)
 
+    def test_switch_questions_keep_the_selected_plan_and_use_its_baseline(self):
+        for strategy in ("dynamic", "round-robin"):
+            base = self.meeting(strategy)
+            self.step(base, "choose", "balance")
+            for text, expected in (
+                    ("当前方案预计利润加起来是多少？", ("当前方案", "9290.00")),
+                    ("如果用券费最低的方案，利润和总券费分别是多少？", ("10160.00", "8000.00")),
+                    ("改用利润优先，券费和利润分别是多少？", ("10660.00", "9000.00")),
+                    ("假设按利润优先，利润差多少？", ("利润优先与分散供货相比", "多 1370.00")),
+                    ("改选利润优先，券费会少多少？", ("券费多 1000.00",)),
+                    ("改选分散供货后，利润少了多少？", ("没有差额",)),
+                    ("从利润优先换到券费最低，利润是多少？", ("10160.00", "10660.00", "少 500.00")),
+                    ("如果改选分散供货，按七折卖能赚多少？", ("已确认的活动条件",))):
+                with self.subTest(strategy=strategy, question=text):
+                    s = deepcopy(base)
+                    answer = self.step(s, "message", text, FinanceVote())["text"]
+                    for part in expected:
+                        self.assertIn(part, answer)
+                    self.assertEqual(s.selected, base.selected)
+                    self.assertTrue(self.step(s, "finish")["approved"])
+                    self.replay(s)
+
     def test_itemized_question_requests_one_known_measure(self):
         for strategy in ("dynamic", "round-robin"):
             s = self.meeting(strategy)

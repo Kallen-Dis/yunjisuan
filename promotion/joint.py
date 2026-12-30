@@ -922,7 +922,7 @@ class Meeting:
                         self.last = self.say("planner", "请指明要核对的方案，可选利润优先、券费最低或分散供货。"
                                              "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
                         return True
-                    total = comparison.plan_total(compact)
+                    total = comparison.plan_total(compact, conversational=policy >= 71)
                     if policy >= 68 and not previous and re.fullmatch(
                             r"(?:那(?:么)?|现在|当前|实际|目前)(?:呢|的)?(?:预计)?(?:总?利润|券费)"
                             r"(?:呢|有多少|是多少|多少)(?:钱|元)?[?？]?", compact):
@@ -1001,16 +1001,25 @@ class Meeting:
                 return True
         if policy >= 43 and not target:
             operands = comparison.pair(text, self.goal, quantity_query=policy >= 57)
+            if policy >= 71 and not operands:
+                operands = comparison.choice_difference(compact, self.goal)
             if operands:
                 warning = self.excluded_goal(operands[0])
                 if warning:
                     self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
                     return True
-                return comparison.compare(self, tape, operands, direct_totals=policy >= 64)
+                return comparison.compare(self, tape, operands, direct_totals=policy >= 64,
+                                          include_amounts=policy >= 71)
         if tape.mode != "local-llm":
             return False
         finance = current_cost or current_profit or re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
         supply = spoken or re.search(r"断供|断货|缺货|停供|没货|供不上", text)
+        if (policy >= 71 and finance and not (supply or current_cost or current_profit)
+                and not comparison.general_comparison(compact)):
+            self.last = self.say("planner", "这句话不足以确定比较依据。请单独询问某个方案的总利润或券费，"
+                                 "或写明要比较的两个方案。当前方案未变。",
+                                 dict(reviewer=None), [self.event, self.last, self.scope])
+            return True
         # Classify the actual follow-up separately: a supply shock can have
         # a financial question. Both roles must then use the same backup.
         follow_up = None

@@ -170,8 +170,14 @@ def needs_new_terms(text):
                 and re.search(r"券|优惠|预算|补贴|利润|挣|赚|收入|费用|成本|开销", text))
 
 
-def plan_total(text):
+def plan_total(text, *, conversational=False):
     """Recognize an absolute total for one offer, never a change or a difference."""
+    if conversational:
+        # Strip only a choice of an existing offer. Conditions and comparative
+        # words must remain visible to the full matches below.
+        text = re.sub(r"^(?:请问[,，]?)?(?:如果|假设|假如|要是|若)?(?:只|仅)?"
+                      r"(?:改选|改用|改成|换成|换到|换用|保持|维持|考虑|沿用|还是|仍然)?", "", text)
+        text = re.sub(r"^(?:按原条件[,，]|(?:按照?)?现在选的方案)", "当前方案", text)
     head = re.sub(r"^(?:请问[,，]?)?(?:按照?|选择?|采用|使用|用)?", "", text)
     named = PLAN.match(head)
     goal = named.lastgroup if named else "current"
@@ -180,6 +186,16 @@ def plan_total(text):
     else:
         head = re.sub(r"^(?:这一?[个套种次份]|本次|刚才|目前|已选|现有)", "", head)
     head = re.sub(r"^(?:选中的|选的|的)?(?:方案|活动|组合|分配)?[,，]?的?", "", head)
+    if conversational:
+        if named:
+            head = re.sub(r"^(?:来算|计算|的话|之后|后)[,，]?", "", head)
+        head = re.sub(r"^那(?:么)?", "", head)
+        head = re.sub(r"^(?:预计|一共|总共|合计|最终|实际){1,2}", "", head)
+        head = re.sub(r"(?<=利润)加起来|(?<=券费)加起来", "", head)
+        head = head.replace("总券费", "券费").replace("总利润", "利润")
+        head = re.sub(r"^(?:发券|券费)(一共|总共|合计)?(?:要|需要|得)?(?:出|支付)", r"券费\1", head)
+        if re.fullmatch(r"(?:要|需要|得)?(?:付|支付|花|支出)多少(?:钱|元)?(?:的)?券费[？?]?", head):
+            return goal, "spend"
     head = re.sub(r"^(?:预计|一共|总共|合计)?", "", head)
     tail = r"(?:一共|总共|合计|预计)?(?:要|需要|得|能|可以)?(?:达到|为|是|有)?多少(?:元|钱)?[？?]?"
     if re.fullmatch(r"(?:总?利润(?:和|与|、)券费|券费(?:和|与|、)(?:预计)?总?利润)(?:分别|各)?" + tail, head):
@@ -190,6 +206,31 @@ def plan_total(text):
             or re.fullmatch(r"(?:要|需要|得)?(?:准备|花|用|付|支出)?多少(?:元|钱)?券费[？?]?", head)):
         return goal, "spend"
     return None
+
+
+def choice_difference(text, current):
+    """Compare a proposed switch with the actual selection, without switching it."""
+    terms = list(PLAN.finditer(text))
+    if len(terms) != 1 or terms[0].lastgroup == "current":
+        return None
+    offer = terms[0]
+    if not re.fullmatch(r"(?:请问[,，]?)?(?:如果|假设|假如|要是|若)?(?:仅|只)?"
+                        r"(?:改选|改用|改成|改为|换成|换到|换用|选择?|使用|用|考虑|按照?)",
+                        text[:offer.start()]):
+        return None
+    question = re.sub(r"^的?(?:方案|分配)?(?:之后|后|的话)?[,，]?", "", text[offer.end():])
+    if not re.fullmatch(r"(?:预计)?(?:总?利润|总?券费)?(?:会|能|预计)?(?:相差|差|增减|增加|减少|"
+                        r"多赚|少赚|省下|省|多花|少花|多付|少付|多|少)了?多少(?:元|钱)?[？?]?", question):
+        return None
+    fields = [k for k in ("profit", "spend") if re.search(CUES[k], question)]
+    return [offer.lastgroup, current], question, fields, False
+
+
+def general_comparison(text):
+    """Do not substitute an unrelated pair for a named offer or a total."""
+    return not PLAN.search(text) and re.search(
+        r"比较|相比|对比|差(?:额|别|距|多少)|相差|哪个|哪种|哪套|[多少]多少|"
+        r"少赚|多赚|多挣|少挣|多花|少花|省|划算|代价|取舍|增加|减少|多付|少付", text)
 
 
 def pair(text, current, *, quantity_query=False):
@@ -366,7 +407,7 @@ def _item_math(session, other, current, field):
     return f"按商品分解{FIELDS[field]}差额，" + "，".join(changes) + "。"
 
 
-def compare(session, tape, operands, *, direct_totals=False):
+def compare(session, tape, operands, *, direct_totals=False, include_amounts=False):
     keys, question, explicit, soft = operands
     first, second = keys
     plans = [session.options[k] for k in keys]
@@ -444,6 +485,17 @@ def compare(session, tape, operands, *, direct_totals=False):
         key = explicit[0]
         totals = "，".join(f"{NAMES[k]}方案为 {amount(key, plan[key])}" for k, plan in zip(keys, plans))
         statement = f"按{FIELDS[key]}计算，{totals}。" + statement
+    elif include_amounts:
+        # A change of offer may ask for the resulting totals, not just the delta.
+        metric = plan_total(re.sub(r"分别|各自?", "", question, count=1), conversational=True)
+        if metric and metric[0] == "current":
+            requested = ["spend", "profit"] if metric[1] == "both" else [metric[1]]
+            if set(requested) <= set(fields):
+                totals = []
+                for k in dict.fromkeys(keys):
+                    values = "，".join(FIELDS[m] + " " + amount(m, session.options[k][m]) for m in requested)
+                    totals.append(f"{NAMES[k]}方案的{values}")
+                statement = "；".join(totals) + "。" + statement
     if "peak" in fields and first != second:
         statement = f"两种方案的总量均为 {session.req.quantity} 件。" + statement
     session.last = session.say("planner", statement + "本次只做比较，当前方案未变。",
