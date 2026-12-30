@@ -850,6 +850,9 @@ class Meeting:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
             compact = re.sub(r"\s+", "", text)
+            if policy >= 72:
+                compact = re.sub(r"^(?:那(?:么)?[,，]?|我现在问)(?:现在|目前|当前)(?:选的|的)?方案的?"
+                                 r"(?=(?:预计)?(?:总?利润|券费|能赚|赚))", "当前方案", compact)
             if policy >= 69:
                 # Resolve an explicit return to the active plan before using any
                 # previous trial. The input record still contains the user's text.
@@ -860,7 +863,7 @@ class Meeting:
                 from .count_language import spoken_outage_question
                 spoken = spoken_outage_question(compact)
                 if policy >= 68 and not spoken and tape.mode == "local-llm":
-                    previous = comparison.last_outage(self, compact)
+                    previous = comparison.last_outage(self, compact, conversational=policy >= 72)
                     if previous:
                         spoken = (previous[0], compact)
                 if spoken:
@@ -923,6 +926,9 @@ class Meeting:
                                              "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
                         return True
                     total = comparison.plan_total(compact, conversational=policy >= 71)
+                    if policy >= 72 and not previous and re.fullmatch(
+                            r"(?:当前|已选|现在的)方案的?(?:预计)?(?:总?利润|券费)呢[?？]?", compact):
+                        total = ("current", "profit" if "利润" in compact else "spend")
                     if policy >= 68 and not previous and re.fullmatch(
                             r"(?:那(?:么)?|现在|当前|实际|目前)(?:呢|的)?(?:预计)?(?:总?利润|券费)"
                             r"(?:呢|有多少|是多少|多少)(?:钱|元)?[?？]?", compact):
@@ -988,13 +994,16 @@ class Meeting:
                 or len(text) > 100 or (not target and re.search(r"[A-Za-z0-9０-９]", text))
                 or re.search(r"华东|华南|利润率|单价|单件|每件|毛利率|[二两三四五六七八九十百千]款|上限|修改|确认|提交|发布", text)
                 or re.search(r"销售额|毛利率|利润率|总营收|返现|折扣率|税率|成本价|物流费|运费|利率|销量预测", text)
-                or (loss_limit is None and not re.search(r"[？?]|多少|哪款|怎么办|够不够|能否|哪种|吗", text))):
+                or (loss_limit is None and not (policy >= 72 and (previous or current_cost or current_profit)
+                                                and re.search(r"呢$|几件|几块", compact))
+                    and not re.search(r"[？?]|多少|哪款|怎么办|够不够|能否|哪种|吗", text))):
             return False
         if policy >= 44 and re.search(r"运费|配送费|手续费|利息|税费|广告费|快递费|营业收入|毛利率|收益率|回报率|赔偿", text):
             return False
         if policy >= 69 and (policy >= 70 or target or re.match(r"那|这样|这么算|这种情况下|按刚才", compact)):
             warning = comparison.trial_boundary(
-                spoken[1] if spoken else compact, continuing=bool(previous), shared=policy >= 70)
+                spoken[1] if spoken else compact, continuing=bool(previous), shared=policy >= 70,
+                conversational=policy >= 72)
             if warning:
                 self.last = self.say("planner", warning + "当前方案未变。",
                                      dict(reviewer=None), [self.event, self.last, self.scope])
@@ -1023,8 +1032,11 @@ class Meeting:
         # Classify the actual follow-up separately: a supply shock can have
         # a financial question. Both roles must then use the same backup.
         follow_up = None
-        if policy >= 44 and supply and not finance and re.search(
-                r"赚|挣|到手的钱|落袋|掏|贴钱|再贴|多贴|垫|花销|开支|支出|收益|发券|付多少|多少钱|费用", text):
+        # “交付多少件” asks about delivery, not payment. Preserve the original
+        # message in the model request and in the trace.
+        expense = r"赚|挣|到手的钱|落袋|掏|贴钱|再贴|多贴|垫|花销|开支|支出|收益|发券|多少钱|费用"
+        expense += r"|(?<!交)付多少" if policy >= 72 else r"|付多少"
+        if policy >= 44 and supply and not finance and re.search(expense, text):
             follow_up = re.split(r"(?:断供|断货|缺货|停供|没货|供不上)(?:了)?[，,]?", text, maxsplit=1)[-1] or text
             finance = True
         individual = policy >= 65 and re.search(r"(?:每款|各款|逐款)(?:商品)?(?:分别|单独)?(?:断供|停供|断货|缺货|没货|供不上)", text)
@@ -1056,7 +1068,9 @@ class Meeting:
             follow_up = spoken[1]
             if previous:
                 vote = tape.label(
-                    "按问题选择回答单位。货量、能否供应选件，利润、费用选元。只输出件或元。",
+                    ("按问题选择回答单位。货量选件，利润、费用、落袋选元。只输出件或元。"
+                     if policy >= 72 and re.search(r"落袋|到手|赚头|净赚|挣", follow_up)
+                     else "按问题选择回答单位。货量、能否供应选件，利润、费用选元。只输出件或元。"),
                     follow_up, [("多少收益？", "元"), ("货还够用吗？", "件")], record_limit=True)
             else:
                 vote = tape.label(
@@ -1067,8 +1081,13 @@ class Meeting:
             finance = bool(finance or re.search(r"钱|到手|倒贴|多搭|开销|花费", follow_up))
             if previous and re.search(r"利润|券费|赚|挣|落袋|掏|花|贴|支出", follow_up):
                 finance = True
+            if policy >= 72 and previous and re.search(r"省多少|省下|开销", follow_up):
+                finance = True
             mixed = finance or (vote or "").strip(" 。！!，,\n") == "元"
-            if previous and not finance and re.search(r"缺口|多少件|几件|够卖|货够|补齐|交付", follow_up):
+            quantity = r"缺口|多少件|几件|够卖|货够|补齐|交付"
+            if policy >= 72:
+                quantity += r"|够|凑|能完成|补上|供货|顶得住|能卖"
+            if previous and not finance and re.search(quantity, follow_up):
                 mixed = False
         elif follow_up:
             vote = tape.label(

@@ -83,6 +83,24 @@ class OutageFollowupTests(unittest.TestCase):
                 self.assertTrue(s.trace.records[-1]["data"]["approved"])
                 self.replay(s)
 
+    def test_short_questions_follow_the_trial_until_the_current_plan_is_named(self):
+        for strategy in ("dynamic", "round-robin"):
+            s = self.meeting(strategy)
+            self.step(s, "choose", "profit")
+            self.ask(s, "如果C被买光了，其他货顶得住吗？", "件")
+            for question in ("还能交付多少件？", "还够吗？"):
+                answer = self.ask(s, question, "元")
+                self.assertIn("商品 C 断供", answer)
+                self.assertIn("400 件", answer)
+                self.assertNotIn("8900.00", answer)
+            self.assertIn("9000.00", self.ask(s, "要付多少券费？", "件"))
+            self.assertIn("8900.00", self.ask(s, "利润呢", "件"))
+            self.assertIn("10660.00", self.ask(s, "当前方案的利润是多少？", "财务"))
+            self.assertIn("10660.00", self.ask(s, "利润是多少？", "财务"))
+            self.step(s, "finish")
+            self.assertTrue(s.trace.records[-1]["data"]["approved"])
+            self.replay(s)
+
     def test_follow_up_explains_net_change_and_stops_on_reselection(self):
         s = self.meeting()
         self.step(s, "choose", "profit")

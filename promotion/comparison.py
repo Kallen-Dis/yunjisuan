@@ -292,7 +292,16 @@ _FOLLOW_UP_WORDS = re.compile(
 )
 
 
-def trial_boundary(text, *, continuing, shared=False):
+def _follow_up_remainder(text, conversational):
+    if conversational:
+        # Accept conversational filler only as complete phrases. New terms
+        # (dates, other products, prices or costs) still stop the trial.
+        text = re.sub(r"这回|这次|最后|我们|才能|就能|拿到|这样算|(?<!交)付(?=多少)|"
+                      r"最多(?=能卖|能供)|净(?=赚)|几块钱?|几件货|出(?=多少件)|缺(?=几件|多少件)|节(?=省)", "", text)
+    return _FOLLOW_UP_WORDS.sub("", text)
+
+
+def trial_boundary(text, *, continuing, shared=False, conversational=False):
     """Return a clarification instead of quoting figures for a different trial."""
     # Both named plans and outage trials use the same prices and sales target.
     # Check these assumptions before a model can select a financial comparison.
@@ -323,12 +332,12 @@ def trial_boundary(text, *, continuing, shared=False):
         if shared:
             return "本次比较按整份方案计算总利润和总券费，不能直接回答平均值或各款明细。"
         return "断供试算提供整份分配的预计总利润和总券费，请明确要核对的总额。"
-    if continuing and _FOLLOW_UP_WORDS.sub("", text):
+    if continuing and _follow_up_remainder(text, conversational):
         return "请单独询问刚才试算的供货量、券费或利润。如需更改条件，请先调整组合条件。"
     return ""
 
 
-def last_outage(session, text):
+def last_outage(session, text, *, conversational=False):
     """Resolve an omitted subject only within an uninterrupted single-SKU trial."""
     if (not session.history or session.pending_sources or not session.selected
             or session.history[-1]["event"]["kind"] != "message"
@@ -336,17 +345,22 @@ def last_outage(session, text):
         return None
     # No new SKU, values, warehouse, named goal or edits. A short question
     # about the selected plan itself must still use the ordinary totals path.
-    if not re.fullmatch(
+    short_question = (conversational and len(text) <= 30
+                      and re.search(r"多少|几件|几块|吗|呢|[?？]", text)
+                      and not _follow_up_remainder(text, True))
+    if not short_question and not re.fullmatch(
             r"(?:那(?:么)?|这样|这么算|这种情况下|按刚才(?:的|那种)(?:分配|情况|方案|结果)|"
             r"刚才(?:的|那种)(?:分配|情况|方案|结果)|按这个(?:结果|分配)|(?=还差多少件))"
             r"[,，]?[\u4e00-\u9fff]{1,30}[?？]?", text):
         return None
-    if (re.search(r"当前|实际|原方案|原分配|原价|原先|原来的?(?:利润|券费|分配|方案)|换|断供|缺货|没货|卖光|库存|调整|改|另|撤|恢复|"
+    if re.search(r"当前|实际|原方案|原分配|原价|原先|原来的?(?:利润|券费|分配|方案)|换|断供|缺货|没货|卖光|库存|调整|改|另|撤|恢复|"
                   r"如果|假设|万一|要是|若|取消|不发|停|追加|预留|上限|上架|预算|达标|最低|最高|"
                   r"优先|分散|平均|每|单件|单价|利润率|发货|配送|运费|税|成本|收入|售价|订单|"
-                  r"明天|时间|折扣|退款|翻倍|客单|人工|降价|涨价|[零一二两三四五六七八九十百千]+[件元款折]", text)
-            or not re.search(r"利润|赚|挣|到手|落袋|花|掏|券费|发券|贴|钱|开销|支出|"
-                             r"几件|多少件|缺口|够|凑|补齐|能完成|交付|顶得住", text)):
+                  r"明天|时间|折扣|退款|翻倍|客单|人工|降价|涨价|[零一二两三四五六七八九十百千]+[件元款折]", text):
+        return None
+    topic = re.search(r"利润|赚|挣|到手|落袋|花|掏|券费|发券|贴|钱|开销|支出|"
+                      r"几件|多少件|缺口|够|凑|补齐|能完成|交付|顶得住", text)
+    if not topic and not (short_question and re.search(r"补上|供货|能卖|省多少|(?<!交)付多少", text)):
         return None
     start = session.history[-2]["upto"] if len(session.history) > 1 else 0
     turn = session.trace.records[start:session.history[-1]["upto"]]
