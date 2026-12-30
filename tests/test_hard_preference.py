@@ -37,6 +37,52 @@ class HardPreferenceTests(unittest.TestCase):
             again.step(record["event"], ReplyTape(None, record))
         self.assertEqual(s.dump(), again.dump())
 
+    def test_parallel_limits_apply_together_to_the_actual_allocation(self):
+        for note in ("预算必须有结余，另外至少卖出三款", "至少卖出三款 并要求预算必须有结余",
+                     "预算必须有结余\n至少卖出三款", "禁止使用追加券，同时至少卖出三款"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    before = deepcopy(s.dump())
+                    for goal in ("profit", "saving"):
+                        with self.assertRaises(ValueError):
+                            self.step(s, "choose", goal)
+                        self.assertEqual(before, s.dump())
+                    self.step(s, "choose", "balance")
+                    self.step(s, "finish")
+                    self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                    self.check_replay(s)
+
+    def test_incompatible_limits_and_withdrawal_of_only_the_last_requirement(self):
+        for note in ("最多上架两款，另外不允许发通用券", "最多上架两款和至少卖出三款",
+                     "最多上架两款\n至少卖出三款"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    before = deepcopy(s.dump())
+                    for goal in ("profit", "saving", "balance"):
+                        with self.assertRaises(ValueError):
+                            self.step(s, "choose", goal)
+                        self.assertEqual(before, s.dump())
+                    self.step(s, "conditions", dict(preference=note + "，取消这个要求"))
+                    with self.assertRaisesRegex(ValueError, "3 款"):
+                        self.step(s, "choose", "profit")
+                    self.step(s, "choose", "saving")
+                    self.step(s, "finish")
+                    self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                    self.check_replay(s)
+
+    def test_joint_question_does_not_create_a_partial_requirement(self):
+        for note in ("如果最多上架两款和至少卖出三款，利润是多少？",
+                     "预算必须有结余和至少卖出三款，能做到吗？",
+                     "如果至少卖出三款，另外不允许发通用券，利润是多少？"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    for goal in ("profit", "saving"):
+                        attempt = deepcopy(s)
+                        self.step(attempt, "choose", goal)
+                        self.step(attempt, "finish")
+                        self.assertTrue(attempt.trace.records[-1]["data"]["approved"])
+                        self.check_replay(attempt)
+
     def test_sale_count_applies_to_choice_replacement_and_replay(self):
         for text in ("至少卖出三款，先省券费", "最多两款，改为至少销售三款",
                      "必须覆盖三个商品", "把不到三款的方案排除"):

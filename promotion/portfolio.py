@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 45
+PREFERENCE_VERSION = 46
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1575,6 +1575,9 @@ def _coupon_clause(clause, version):
     return None
 
 
+_FEASIBILITY_QUESTION = re.compile(r"(?:能做到|可行|可以|行|能行|能实现|能满足|能办到)吗[?？]*")
+
+
 def _active_limits(text, version=PREFERENCE_VERSION):
     """Exclude expressly withdrawn limits without dropping neighbouring rules."""
     if version >= 45 and re.search(r"改为|改成|调整为", text):
@@ -1607,7 +1610,7 @@ def _active_limits(text, version=PREFERENCE_VERSION):
                 clauses[i] = clauses[i+2] = ""
                 continue
             # A proposal followed by a feasibility question is not an order.
-            if re.fullmatch(r"(?:能做到|可行|可以|行|能行|能实现|能满足|能办到)吗[?？]*", following):
+            if _FEASIBILITY_QUESTION.fullmatch(following):
                 clauses[i] = ""
                 continue
             if (re.fullmatch(r"(?:不必要求|不要求|不强求|无需|不必)(?:把)?(?:券费)?预算(?:必须|一定要)?(?:用完|花完|用光|花光)", part)
@@ -1630,6 +1633,44 @@ def _active_limits(text, version=PREFERENCE_VERSION):
     return "".join(clauses).strip(",，;；。!！ ") if "" in clauses[::2] else text
 
 
+def _separate_requirements(text):
+    """Keep each complete mandate intact before resolving edits and withdrawals."""
+    # Normalization removes whitespace, including line breaks. A clause may
+    # end directly before the next mandate. Do not split a pair of voucher
+    # names or a list of quantities that share a single predicate.
+    # A trailing negation qualifies the preceding quantity in “少于三款不允许”
+    # and “上架超过两款不能接受”. Require a new action after a prohibition.
+    start = (r"(?:必须|务必|只能|仅限|恰好|禁用|停发|"
+             r"(?:不得|不允许|禁止|不许|不能|不可|不准)(?=再|发|使用|用|叠加|超过|少于|多于|上架|卖出)|"
+             r"至少|最少|最多|至多|不超过|不少于|预算|券费|"
+             r"(?:通用|追加|额外)券(?:和|与|及|必须|禁止|不得|不能))")
+    end = (r"(?:[零一二两三四五六七八九十0-9]个?(?:款|种)(?:不同的?)?(?:商品|产品)?|"
+           r"(?:禁止|禁用|停发|不得|不允许|不许|不能)(?:再)?(?:使用|发放?|用)?(?:通用|追加|额外|优惠)?券|"
+           r"(?:不能|禁止|不得)叠加|(?:用完|花完|用光|花光)预算|有结余|留点余量)")
+    link = (r"(?:另外|此外|还有|接着|并且|而且|以及|并|且|同时|再?加上|外加|还|也)"
+            r"(?:还|也)?(?:要求|需要|要|需|须|得)?")
+    # A question, hypothetical or wish can govern the whole phrase. Splitting
+    # it would turn the second half into an unconditional instruction.
+    if not re.search(r"款|种|券|预算|叠加|结余|余量", text):
+        return text
+    parts = re.split(r"([,;。!])", text)
+    hypothetical = False
+    for i in range(0, len(parts), 2):
+        clause = parts[i]
+        following = parts[i+2] if i+2 < len(parts) else ""
+        if i and parts[i-1] != ",":
+            hypothetical = False
+        if re.match(r"^(?:如果|假设|假如|要是|比如|例如|请问|能否|是否)", clause):
+            hypothetical = True
+        if (hypothetical or re.match(r"^(?:希望|尽量|最好|(?:我)?(?:没有要求|没要求|不要求|不强求))", clause)
+                or re.search(r"[吗呢?]$", clause)
+                or _FEASIBILITY_QUESTION.fullmatch(following)):
+            continue
+        clause = re.sub(rf"^{link}(?={start})", "", clause)
+        parts[i] = re.sub(rf"({end})(?:和|与|{link}|、)?(?={start})", r"\1,", clause)
+    return "".join(parts)
+
+
 def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
@@ -1642,6 +1683,10 @@ def _hard_aliases(text, version):
         return text
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     changed = False
+    if version >= 46:
+        separated = _separate_requirements(compact)
+        changed = separated != compact
+        compact = separated
     if version >= 40:
         # Simultaneous participation is part of the bound, not a separator.
         compact, joined = re.subn(
@@ -1653,7 +1698,7 @@ def _hard_aliases(text, version):
                                      "和", compact)
             compact, pairs = re.subn(r"((?:通用|额外|追加)(?:优惠)?券?|优惠券)、"
                                      r"(?=(?:通用|额外|追加)(?:优惠)?券)", r"\1和", compact)
-            changed = bool(lists or pairs)
+            changed = changed or bool(lists or pairs)
         subject = (r"(?:上架(?:商品|款数|超过|多于|少于|不足|最多|最少|至少)|"
                    r"商品(?:数|款数|种类)|款数|预算|券费|所有商品|每款商品|每种商品|"
                    r"通用券(?:与|和)|(?:不允许|严禁|禁用|禁止|不得|不许|不能|不可)|"
