@@ -840,6 +840,7 @@ class Meeting:
         target = None
         current_cost = False
         current_profit = False
+        named_goal = None
         loss_limit = None
         compare_supply = False
         outage_goal = "profit"
@@ -847,18 +848,21 @@ class Meeting:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
             compact = re.sub(r"\s+", "", text)
-            query = r"[?？]|多少|哪款|怎么办|够不够|能否|哪种|吗" if policy >= 62 else r"[?？]|多少|能否|吗$"
+            query = comparison.QUESTION_CUE if policy >= 62 else r"[?？]|多少|能否|吗$"
             if policy >= 57 and self.selected and re.search(query, compact):
                 # The three offers have identical terms. They cannot price a
                 # different activity, even if the classifier votes for finance.
-                if comparison.needs_new_terms(compact):
+                if (comparison.needs_new_terms(compact) or
+                        (policy >= 64 and comparison.adds_constraint(compact, self.req, self.review_version))):
                     self.last = self.say("planner", "这需要按新条件重新计算。请在“调整组合条件”中修改相应数值，"
                                          "现有方案的差额不适用于这次假设。当前方案未变。",
                                          dict(reviewer=None), [self.event, self.last, self.scope])
                     return True
                 if policy >= 62 and re.search(r"断供|停供|断货|缺货|没货|供不上", compact):
-                    outage_goal, reason = comparison.outage_ranking(compact, self.goal, self.req,
-                                                                   self.review_version)
+                    # Policies 62–63 used rule 42 for the question itself, even
+                    # when an empty preference left no rule number in the log.
+                    rule = 42 if policy in (62, 63) and not self.strict_review else self.review_version
+                    outage_goal, reason = comparison.outage_ranking(compact, self.goal, self.req, rule)
                     if reason:
                         self.last = self.say("planner", reason + "当前方案未变。",
                                              dict(reviewer=None), [self.event, self.last, self.scope])
@@ -878,8 +882,20 @@ class Meeting:
                 current_cost = bool(re.fullmatch(
                     scope + r"(?:发券|发放?优惠券|总?券费)(?:一共|总共|合计)?(?:要|需要|得)?"
                     r"(?:花费|花|付|支出|用|为|是)?(?:了)?多少(?:元|钱)?[？?]?", compact))
+                if policy >= 64 and not (current_profit or current_cost):
+                    if re.fullmatch(r"(?:请问[,，]?)?按?(?:原来?|之前|这?两套|这?两种)的?方案的?(?:预计)?"
+                                    r"(?:总?利润|券费|能赚)(?:能有|有|是|为|相差|差)?多少(?:元|钱)?[？?]?", compact):
+                        self.last = self.say("planner", "请指明要核对的方案，可选利润优先、券费最低或分散供货。"
+                                             "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
+                        return True
+                    total = comparison.plan_total(compact)
+                    if total:
+                        subject, field = total
+                        if subject != "current":
+                            named_goal = subject
+                        current_cost, current_profit = field in ("spend", "both"), field in ("profit", "both")
                 if not self.selected and (current_profit or current_cost):
-                    metric = "总利润" if current_profit else "券费"
+                    metric = "总利润和券费" if current_profit and current_cost else "总利润" if current_profit else "券费"
                     action = ("请先选择符合活动条件的方案。" if self.options
                               else "请先核对库存和活动条件。")
                     self.last = self.say("planner", f"尚未选定组合，暂时无法核算本次活动的{metric}。" + action,
@@ -887,6 +903,11 @@ class Meeting:
                     return True
             if policy >= 56:
                 # Match either order of the subject and condition. Never rewrite the logged input.
+                if policy >= 64:
+                    # The ranking has already been checked on the original text.
+                    compact = re.sub(
+                        r"^(请问[,，]?)?(?:还是|仍然?)?按(?:原来的)?(?:利润优先|利润最高|券费最低|分散供货)"
+                        r"(?:的方式|方案|分配)?[,，](?=如果|假如|假设|万一|要是|若|倘若)", r"\1", compact)
                 compact = re.sub(
                     r"^(请问[,，]?)?(商品)?([a-zA-Z])[,，]?(如果|假如|假设|万一|要是|若|倘若)",
                     r"\1\4\2\3", compact)
@@ -940,7 +961,7 @@ class Meeting:
                 if warning:
                     self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
                     return True
-                return comparison.compare(self, tape, operands)
+                return comparison.compare(self, tape, operands, direct_totals=policy >= 64)
         if tape.mode != "local-llm":
             return False
         finance = current_cost or current_profit or re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
@@ -968,7 +989,8 @@ class Meeting:
         needed = max(self.review_cost([*order, "planner", nxt, "planner"]) for order in orders for nxt in roles)
         if self.parent["budget"] - self.turns < needed:
             return False
-        if not supply and (warning := self.excluded_goal((self.goal,) if current_cost or current_profit else self.options)):
+        considered = (named_goal or self.goal,) if current_cost or current_profit else self.options
+        if not supply and (warning := self.excluded_goal(considered)):
             self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
             return True
         if follow_up:
@@ -1000,6 +1022,7 @@ class Meeting:
                                 ("利润降多少？", "财务"), ("停供影响几件？", "库存")], record_limit=policy >= 42)
             role = reviewer(check)
         ref = self.trace.add("question_route", dict(reply=vote, second=check, reviewer=role,
+                             **({"plans": [named_goal]} if named_goal else {}),
                              **({"outage_goal": outage_goal} if supply and policy >= 62 else {}),
                              **({"follow_up": follow_up} if follow_up else {}), **({"sku": target} if target else {})),
                              [self.event, self.last, self.scope, self.capacity_ref, *self.active.values()])
@@ -1007,26 +1030,36 @@ class Meeting:
             self.last = self.say("planner", "未能确定要核对的内容。请分别询问方案费用或单款断供的影响。当前方案未变。",
                                  dict(reviewer=None), [ref])
             return True
+        plan = self.options[named_goal] if named_goal else self.selected
+        title = comparison.NAMES[named_goal] + "方案" if named_goal else "当前方案"
+        allocation = title if named_goal else "当前分配"
         if mixed:
             msg, conclusion = self.review_outage_cost(role, ref, target, text if policy >= 42 else "",
                                                       follow_up=bool(follow_up), loss_limit=loss_limit,
                                                       goal=outage_goal, show_goal=policy >= 62)
             if policy >= 59:
                 conclusion = conclusion.replace("比当前方案不变", "与当前方案相同")
+        elif role == "pricing" and current_profit and current_cost:
+            d = self.dispatch(role, f"核对{allocation}的券费和预计总利润", [ref])
+            profit = sum(n * self.rows[k]["margin"] for k, n in plan["units"].items())
+            spend = plan["spend"]
+            msg = self.say(role, f"{title}的券费为 {money(spend)}，预计总利润为 {money(profit)}。",
+                           dict(profit=profit, spend=spend), [d])
+            conclusion = (f"按{title}售出 {self.req.quantity} 件，券费为 {money(spend)}，"
+                          f"预计总利润为 {money(profit)}。")
         elif role == "pricing" and current_profit:
-            d = self.dispatch(role, "按当前分配核算预计总利润", [ref])
-            parts = {k: n * self.rows[k]["margin"] for k, n in self.selected["units"].items()}
+            d = self.dispatch(role, f"按{allocation}核算预计总利润", [ref])
+            parts = {k: n * self.rows[k]["margin"] for k, n in plan["units"].items()}
             msg = self.say(role, "；".join(f"商品 {k} 预计利润 {money(v)}" for k, v in parts.items()) + "。",
                            dict(parts=parts, profit=sum(parts.values())), [d])
-            conclusion = f"按当前方案售出 {self.req.quantity} 件，预计总利润为 {money(sum(parts.values()))}。"
+            conclusion = f"按{title}售出 {self.req.quantity} 件，预计总利润为 {money(sum(parts.values()))}。"
         elif role == "pricing" and current_cost:
-            d = self.dispatch(role, "核对当前分配的发券费用", [ref])
-            plan = self.selected
+            d = self.dispatch(role, f"核对{allocation}的发券费用", [ref])
             base = self.req.quantity * self.req.coupon
             extra = plan["spend"] - base
             msg = self.say(role, f"通用券共 {money(base)}，商品 B 追加券共 {money(extra)}。",
                            dict(base=base, extra=extra, spend=plan["spend"]), [d])
-            conclusion = f"按当前方案售出 {self.req.quantity} 件，预计券费合计 {money(plan['spend'])}。"
+            conclusion = f"按{title}售出 {self.req.quantity} 件，预计券费合计 {money(plan['spend'])}。"
         elif role == "pricing":
             d = self.dispatch(role, "比较三种分配的券费和预计利润", [ref])
             values = {k: dict(spend=p["spend"], profit=p["profit"]) for k, p in self.options.items()}
@@ -1541,7 +1574,11 @@ class Meeting:
         # Parent recounts are applied before the new conditions. Even if this
         # edit clears the preference, replay must use its original restrictions.
         has_terms = reviewed.preference or (self.pending_sources and self.req.preference)
-        if self.strict_review and ((self.review_version >= 36 and has_terms)
+        # A question can introduce terms even without a campaign preference.
+        # Use the same gate as review_question; plain counts keep their format.
+        question = (kind == "message" and policy >= 64
+                    and re.search(comparison.QUESTION_CUE, re.sub(r"\s+", "", data)))
+        if self.strict_review and (question or (self.review_version >= 36 and has_terms)
                                    or backup_limits(reviewed, version=self.review_version) is not None):
             version["backup_control"] = backup
         self.event = self.trace.add("input", event, [self.last or self.origin])

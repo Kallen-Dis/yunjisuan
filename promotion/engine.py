@@ -144,11 +144,11 @@ class Session:
                     else:
                         data["separate_transit"] = 7 if separate_transit(data["text"], region, details=False) != notice else 2
                 pending = pending_notices(notice, region, reports, claims) & set(self.catalog.priority)
-                extra = partial_counts(data["text"], region, details=33)[1] & set(self.catalog.priority)
+                extra = partial_counts(data["text"], region, details=34)[1] & set(self.catalog.priority)
                 if extra - pending:
                     pending.update(extra)
-                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33):
-                        if detail == 33 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
+                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33, 34):
+                        if detail == 34 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
                             data["partial_control"] = detail + 3
                             break
                 from .count_language import unresolved_recounts

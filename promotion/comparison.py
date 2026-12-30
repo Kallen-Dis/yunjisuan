@@ -2,10 +2,11 @@
 import re
 from dataclasses import replace
 
-from .portfolio import backup_limits, interpret
+from .portfolio import backup_limits, interpret, preference_guard
 
 
 NAMES = {"profit": "利润优先", "saving": "券费最低", "balance": "分散供货"}
+QUESTION_CUE = r"[?？]|多少|哪款|怎么办|够不够|能否|哪种|吗"
 PLAN = re.compile(
     r"(?P<profit>总?利润(?:优先|最高|最大化)|最赚钱|赚得最多|最高利润)"
     r"|(?P<saving>券费(?:最低|最少)|最低券费|最?省钱(?:优先)?|尽量少贴钱)"
@@ -80,6 +81,27 @@ def outage_ranking(text, current, request, version):
     return next(iter(goals), "profit"), None
 
 
+def adds_constraint(text, request, version):
+    """A question can include a new restriction in the same clause as its metric."""
+    for clause in re.split(r"[,，。；;]|(?:断供|停供|断货|缺货|没货|供不上)了?", text):
+        if not re.search(r"预算|券|补贴|上架|款数|余款|结余|余额", clause):
+            continue
+        # Preserve order and negation. Strip the *question* rather than skipping
+        # the entire clause just because it ends in a question mark.
+        condition = re.split(r"(?:的话|的情况下|时)?(?:还?能赚|能否|能不能|可以赚|总?利润(?:是|会|有|能)"
+                             r"|要多花|要多付|预计利润|还能卖|够不够|怎么办|[？?])", clause, maxsplit=1)[0]
+        if not condition:
+            continue
+        if re.search(r"(?:预算|券费|发券|补贴)(?:必须|还要|需|要|务必)(?:留有|有|保留)?(?:结余|余额|剩余|余量)"
+                     r"|(?:必须|务必|只能|仅能|仅可|只许)(?:发放?|使用|用)(?:通用|追加|优惠)?券", condition):
+            return True
+        mandate = re.search(r"必须|务必|只能|只许|仅限|一律|一定要|不得|不许|禁止|不准", condition)
+        if (backup_limits(replace(request, preference=condition), version=version) is not None
+                or (mandate and preference_guard(condition, version=version) == "terms")):
+            return True
+    return False
+
+
 def needs_new_terms(text):
     """A financial comparison is meaningful only at constant campaign terms."""
     # Remove explicit names so that switching to 券费最低 is never a change of coupon.
@@ -101,6 +123,28 @@ def needs_new_terms(text):
     return bool(not outage and not PLAN.search(text)
                 and re.search(r"如果|假如|假设|若|要是|倘若|万一|一旦", text)
                 and re.search(r"券|优惠|预算|补贴|利润|挣|赚|收入|费用|成本|开销", text))
+
+
+def plan_total(text):
+    """Recognize an absolute total for one offer, never a change or a difference."""
+    head = re.sub(r"^(?:请问[,，]?)?(?:按照?|选择?|采用|使用|用)?", "", text)
+    named = PLAN.match(head)
+    goal = named.lastgroup if named else "current"
+    if named:
+        head = head[named.end():]
+    else:
+        head = re.sub(r"^(?:这一?[个套种次份]|本次|刚才|目前|已选|现有)", "", head)
+    head = re.sub(r"^(?:选中的|选的|的)?(?:方案|活动|组合|分配)?[,，]?的?", "", head)
+    head = re.sub(r"^(?:预计|一共|总共|合计)?", "", head)
+    tail = r"(?:一共|总共|合计|预计)?(?:要|需要|得|能|可以)?(?:达到|为|是|有)?多少(?:元|钱)?[？?]?"
+    if re.fullmatch(r"(?:总?利润(?:和|与|、)券费|券费(?:和|与|、)(?:预计)?总?利润)(?:分别|各)?" + tail, head):
+        return goal, "both"
+    if re.fullmatch(r"(?:总?利润|(?:能|可以)?(?:赚|挣)(?:到)?)" + tail, head):
+        return goal, "profit"
+    if (re.fullmatch(r"(?:发券|发放?优惠券|总?券费)(?:要|需要|得)?(?:花费|花|付|支出|用|准备)?" + tail, head)
+            or re.fullmatch(r"(?:要|需要|得)?(?:准备|花|用|付|支出)?多少(?:元|钱)?券费[？?]?", head)):
+        return goal, "spend"
+    return None
 
 
 def pair(text, current, *, quantity_query=False):
@@ -146,7 +190,7 @@ def amount(key, cents):
     return f"{cents} 件" if key == "peak" else f"{cents/100:.2f} 元"
 
 
-def compare(session, tape, operands):
+def compare(session, tape, operands, *, direct_totals=False):
     keys, question, explicit, soft = operands
     first, second = keys
     plans = [session.options[k] for k in keys]
@@ -166,8 +210,16 @@ def compare(session, tape, operands):
         session.last = session.say("planner", "剩余回合不足以比较方案并保留重新选择的机会。当前方案未变。",
                                    dict(reviewer=None), [session.event, session.last])
         return True
-    vote = tape.label("分类：赚、挣、收入=利润；花、付、掏、省、费用=支出；数量、备货=库存。只输出分类。",
-                      question, [("能多赚几块？", "利润"), ("要花多少钱？", "支出")], record_limit=True)
+    # One explicitly named total for each offer leaves no ordering decision
+    # for the model. Keep the normal vote for differences or mixed measures.
+    itemized = False
+    if direct_totals and len(explicit) == 1:
+        measure, count = re.subn(r"分别|各自?", "", question, count=1)
+        itemized = bool(count and plan_total(measure) == ("current", explicit[0]))
+    vote = None
+    if not itemized:
+        vote = tape.label("分类：赚、挣、收入=利润；花、付、掏、省、费用=支出；数量、备货=库存。只输出分类。",
+                          question, [("能多赚几块？", "利润"), ("要花多少钱？", "支出")], record_limit=True)
     proposed = LABELS.get((vote or "").strip("。！! "))
     if soft and not explicit and ((proposed == "profit" and re.search(r"烧钱|开支|垫|掏|贴钱", question))
                                   or (proposed == "spend" and re.search(r"落袋|进账|到手", question))):
@@ -212,6 +264,10 @@ def compare(session, tape, operands):
         effect = "相同" if not cost else ("多 " if cost > 0 else "少 ") + amount(trade, abs(cost))
         statement = (f"{NAMES[better]}与{NAMES[other]}相比，{criterion} "
                      f"{amount(focus, abs(delta[focus]))}，{FIELDS[trade]}{effect}。")
+    if itemized:
+        key = explicit[0]
+        totals = "，".join(f"{NAMES[k]}方案为 {amount(key, plan[key])}" for k, plan in zip(keys, plans))
+        statement = f"按{FIELDS[key]}计算，{totals}。" + statement
     if "peak" in fields and first != second:
         statement = f"两种方案的总量均为 {session.req.quantity} 件。" + statement
     session.last = session.say("planner", statement + "本次只做比较，当前方案未变。",

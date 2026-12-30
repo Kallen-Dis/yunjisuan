@@ -1818,10 +1818,14 @@ def unresolved_recounts(text, unclear, *, contextual=False):
 # A trailing action question or a delivery schedule cannot qualify an earlier
 # recount. Match the whole clause: never discard another SKU, a number, a
 # correction or a condition such as "明天补货后才能卖".
-_RESTOCK_TIME = re.compile(
+_RESTOCK_DATE = (
     r"(?:供应商|仓库|厂家)?(?:预计|估计|计划|最早|要到)?"
     r"(?:明天|明日|后天|今晚|下周|(?:下|本)?(?:周|星期)[一二三四五六日天])"
-    r"(?:上午|下午|晚上)?(?:才会|才能|才可以|才|会|能|可以)?(?:再)?补货"
+    r"(?:上午|下午|晚上)?(?:才会|才能|才可以|才|会|能|可以)?(?:再)?"
+)
+_RESTOCK_TIME = re.compile(_RESTOCK_DATE + r"补货")
+_RESTOCK_PLAN = re.compile(
+    _RESTOCK_DATE + rf"(?:恢复(?:供货|供应|发货|销售|正常)?|(?:补货|到货|到仓|入库)(?:{_QUANTITY}件)?)"
 )
 _ACTION_QUESTION = re.compile(
     r"(?:请问|那么|那|这次|现在|接下来|活动|这|我们|原方案|是否|还有|还|应该|是不是){0,6}"
@@ -1836,6 +1840,34 @@ _SUPPLY_QUESTION = re.compile(
     rf"(?:那么|现在|请问|那|这|还|的|活动|本次|原|方案|库存|数量|限量|{_QUANTITY}件){{0,6}}"
     rf"(?:够不够|够不够用|够用|够|足够|是否足够|能否满足|还能不能卖|能不能卖|能卖|还(?:可以|能)卖|还能提交|能否提交|能提交)"
     rf"(?:{_QUANTITY}件|用|提交|活动限量|活动要求)?(?:吗|呢|么)?")
+
+
+def _separate_delivery(text, region):
+    """Keep today's shortage separate from a dated delivery, including in lists."""
+    if not re.search(r"恢复|补货|到货|到仓|入库", text):
+        return text
+    parts = re.split(r"([，,。；;！!？?\n])", text)
+    changed = False
+    for i in range(2, len(parts), 2):
+        if parts[i-1] not in "，," or (i+1 < len(parts) and parts[i+1] in "？?"):
+            continue
+        schedule = re.sub(r"\s+", "", parts[i])
+        if not _RESTOCK_PLAN.fullmatch(schedule):
+            continue
+        now = re.sub(r"\s+", "", parts[i-2])
+        # "复点205件，预计明天到货" might describe the same shipment.
+        # Only separate the schedule from an explicit shortage or outage.
+        shortage = re.search(r"只剩|仅剩|还剩|剩余|只有|仅有", now)
+        if shortage or (re.search(_COUNT, now) and _COUNT_SENTENCE.fullmatch(now)):
+            context = now if i == 2 or re.search(_SKU, now) else parts[i-4] + now
+            if re.search(_COUNT, context) and re.search(r"到货|入库|到仓", schedule):
+                continue
+        elif not (_EMPTY_ITEM.fullmatch(now) or _status_holds(
+                now, region, extended=True, modifiers=True, depletion=True, effects=True)):
+            continue
+        parts[i-1] = parts[i] = ""
+        changed = True
+    return remaining_stock("".join(parts), batch=True) if changed else text
 
 
 def _stock_prefix(text, region, *, supply=False):
@@ -2174,6 +2206,8 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     from .claims import WIDTH
     waiting_context = set()
     list_holds = set()
+    if details >= 34 and not separate_only:
+        text = _separate_delivery(text, region)
     if details >= 33 and not separate_only:
         text = confirmed_count(text)
     if details >= 28 and not separate_only:

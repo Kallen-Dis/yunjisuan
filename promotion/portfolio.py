@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 42
+PREFERENCE_VERSION = 43
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1122,7 +1122,7 @@ def _count_restriction(clause, size):
         return f"不能选{match[1]}款"
 
 
-def _budget_relation(clause, budget, ban):
+def _budget_relation(clause, budget, ban, version):
     if "预算" not in clause:
         return None
     budget = rf"(?:活动)?{budget}(?:总额)?"
@@ -1132,6 +1132,19 @@ def _budget_relation(clause, budget, ban):
     must = mandate + "?"
     exact = r"(?:正好|刚好|恰好|刚刚好)"
     allowed = r"(?:可以|允许|可|也可以|也行|也没问题|也能接受)"
+    if version >= 43:
+        # Spending is already capped, so excluding equality leaves at
+        # least one cent, whichever side names the budget first.
+        same = r"(?:相等|一样多?|相同|一致|同)"
+        unequal = rf"(?:{ban}|不应该?|{must}不)"
+        for left, right in ((cost, budget), (budget, cost)):
+            if re.fullmatch(
+                    rf"(?:要求)?{left}(?:{must}≠|{unequal}(?:正好|刚好|恰好)?等于){right}|"
+                    rf"(?:要求)?{left}(?:(?:和|与|跟){right}{unequal}|"
+                    rf"{unequal}(?:和|与|跟){right}){same}", clause):
+                return "预算不能用完"
+        if re.fullmatch(rf"{budget}{must}比{cost}(?:多|高|大)|{cost}{must}比{budget}小", clause):
+            return "预算不能用完"
     # Preserve the modal verb regardless of subject or word order.
     funds = rf"(?:(?:全部|所有|整笔)的?)?{budget}"
     spend = r"(?:(?:全部|都|全)?(?:用完|花完|用满|用光|花光|用尽|花尽|耗尽)|(?:全部|全|都)(?:用|花)掉)"
@@ -1270,7 +1283,7 @@ def _limit_clause(clause, version):
         return "不发通用券" if disabled[1].startswith("通用") else "不发追加券"
     budget = r"(?:券费|优惠券|发券)?预算"
     ban = r"(?:不能|不要|不可|不允许|不得|禁止|别|不许|不准)"
-    if version >= 40 and (limit := _budget_relation(clause, budget, ban)):
+    if version >= 40 and (limit := _budget_relation(clause, budget, ban, version)):
         return limit
     if version >= 38:
         # Only qualitative reserves mean at least one cent. A stated amount
@@ -1279,6 +1292,9 @@ def _limit_clause(clause, version):
         part = r"(?:一点儿?|一些|一部分|部分|点儿?|些|少量)"
         must = r"(?:至少|一定要|务必|必须|应当|需要|要|需|得|还要){0,2}"
         balance = r"(?:余量|余额|结余|余地|剩余|余款|钱|空间|机动资金)"
+        if version >= 43 and re.fullmatch(
+                rf"(?:要求)?券费{must}(?:留有|有)(?:余额|结余|剩余|余量|盈余)", clause):
+            return "预算不能用完"
         if re.fullmatch(
                 rf"(?:给|为)?{budget}{must}(?:{reserve}(?:{part}{balance}?|{balance})|有{balance})|"
                 rf"{must}{reserve}{part}(?:的)?{budget}(?:作为备用|备用|应急)?|"
@@ -1505,6 +1521,9 @@ def _active_limits(text, version=PREFERENCE_VERSION):
 def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
+    if version >= 43 and "预算" in text:
+        # Keep the comparison intact before splitting on exclamation marks.
+        text = re.sub(r"[!！]\s*[=＝]", "≠", text)
     if version >= 39:
         text = _active_limits(text, version)
     if version < 40 and re.search(r"撤回|作废|改口|说错|算了|改主意|取消(?:这|刚才|上述|上面|之前|前面|限制|要求)", text):

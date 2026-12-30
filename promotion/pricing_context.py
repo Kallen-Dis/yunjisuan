@@ -128,6 +128,22 @@ _SALE = re.compile(
     rf"|(?:每件|一件)?卖出?(?P<after>{_VALUE})(?:元|块钱?|圆)(?:每件|一件)?)的?")
 
 
+# Policy 64. A face value stated as “券按35算” is a price assumption,
+# not a request to edit the coupon. Allow omitted units only after that label.
+_COUPON_LABEL = r"(?:优惠|通用|单品)?券(?:的)?(?:额|面额|面值|金额|额度)?"
+_COUPON_BASIS = re.compile(
+    rf"{_SUBJECT}(?:{_COUPON_LABEL}(?:按照?|以)|(?:按照?|以){_COUPON_LABEL})"
+    rf"(?:每件)?(?P<amount>{_VALUE})(?:元|块钱?|圆)?"
+    r"(?:(?:计算|核算|算)(?:出来)?|计|抵扣|扣除?|减)?的?")
+_GROUP = re.compile(
+    r"(?:(?:以上|上述|前面|所有|全部|两者|这?[两二三四五]款)(?:商品|产品)?的?(?:利润)?(?:均|都)?|均|都)")
+_NET_PRICE = re.compile(
+    rf"^(?P<item>{_SUBJECT})(?:(?:券后|折后|用券后)(?:每件)?"
+    rf"(?:价格|售价|单价|卖出?了?(?={_VALUE}(?:元|块|圆))|实付|支付|到手价?|成交价)"
+    rf"|(?:每件)?(?:实际支付|成交价|实收|到手价?)(?=(?:是|为|[:：])?{_VALUE}(?:元|块|圆)))")
+_SOLD = re.compile(rf"^(?P<item>{_SUBJECT})(?:每件)?卖出?了(?={_VALUE}(?:元|块|圆))")
+
+
 def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
     """A margin only verifies against the same catalog and campaign terms."""
     margins = {c["sku"] for c in claims if c["metric"] == "margin"}
@@ -139,16 +155,32 @@ def check_price_basis(text, claims, unclear, catalog, coupon, width, *, policy):
     covered = set()
     # A product carries over consecutive price fields, never a new sentence.
     scope = set()
+    group = set()
     price_field = False
     for part in re.split(r"[,，]|([。;；!！?？\n])", text):
         if not part:
             continue
         clause = re.sub(r"\s+", "", part.translate(width))
         named = {s.upper() for s in _SKU.findall(clause)} & catalog.products.keys()
+        if policy >= 64:
+            if part in "。;；!！?？\n":
+                group.clear()
+            # “以上都没扣券” qualifies the preceding margins as a group.
+            # An explicit SKU still limits the check to that product.
+            plural = not named and _GROUP.match(clause)
+            if plural:
+                scope = group.copy() or margins
+                clause = clause[plural.end():]
+            elif "利润" in clause:
+                group.update(named & margins)
+            clause = _NET_PRICE.sub(r"\g<item>券后价", clause)
+            clause = _SOLD.sub(r"\g<item>售价", clause)
         if policy >= 59:
             # The amount of an explicitly applied coupon was already checked
             # per SKU in _check_coupon. Don't treat it as a second charge.
             quote = _COUPON_QUOTE.fullmatch(clause)
+            if policy >= 64 and not quote:
+                quote = _COUPON_BASIS.fullmatch(clause)
             if quote or _COUPON_APPLIED.fullmatch(clause):
                 scope = named or scope or margins
                 price_field = True

@@ -26,7 +26,7 @@ class ConfirmedQuestions(unittest.TestCase):
         s.step(event, ReplyTape(model or Model()))
         return s.trace.records[-1]["data"]
 
-    def disputed(self, strategy, policy=CLAIM_POLICY):
+    def meeting(self, strategy, policy=CLAIM_POLICY):
         settings = dict(parent(strategy), review_policy=policy, dispute_version=3,
                         confirmed_only=5, capacity_version=1, allocation_check=1,
                         coordination_version=1, comparison_version=1)
@@ -34,6 +34,10 @@ class ConfirmedQuestions(unittest.TestCase):
         self.step(s, "conditions", dict(quantity=400, slots=3, extra=1000, coupon=2000,
                                         budget=900000, held_sku="B", hold=32, floor=1500))
         self.assertEqual(s.selected["units"]["B"], 100)
+        return s
+
+    def disputed(self, strategy, policy=CLAIM_POLICY):
+        s = self.meeting(strategy, policy)
         self.step(s, "message", "B库存待核实")
         self.assertIsNone(s.selected)
         self.assertEqual(set(s.unresolved()), {"B"})
@@ -44,6 +48,81 @@ class ConfirmedQuestions(unittest.TestCase):
         for record in s.history:
             restored.step(record["event"], ReplyTape(None, record))
         self.assertEqual(restored.dump(), s.dump())
+
+    def test_named_financial_totals_are_read_only(self):
+        cases = [
+            ("按刚才的方案预计利润是多少？", "当前方案", "9290.00"),
+            ("这个组合准备多少券费？", "当前方案", "8000.00"),
+            ("分散供货的利润是多少？", "分散供货方案", "9290.00"),
+            ("券费最低的方案能挣多少？", "券费最低方案", "10160.00"),
+            ("利润最高的方案要用多少券费？", "利润优先方案", "9000.00"),
+            ("利润优先方案的利润和券费分别是多少？", "利润优先方案", "10660.00", "9000.00"),
+        ]
+        for strategy in ("dynamic", "round-robin"):
+            s = self.meeting(strategy)
+            self.step(s, "choose", "balance")
+            original = deepcopy(s.selected)
+            for question, *expected in cases:
+                with self.subTest(strategy=strategy, question=question):
+                    reply = self.step(s, "message", question, FinanceVote())
+                    for word in expected:
+                        self.assertIn(word, reply["text"])
+                    self.assertEqual(len(s.history[-1]["calls"]), 1)
+                    self.assertEqual(s.selected, original)
+            self.step(s, "finish")
+            self.replay(s)
+
+    def test_itemized_question_requests_one_known_measure(self):
+        for strategy in ("dynamic", "round-robin"):
+            s = self.meeting(strategy)
+            original = deepcopy(s.selected)
+            for question, expected in (
+                ("按分散供货和券费最低分别能赚多少？", ("9290.00", "10160.00", "870.00")),
+                ("利润优先和分散供货的券费各是多少？", ("9000.00", "8000.00", "1000.00")),
+            ):
+                reply = self.step(s, "message", question, FinanceVote())
+                for amount in expected:
+                    self.assertIn(amount, reply["text"])
+                self.assertFalse(s.history[-1]["calls"])
+                self.assertEqual(s.selected, original)
+            self.step(s, "message", "分散供货比券费最低少赚多少？", FinanceVote())
+            self.assertEqual(len(s.history[-1]["calls"]), 1)
+            self.replay(s)
+
+    def test_outage_terms_do_not_depend_on_punctuation(self):
+        for strategy in ("dynamic", "round-robin"):
+            s = self.meeting(strategy)
+            original = deepcopy(s.selected)
+            for question in ("券费和预算不能相等，哪款更赚钱？", "预算不能全部用完，哪款更赚钱？"):
+                answer = self.step(s, "message", question, FinanceVote())
+                self.assertIn("调整组合条件", answer["text"])
+                self.assertFalse(s.history[-1]["calls"])
+                self.assertEqual(s.selected, original)
+                self.replay(s)
+            for terms in ("不许花完预算", "券费要有结余", "只能发通用券", "必须用完预算"):
+                for separator in ("", "，"):
+                    text = f"如果C断供，{terms}{separator}能赚多少？"
+                    answer = self.step(s, "message", text, FinanceVote())
+                    self.assertIn("调整组合条件", answer["text"], text)
+                    self.assertFalse(s.history[-1]["calls"])
+                    self.assertTrue(s.history[-1].get("backup_control"))
+                    self.assertEqual(s.selected, original)
+            for text in ("如果C断供，按券费最低分配能赚多少？", "按券费最低分配，假如C断供，能赚多少？"):
+                answer = self.step(s, "message", text, FinanceVote())
+                self.assertIn("7800.00", answer["text"], text)
+                self.assertEqual(s.selected, original)
+            self.step(s, "finish")
+            self.replay(s)
+
+    def test_outage_replay_with_empty_legacy_preference(self):
+        s = self.meeting("dynamic", 63)
+        text = "如果C断供，必须用完预算，利润多少？"
+        turn = dict(event=dict(kind="message", value=text), calls=[], mode="offline", name="", stock_control=2)
+        # No backup_control was stored for an empty preference in policy 63.
+        s.step(turn["event"], ReplyTape(None, turn))
+        self.assertIn("上架款数、券种和券费限制", s.trace.records[-1]["data"]["text"])
+        self.step(s, "message", text)
+        self.replay(s)
 
     def test_reselected_plan_and_backup_use_confirmed_stock(self):
         for strategy in ("dynamic", "round-robin"):
