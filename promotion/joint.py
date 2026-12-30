@@ -992,9 +992,9 @@ class Meeting:
             return False
         if policy >= 44 and re.search(r"运费|配送费|手续费|利息|税费|广告费|快递费|营业收入|毛利率|收益率|回报率|赔偿", text):
             return False
-        if policy >= 69 and (target or re.match(r"那|这样|这么算|这种情况下|按刚才", compact)):
-            warning = comparison.trial_boundary(spoken[1] if spoken else compact,
-                                                 continuing=bool(previous))
+        if policy >= 69 and (policy >= 70 or target or re.match(r"那|这样|这么算|这种情况下|按刚才", compact)):
+            warning = comparison.trial_boundary(
+                spoken[1] if spoken else compact, continuing=bool(previous), shared=policy >= 70)
             if warning:
                 self.last = self.say("planner", warning + "当前方案未变。",
                                      dict(reviewer=None), [self.event, self.last, self.scope])

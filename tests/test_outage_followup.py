@@ -219,6 +219,25 @@ class OutageFollowupTests(unittest.TestCase):
                 self.assertNotIn("预计利润", s.trace.records[-1]["data"]["text"])
                 self.replay(s)
 
+    def test_comparisons_do_not_quote_old_amounts_under_new_terms(self):
+        for strategy in ("dynamic", "round-robin"):
+            base = self.meeting(strategy)
+            self.step(base, "choose", "profit")
+            for question in ("如果一款断供，只卖一半利润少多少？", "每款断供后，算上包装费利润少多少？",
+                             "如果B断供，额外发一张券后能赚多少？", "按七折卖，利润变了多少？", "平均利润多少？",
+                             "利润优先和分散供货相比，扣除平台抽成后能多赚多少？", "不算券费的利润是多少？"):
+                s = deepcopy(base)
+                answer = self.ask(s, question, "财务")
+                self.assertIn("当前方案未变", answer, question)
+                self.assertNotRegex(answer, r"\d", question)
+                self.assertFalse(s.history[-1]["calls"], question)
+                self.replay(s)
+            for question, expected in (("每款断供后，哪款断供对利润影响最大？", "1760.00"),
+                                       ("如果B断供，需要额外发券吗？", "8000.00")):
+                s = deepcopy(base)
+                self.assertIn(expected, self.ask(s, question, "财务"))
+                self.replay(s)
+
     def test_current_warehouse_report_blocks_old_choice_before_model_routing(self):
         for strategy in ("dynamic", "round-robin"):
             original = self.meeting(strategy)

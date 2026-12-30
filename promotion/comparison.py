@@ -251,19 +251,36 @@ _FOLLOW_UP_WORDS = re.compile(
 )
 
 
-def trial_boundary(text, *, continuing):
+def trial_boundary(text, *, continuing, shared=False):
     """Return a clarification instead of quoting figures for a different trial."""
+    # Both named plans and outage trials use the same prices and sales target.
+    # Check these assumptions before a model can select a financial comparison.
     if re.search(r"(?:其余|其他|剩下|余下|别的).{0,8}(?:也|全|都).{0,6}(?:断|缺|卖完|没货|订完|订光|抢光|售罄|卖光)", text):
         return "只能分别试算单款断供。多款同时缺货时，原替代分配不再适用。"
-    if re.search(r"(?<![券花])费(?!用)|含税|扣税|税后|赠品|赠送|退掉|"
+    # “需要额外发券吗” asks about the existing cost. “再发一张券后” changes it.
+    extra_terms = shared and re.search(
+        r"[零一二两三四五六七八九十半几\d]+折|折后|折价|对折|打个折|原价|"
+        r"买[一二两三四五六七八九十\d]+送|满[一二两三四五六七八九十百千元\d]*减|"
+        r"(?:额外|另外|再|另行)(?:加|补|发|送|给|叠加)(?:放)?(?:每人|每单|每款)?"
+        r"(?:一张|一份|一次|一轮)?(?:优惠券|追加券|通用券|补贴|券)(?!吗|么|嘛|呢|[？?]|$)|"
+        r"(?:包装|仓储|运输|配送|物流|人工|快递|推广|营销|采购|平台)(?:成本|费用|开支|扣款)|"
+        r"佣金|抽成|扣点|税金|税款|返利|退货|退款|补货后|半数|半量|翻倍|无券|不发(?:追加|优惠|通用)?券", text)
+    if extra_terms or re.search(
+                 r"(?<![券花])费(?!用)|含税|扣税|税后|赠品|赠送|退掉|"
                  r"半价|一半|减半|加倍|翻番|[几一二三四五六七八九十]成|少上|多上|"
                  r"不(?:计|算|叠|用)(?:优惠|追加|通用|补贴|券)|免券|撤掉|多发|少发|上调|调高|调低|"
                  r"忽略|不再计入|不含|不包括|不考虑|不计入|算上|加上|扣掉|另扣|另外收|额外收|"
                  r"西南|西北|东北|华北|华中", text):
+        if shared:
+            return "本次比较沿用已确认的活动条件，无法据此计算新条件下的结果。"
         return "这次试算只改变一款商品的供货情况。请先核对新条件，再重新试算。"
     if re.search(r"原本|原来预计|之前能|原来的组合|未断供前|不缺货时|目前真实|实际情况", text):
+        if shared:
+            return "请说明要查当前方案、之前的方案还是断供后的试算结果。"
         return "请明确要查当前方案还是断供后的试算结果。"
     if re.search(r"(?:平均|每件|每款)(?:能赚|赚|利润|券费)|(?:利润|券费)平均", text):
+        if shared:
+            return "本次比较按整份方案计算总利润和总券费，不能直接回答平均值或各款明细。"
         return "断供试算提供整份分配的预计总利润和总券费，请明确要核对的总额。"
     if continuing and _FOLLOW_UP_WORDS.sub("", text):
         return "请单独询问刚才试算的供货量、券费或利润。如需更改条件，请先调整组合条件。"
