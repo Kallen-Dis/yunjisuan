@@ -5,13 +5,14 @@ from dataclasses import dataclass, asdict, replace
 from itertools import combinations
 
 from .agents import Agents
+from . import allocation_terms
 from .allocation_check import inspect_allocation
 from .data import Constraints, same_value
 from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 50
+PREFERENCE_VERSION = 51
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -214,11 +215,14 @@ def backup_limits(req, *, version=PREFERENCE_VERSION):
     sizes = [n for n in range(1, req.slots + 1) if allowed(n, 0)]
     if not sizes:
         return (), -1
-    ceiling = req.budget
+    extra = allocation_terms.parse(_hard_aliases(req.preference, version)) if version >= 51 else None
+    ceiling = req.budget - (extra.reserve if extra else 0)
     if not allowed(sizes[0], ceiling):
         ceiling = ceiling - 1 if allowed(sizes[0], 1) else 0
     note = _hard_aliases(req.preference, version) if version >= 29 else req.preference
     restrictions = voucher_rules(note, version=version) if version >= 28 else set()
+    if extra and (extra.caps or extra.required or extra.equal):
+        return sizes, ceiling, restrictions, extra
     if len(sizes) != req.slots or ceiling != req.budget or restrictions:
         return sizes, ceiling, restrictions
     return None
@@ -269,6 +273,9 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION, goal="p
     saving = goal == "saving"
     sizes, budget = limits[:2]
     restrictions = limits[2] if len(limits) > 2 else set()
+    rules = limits[3] if len(limits) > 3 else None
+    if rules:
+        rows = rules.restrict(rows)
     if "base" in restrictions and req.coupon:
         return None
     live = [k for k, row in rows.items() if row["eligible"] and row["free"]
@@ -276,6 +283,8 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION, goal="p
     best = rank = None
     for size in sizes:
         for group in combinations(live, size):
+            if rules and not rules.required.issubset(group):
+                continue
             if _voucher_conflict(req, group, restrictions):
                 continue
             base = size * req.coupon + (req.extra if "B" in group else 0)
@@ -292,10 +301,19 @@ def constrained_backup(req, rows, limits, *, version=PREFERENCE_VERSION, goal="p
                 if budget != req.budget:
                     continue
                 units, fixed = exact_spend(req, rows, group, units, other)
+            if rules and rules.equal:
+                per_item = min(units // size, *(rows[k]["free"] for k in group))
+                if base:
+                    per_item = min(per_item, budget // base)
+                if "full" in restrictions and per_item * base != budget:
+                    continue
+                units = per_item * size
             if units < size:
                 continue
             take = dict.fromkeys(group, 1)
-            if fixed:
+            if rules and rules.equal:
+                take = dict.fromkeys(group, units // size)
+            elif fixed:
                 take["B"] = fixed
             left = units - sum(take.values())
             for k in sorted(group, key=lambda k: (rows[k]["coupon"] if saving else 0,
@@ -336,6 +354,9 @@ def constrained_recovery(cat, req, rows, *, version=PREFERENCE_VERSION):
 
     # For each set of items the charge rises only with the number of B units.
     # A requirement to spend the entire budget can force that number upwards.
+    rules = allocation_terms.parse(_hard_aliases(req.preference, version)) if version >= 51 else None
+    if rules:
+        rows = rules.restrict(rows)
     live = [k for k, r in rows.items() if r["eligible"] and r["free"]]
     full = "full" in voucher_rules(_hard_aliases(req.preference, version), version=version)
     base = req.quantity * req.coupon
@@ -345,7 +366,11 @@ def constrained_recovery(cat, req, rows, *, version=PREFERENCE_VERSION):
             if sum(rows[k]["free"] for k in group) < req.quantity:
                 continue
             take = dict.fromkeys(group, 1)
-            if "B" in group and req.extra:
+            if rules and rules.equal:
+                if size != rules.equal or req.quantity % size or min(rows[k]["free"] for k in group) < req.quantity // size:
+                    continue
+                take = dict.fromkeys(group, req.quantity // size)
+            if "B" in group and req.extra and not (rules and rules.equal):
                 b = max(1, req.quantity - sum(rows[k]["free"] for k in group if k != "B"))
                 if full:
                     b = max(b, (req.budget - base + req.extra - 1) // req.extra)
@@ -362,7 +387,8 @@ def constrained_recovery(cat, req, rows, *, version=PREFERENCE_VERSION):
             plan = offer(take, rows)
             slots = max(size, req.slots)
             # Leaving a positive balance needs one cent beyond the bill.
-            for budget in sorted({max(req.budget, plan["spend"] + delta) for delta in (0, 1)}):
+            reserve = rules.reserve if rules else 0
+            for budget in sorted({max(req.budget, plan["spend"] + delta) for delta in (reserve, max(1, reserve))}):
                 proposed = replace(req, slots=slots, budget=budget)
                 if budget > broad.budget or assortment_warning(
                         req.preference, plan, terms=proposed, budget=budget, version=version):
@@ -1650,7 +1676,8 @@ def _active_limits(text, version=PREFERENCE_VERSION):
         part = re.sub(r"\s+", "", clauses[i])
         if not (re.search(r"款|种商品|券|预算|补贴|叠加", part)
                 or version >= 41 and re.search(r"优惠|折扣|种产品|[一二两三四五0-5]种", part)
-                or version >= 47 and part == "严格均分"):
+                or version >= 47 and part == "严格均分"
+                or version >= 51 and re.search(r"[A-Ea-e]", part)):
             continue
         following = re.sub(r"\s+", "", clauses[i+2]) if i+2 < len(clauses) else ""
         if version >= 40:
@@ -1870,9 +1897,13 @@ def _hard_aliases(text, version):
     # Browsers flatten pasted line breaks in single-line controls to spaces.
     compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
+    if version >= 51:
+        direct = allocation_terms.normalize(compact.replace(" ", ""))
+        if direct != compact.replace(" ", ""):
+            compact, changed = direct, True
     if version >= 46:
         separated = _separate_requirements(compact, version)
-        changed = separated != compact.replace(" ", "")
+        changed = changed or separated != compact.replace(" ", "")
         compact = separated
     if version >= 40:
         # Simultaneous participation is part of the bound, not a separator.
@@ -2052,6 +2083,13 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
     q = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     if version >= 29:
         q = _hard_aliases(text if version >= 50 else q, version)
+    if version >= 51:
+        limits = allocation_terms.parse(q)
+        if budget is None and terms is not None:
+            budget = getattr(terms, "budget", None)
+        if reason := limits.warning(plan["units"], plan.get("spend"), budget):
+            return reason
+        q = limits.remaining
     size = len(plan["units"])
     if version >= 26 and _requires_all_products(q):
         return None  # The terms guard requests clarification for every option.
@@ -2187,6 +2225,10 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text, version)
+    if version >= 51:
+        text = allocation_terms.parse(text).remaining
+        if not text:
+            return None
     if version >= 37:
         # An unmatched participation or expenditure mandate must be clarified.
         # A manual choice can resolve a ranking, never a remaining restriction.

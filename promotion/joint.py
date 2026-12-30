@@ -689,6 +689,13 @@ class Meeting:
             elif ((version >= 7 and unranked_request(preference_terms(q.preference, version)))
                   or (version >= 5 and outside_objectives(preference_terms(q.preference, version)))):
                 text = "可比较的目标为总利润最高、券费最低和分散供货。当前偏好无法直接对应，请先选定经营目标。"
+            elif version >= 51 and any(warnings):
+                labels = {"profit": "利润最高", "saving": "券费最低", "balance": "分散供货"}
+                available = [labels[key] for key, reason in zip(self.options, warnings) if not reason]
+                if len(available) == 1:
+                    text = f"三个候选方案中，只有“{available[0]}”符合附加要求。请核对分配件数后选择。"
+                else:
+                    text = "符合附加要求的候选方案有“" + "”和“".join(available) + "”。请从中选择。"
             else:
                 text = "目标不明确或冲突，保留三个方案，请先选定经营目标。"
         else:
@@ -1639,6 +1646,13 @@ class Meeting:
                 warning = assortment_warning(self.req.preference, target, budget=self.req.budget, terms=self.req)
                 if warning:
                     raise ValueError(warning)
+            elif kind == "finish" and self.options and self.req.preference:
+                reasons = [assortment_warning(self.req.preference, option, budget=self.req.budget,
+                                               terms=self.req) for option in self.options.values()]
+                if all(reasons):
+                    if len(set(reasons)) == 1:
+                        raise ValueError(reasons[0])
+                    raise ValueError("各候选方案均有未满足的限制，请查看各方案的原因并调整组合条件。")
             guard = preference_guard(self.req.preference)
             if guard == "terms":
                 raise ValueError(preference_hint(guard))
