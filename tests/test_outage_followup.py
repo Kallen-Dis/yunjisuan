@@ -22,6 +22,16 @@ class FinanceVote:
                     usage=dict(prompt_tokens=123, completion_tokens=2))
 
 
+class UnitVote(FinanceVote):
+    def __init__(self, unit):
+        self.unit = unit
+
+    def request(self, payload):
+        response = super().request(payload)
+        response["choices"][0]["message"]["content"] = self.unit
+        return response
+
+
 class OutageFollowupTests(unittest.TestCase):
     def setUp(self):
         self.cat = Catalog()
@@ -49,6 +59,62 @@ class OutageFollowupTests(unittest.TestCase):
         for turn in s.history:
             again.step(turn["event"], ReplyTape(None, turn))
         self.assertEqual(again.dump(), s.dump())
+
+    def test_spoken_outage_cannot_be_overruled_by_a_model_vote(self):
+        for strategy in ("dynamic", "round-robin"):
+            base = self.meeting(strategy)
+            for text in ("仓库刚说A没法再发货了", "A被买空了，余下的货够不够？",
+                         "A在华东已经没货，请重算", "A的货全被订走了，能否调整方案？"):
+                s = deepcopy(base)
+                s.step(dict(kind="message", value=text), ReplyTape(UnitVote("元")))
+                self.assertIn("A", s.unresolved(), text)
+                self.assertIsNone(s.selected)
+                with self.assertRaises(ValueError):
+                    self.step(s, "finish")
+                self.replay(s)
+
+    def test_spoken_question_uses_one_vote_and_never_changes_the_plan(self):
+        for strategy in ("dynamic", "round-robin"):
+            base = self.meeting(strategy)
+            for tail, vote, expect in (
+                ("其余几款能顶上吗？", "件", "仍可完成 400 件"),
+                ("还能赚到多少？", "元", "预计利润"),
+                ("券费会少多少？", "件", "预计利润"),
+                ("还能凑齐吗？", "元", "可完成"),
+                ("还能凑齐吗？", "同意发布", "未能确定"),
+            ):
+                s = deepcopy(base)
+                s.step(dict(kind="message", value="万一A被买光了，" + tail), ReplyTape(UnitVote(vote)))
+                self.assertEqual(len(s.history[-1]["calls"]), 1)
+                self.assertIn(expect, s.trace.records[-1]["data"]["text"])
+                if vote in ("元", "件"):
+                    self.assertIn("B 100 件、C 110 件、D 190 件", s.trace.records[-1]["data"]["text"])
+                self.assertEqual(s.selected, base.selected)
+                self.assertEqual(s.unresolved(), {})
+                self.replay(s)
+
+    def test_outage_scope_does_not_extend_to_other_terms(self):
+        base = self.meeting()
+        for text in ("A在华南已经没货", "仓库说A刚被买光了，消息尚未核实。", "A已经被买光了吗？",
+                     "如果A被买光了，运费要花多少钱？", "万一A卖光了，B也没货，能凑够吗？",
+                     "如果A卖光了，改发十元券还能赚多少？"):
+            s = deepcopy(base)
+            s.step(dict(kind="message", value=text), ReplyTape(UnitVote("元")))
+            self.assertEqual(s.selected, base.selected, text)
+            self.assertFalse(s.history[-1]["calls"], text)
+            self.replay(s)
+
+    def test_new_costs_cannot_be_priced_from_the_old_plan(self):
+        base = self.meeting()
+        for condition, model in (("A断供", FinanceVote()), ("A被买光了", UnitVote("元"))):
+            for change in ("按新预算", "停止发券", "包邮", "不再发放优惠券", "按调整后的限量"):
+                s = deepcopy(base)
+                text = "如果" + condition + "，" + change + "还能赚多少钱？"
+                s.step(dict(kind="message", value=text), ReplyTape(model))
+                self.assertEqual(s.selected, base.selected)
+                self.assertFalse(s.history[-1]["calls"], text)
+                self.assertNotIn("预计利润", s.trace.records[-1]["data"]["text"])
+                self.replay(s)
 
     def test_current_warehouse_report_blocks_old_choice_before_model_routing(self):
         for strategy in ("dynamic", "round-robin"):

@@ -844,10 +844,18 @@ class Meeting:
         loss_limit = None
         compare_supply = False
         outage_goal = "profit"
+        spoken = None
         if policy >= 42 and len(text) <= 100:
             # A named simulation is conditional and concerns a single SKU.
             # A loss threshold may be checked, never used as an input price.
             compact = re.sub(r"\s+", "", text)
+            if policy >= 67:
+                from .count_language import spoken_outage_question
+                spoken = spoken_outage_question(compact)
+                if spoken:
+                    # "其余几款" refers to possible replacements, not more outages.
+                    tail = re.sub(r"(?:其余|其他|剩下的?)几款", "余下商品", spoken[1])
+                    compact = f"如果{spoken[0]}断供，{tail}"
             query = comparison.QUESTION_CUE if policy >= 62 else r"[?？]|多少|能否|吗$"
             if policy >= 57 and self.selected and re.search(query, compact):
                 # The three offers have identical terms. They cannot price a
@@ -857,7 +865,12 @@ class Meeting:
                                          "请指定一款商品，或分别询问各款断供的影响。当前方案未变。",
                                          dict(reviewer=None), [self.event, self.last, self.scope])
                     return True
-                if ((policy >= 65 and comparison.changes_scope(compact)) or
+                if policy >= 67 and re.search(r"包邮|邮费|配送成本|快递成本|免邮|寄送费用", compact):
+                    self.last = self.say("planner", "当前利润核算未单列运费，无法估算配送条件变化后的利润。"
+                                         "当前方案未变。", dict(reviewer=None), [self.event, self.last, self.scope])
+                    return True
+                if ((policy >= 67 and comparison.revised_terms(compact)) or
+                        (policy >= 65 and comparison.changes_scope(compact)) or
                         comparison.needs_new_terms(compact) or
                         (policy >= 64 and comparison.adds_constraint(compact, self.req, self.review_version))):
                     self.last = self.say("planner", "这需要按新条件重新计算。请在“调整组合条件”中修改相应数值，"
@@ -971,7 +984,7 @@ class Meeting:
         if tape.mode != "local-llm":
             return False
         finance = current_cost or current_profit or re.search(r"利润|券费|补贴|省钱|多赚|少赚|多花|少花|省下|少挣|多挣", text)
-        supply = re.search(r"断供|断货|缺货|停供|没货|供不上", text)
+        supply = spoken or re.search(r"断供|断货|缺货|停供|没货|供不上", text)
         # Classify the actual follow-up separately: a supply shock can have
         # a financial question. Both roles must then use the same backup.
         follow_up = None
@@ -991,7 +1004,7 @@ class Meeting:
             return True
         # Reserve enough turns for either explicit choice, also in round robin.
         roles = ("inventory", "pricing")
-        mixed = bool(finance and supply)
+        mixed = bool(spoken or finance and supply)
         orders = (roles, roles[::-1]) if mixed else [(r,) for r in roles]
         needed = max(self.review_cost([*order, "planner", nxt, "planner"]) for order in orders for nxt in roles)
         if self.parent["budget"] - self.turns < needed:
@@ -1000,7 +1013,16 @@ class Meeting:
         if not supply and (warning := self.excluded_goal(considered)):
             self.last = self.say("planner", warning, dict(excluded=warning), [self.event, self.last, self.scope])
             return True
-        if follow_up:
+        if spoken:
+            follow_up = spoken[1]
+            vote = tape.label(
+                "按问题需要的答案单位分类。如果问钱、利润或花销，只输出元；如果问货够不够、能否完成，只输出件。",
+                follow_up, [("这笔开销要多少？", "元"), ("还能卖够吗？", "件"),
+                            ("咱们能剩几个钱？", "元"), ("别的货能补上吗？", "件")], record_limit=True)
+            # A quantity vote cannot drop an explicit request for financial figures.
+            finance = bool(finance or re.search(r"钱|到手|倒贴|多搭|开销|花费", follow_up))
+            mixed = finance or (vote or "").strip(" 。！!，,\n") == "元"
+        elif follow_up:
             vote = tape.label(
                 "判断商家问的是钱还是件数。费用、支出、收入、收益都属于财务，备货数量和能否供货属于库存。只回复财务或库存。",
                 follow_up, [("能卖够吗？", "库存"), ("还能挣多少钱？", "财务"),
@@ -1014,6 +1036,8 @@ class Meeting:
 
         def reviewer(reply):
             label = (reply or "").strip(" 。！!，,\n")
+            if spoken:
+                return {"元": "pricing", "件": "inventory"}.get(label)
             if label in ("财务", "券费", "补贴") and finance:
                 return "pricing"
             if label in ("仓库", "库存", "库管员") and supply:
@@ -1022,7 +1046,7 @@ class Meeting:
 
         role = reviewer(vote)
         check = None
-        if not role and (vote or (policy >= 42 and tape.log and tape.log[-1].get("truncated"))):
+        if not spoken and not role and (vote or (policy >= 42 and tape.log and tape.log[-1].get("truncated"))):
             # Retry only conflicting votes or a known length cutoff, never a service failure.
             check = tape.label("你负责问题分类。库存供应、断货、补货用「库存」。利润、支出、补贴用「财务」。只输出分类。", text,
                                [("少花补贴会少赚多少？", "财务"), ("一款缺货还能完成吗？", "库存"),

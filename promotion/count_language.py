@@ -1583,6 +1583,38 @@ _DEPLETED = re.compile(
 )
 
 
+_NO_SUPPLY = re.compile(
+    r"(?:这款|的?货|仓库里|仓里|的库存)?(?:现在|目前|已经|暂时|刚刚|刚|已)?"
+    r"(?:(?:连)?一件(?:也|都)(?:没有|没了|发不出(?:去|来)?|拿不出来|供不上|卖不了)"
+    r"|没有一件(?:能|可以)(?:发货?|卖|供货)|(?:一点)?(?:存货|库存|现货|货)(?:也|都)没(?:有)?了"
+    r"|(?:全|全部|都)?被(?:买空|买光|订光)|(?:全|全部|都)被订走|供不上货|(?:没法|无法)(?:再)?发货)(?:了)?"
+)
+
+
+def spoken_outage_question(text):
+    """Recognize the condition, leaving the follow-up to the model."""
+    query = re.fullmatch(
+        r"(?:请问[,，]?)?(?:如果|假如|假设|万一|要是|若|倘若)(?:商品)?([A-Za-z])"
+        r"([^，,。？！?!；;]{1,24})[,，]([\u4e00-\u9fff]{2,34}[？?]?)", text)
+    if not query:
+        return None
+    sku, condition, tail = query.groups()
+    # Keep established routes and their saved prompts for standard questions.
+    if re.match(r"(?:临时|突然|暂时|现在|意外)?(?:断供|断货|停供|缺货|没货|供不上)", condition):
+        return None
+    if not any(p.fullmatch(condition) for p in (_NO_SUPPLY, _OUT_OF_STOCK, _UNAVAILABLE, _DEPLETED)):
+        return None
+    if (not re.search(r"凑|填上|缺口|顶|扛|补齐|补上|够|供货|按量|完成|承担|交付|差几件|分配|"
+                      r"倒贴|多贴|多搭|到手|赚|挣|花|钱|利润|券费|补贴|支出|开销|收益|落袋", tail)
+            or re.search(r"退货|运费|快递|到货|几天|时间|客户|赔偿|成本|加价|涨价|打折|预算改|"
+                         r"再发券|不发券|取消|换仓|追加|如果|假设|万一|销量|折扣|退款|降价|"
+                         r"断供|卖光|缺货|没货|断货|售罄|停供|卖完|抢光|供不上|"
+                         r"[一二两三四五六七八九十]款|改发|换券|停券|限额|佣金|税费|工资|"
+                         r"再少|再减|翻倍|价格|明天|下周|到期|发票|包装费|配送费", tail)):
+        return None
+    return sku.upper(), tail
+
+
 def _status_sentences(text, region, titles):
     boundary = r"(?<=[。；;！!？?\n])"
     if not titles:
@@ -1611,7 +1643,7 @@ def _status_sentences(text, region, titles):
 
 
 def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False,
-                  titles=False, actions=False):
+                  titles=False, actions=False, spoken=False):
     """Exclude named unavailable stock without inventing a physical count."""
     from .claims import WIDTH, notice
     # Preserve existing numerical reports. The fallback handles named status
@@ -1650,6 +1682,9 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                 parts[-1] = re.sub(r"^(?:所以|现在|那么|接下来|接着){1,3}", "", parts[-1])
             if (not extended or len(parts) < 2
                     or not (_OUTAGE_QUESTION.match(parts[-1]) or effects and _OUTAGE_IMPACT.search(parts[-1])
+                    or spoken and re.fullmatch(r"(?:该换哪款|需要换成别的吗|要换别的吗|还有替代品吗|"
+                                               r"(?:其余|其他|剩下的?|余下的?|别的)(?:几款|款|商品|货)?"
+                                               r"(?:还能|能|可以)?(?:顶上|补齐|顶得住|凑够|扛下来|够不够)吗?)", parts[-1])
                             or actions and _OUTAGE_ACTION.fullmatch(parts[-1]))
                     or effects and _OUTAGE_CHECK.search(parts[-1])
                     or re.search(r"核实|确认|真假|属实|查证|消息|可靠|作废|撤回|是否真", parts[-1])
@@ -1667,6 +1702,11 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
             if where:
                 area = where[1]
                 item = item[where.end():]
+            if spoken:
+                item = re.sub(r"^(?:仓库(?:刚刚|刚)?(?:说|通知|反馈)|发来消息)[:：]?", "", item)
+                local = re.fullmatch(rf"({_SKU})在({_AREA})(.+)", item)
+                if local and not where:
+                    area, item = local[2][:2], local[1] + local[3]
             if uncertain or area != region or not item:
                 continue
             if titles and not item.endswith("件"):
@@ -1697,6 +1737,7 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                 continue
             depleted = depletion and (
                 _DEPLETED.fullmatch(state)
+                or (spoken and _NO_SUPPLY.fullmatch(state))
                 or (effects and match["field"] not in ("", "的") and state in ("没有了", "没了"))
                 or ("库存" in match["field"] and state in ("不足", "已不足", "不够", "不够了")
                     and re.fullmatch(r"(?:已|暂时)?(?:无法|不能)(?:供货|参与|参加)(?:本次|这次)?(?:活动|促销)?", following))
@@ -2287,7 +2328,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
             rf"|还(?:可以|能)卖\s*{_QUANTITY}\s*件吗[？?]?)\s*$", r"\1", text)
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
                                   depletion=details >= 16, effects=details >= 33, titles=details >= 35,
-                                  actions=details >= 36)
+                                  actions=details >= 36, spoken=details >= 37)
                     if details >= 9 and not separate_only else set())
     status_holds.update(follow_up, waiting_context, list_holds)
     if details >= 31 and not separate_only:

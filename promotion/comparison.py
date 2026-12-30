@@ -96,6 +96,15 @@ def multiple_outages(text):
     return False
 
 
+def revised_terms(text):
+    """A new spending limit or voucher policy invalidates the current offers."""
+    return bool(re.search(
+        r"(?:新(?:的)?|另一个|不同的?|变更后的?|调整后的?|修改后的?)(?:预算|券额|优惠|补贴|限量|售价|成本|单价)"
+        r"|预算(?:已|已经|突然|现在)?(?:不够|不足|有变|变了|变更|增加|减少|收紧|下调|上调|用尽)"
+        r"|(?:停止|暂停|取消|不再|不需要|免去|不允许|禁止)(?:再|继续)?(?:发放?|使用|提供|叠加|给)"
+        r"(?:任何|通用|追加|额外|优惠|折扣|满减|代金|现金)*(?:券|补贴|优惠)", text))
+
+
 def changes_scope(text):
     """Distinguish changing the feasible set from comparing existing offers."""
     # Named objectives can occur alongside a new condition. In particular,
