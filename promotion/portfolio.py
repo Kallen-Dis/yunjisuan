@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 46
+PREFERENCE_VERSION = 47
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1601,8 +1601,9 @@ def _active_limits(text, version=PREFERENCE_VERSION):
     clauses = re.split(r"([,，;；。!！]|并且|而且|且|但是|但)", text)
     for i in range(0, len(clauses), 2):
         part = re.sub(r"\s+", "", clauses[i])
-        if not re.search(r"款|种商品|券|预算|补贴|叠加", part) and not (
-                version >= 41 and re.search(r"优惠|折扣|种产品|[一二两三四五0-5]种", part)):
+        if not (re.search(r"款|种商品|券|预算|补贴|叠加", part)
+                or version >= 41 and re.search(r"优惠|折扣|种产品|[一二两三四五0-5]种", part)
+                or version >= 47 and part == "严格均分"):
             continue
         following = re.sub(r"\s+", "", clauses[i+2]) if i+2 < len(clauses) else ""
         if version >= 40:
@@ -1633,7 +1634,7 @@ def _active_limits(text, version=PREFERENCE_VERSION):
     return "".join(clauses).strip(",，;；。!！ ") if "" in clauses[::2] else text
 
 
-def _separate_requirements(text):
+def _separate_requirements(text, version):
     """Keep each complete mandate intact before resolving edits and withdrawals."""
     # Normalization removes whitespace, including line breaks. A clause may
     # end directly before the next mandate. Do not split a pair of voucher
@@ -1647,6 +1648,12 @@ def _separate_requirements(text):
     end = (r"(?:[零一二两三四五六七八九十0-9]个?(?:款|种)(?:不同的?)?(?:商品|产品)?|"
            r"(?:禁止|禁用|停发|不得|不允许|不许|不能)(?:再)?(?:使用|发放?|用)?(?:通用|追加|额外|优惠)?券|"
            r"(?:不能|禁止|不得)叠加|(?:用完|花完|用光|花光)预算|有结余|留点余量)")
+    if version >= 47:
+        command = (r"(?:请|要求|需要|务必|要)?(?:选(?:择|出|用)?|挑选?|上架?|卖出?|安排|让|有)"
+                   r"(?=[一二两三四五六七八九十0-9]+个?[款种])")
+        spend = r"(?:用(?:足|尽)预算|预算不留余额|不能剩预算)"
+        start = rf"(?:{start}|{command}|{spend})"
+        end = rf"(?:{end}|{spend})"
     link = (r"(?:另外|此外|还有|接着|并且|而且|以及|并|且|同时|再?加上|外加|还|也)"
             r"(?:还|也)?(?:要求|需要|要|需|须|得)?")
     # A question, hypothetical or wish can govern the whole phrase. Splitting
@@ -1671,6 +1678,70 @@ def _separate_requirements(text):
     return "".join(parts)
 
 
+def _direct_orders(text):
+    """Resolve whole commands before withdrawals and corrections change their scope."""
+    if not re.search(r"款|种|个商品|预算|余[额量]|结余|一分", text):
+        return text
+    sentences = re.split(r"(?<=[。;!?])", text)
+    for index, sentence in enumerate(sentences):
+        # A request for a feasibility check can apply to all preceding clauses.
+        if (_FEASIBILITY_QUESTION.search(sentence)
+                or re.match(r"^(?:如果|假设|假如|要是|比如|例如|请问|能否|是否|(?:我)?(?:没有|没|不)要求)", sentence)):
+            continue
+        parts = re.split(r"([,。;!]|但是|但|并且|而且|且)", sentence)
+        soft = False
+        for i in range(0, len(parts), 2):
+            clause = parts[i]
+            if re.match(r"^(?:希望|尽量|最好|不强求)", clause):
+                soft = bool(re.search(r"款|种|个商品|预算|余额|结余", clause))
+            if soft and not re.match(r"^(?:请|要求|必须|务必|一定要|需要)", clause):
+                continue
+            # Keep the amendment marker so that only the replaced limit is removed.
+            amendment = re.match(r"^(?:现在|现|最后|再|又)?(?:改为|改成|调整为|改(?=选))[:：]?", clause)
+            target = clause[amendment.end():] if amendment else clause
+            if amendment and re.fullmatch(r"[一二两三四五六七八九十0-9]+个?[款种](?:商品|产品)?", target):
+                target = "选" + target
+            order = _allocation_directive(target)
+            if order:
+                parts[i] = ("改为" if amendment else "") + order
+        sentences[index] = "".join(parts)
+    return "".join(sentences)
+
+
+def _allocation_directive(clause):
+    """Recognize commands that do not contain an explicit comparison."""
+    if re.search(r"款|种|个商品", clause):
+        size = r"([一二两三四五六七八九十0-9]+)(?:个?(?:款|种)(?:不同的?|不同类型的?)?(?:商品|产品)?|个商品)"
+        prefix = r"(?:本场活动|这场活动|本次促销|活动|组合|方案)?(?:一共|总共)?"
+        # A direct instruction names an exact count even without 只能. Match
+        # the whole clause so a question, range or lower bound cannot become
+        # an exact quantity. Amendments use this same parser.
+        lead = (r"(?:本次活动|这次活动|这次|本次|本场|这场)?" + prefix
+                + r"(?:请|麻烦)?(?:帮我|给我)?")
+        order = r"(?:必须要?|要求|需要|务必|一定要|要|须|保证|确保)"
+        verb = r"(?:选择?|选出|挑选?|选用|上架?|安排|卖出?|售出|采用|推出|搭配|分配给)"
+        ending = r"(?:参加|参与|加入|入选|上架|上)(?:本次|这次|本场)?(?:促销)?(?:活动)?"
+        direct = re.fullmatch(
+            lead + rf"(?:{order}?{verb}|{order}(?:有|让)?|让)" + size
+            + rf"(?:{ending})?(?:即可|就行|就好)?", clause)
+        direct = direct or re.fullmatch(lead + size + rf"(?:都(?:要|得)?{ending}|就行|即可)", clause)
+        if direct:
+            return f"只选{direct[1]}款"
+    order = r"(?:必须|务必|要求|需要|一定要|要|请)?"
+    count = r"[一二两三四五六七八九十0-9]+个?(?:款|种)(?:商品|产品)?"
+    split = r"(?:平分|均分|等分|平均分配?)"
+    if re.fullmatch(order + rf"(?:按?{count}(?:都)?{order}(?:{split}|一样多|等量)|"
+                    rf"{split}给{count})", clause):
+        return "严格均分"
+    budget = r"(?:券费|优惠券)?预算"
+    no = r"(?:不要|不得|不能|别|不允许|不准|不可|不)"
+    if re.fullmatch(order + rf"(?:(?:把|将)?{budget}{order}(?:全部|都)?(?:用足|用尽|用掉)|"
+                    rf"用足(?:全部|所有)?{budget}|{budget}{no}(?:留下?|剩下?|有)(?:余额|结余|剩余)|"
+                    rf"{no}(?:留|剩)(?:下|余)?(?:{budget}|余额|结余)|"
+                    rf"(?:{budget})?一分(?:钱)?(?:都|也)?{no}(?:留|剩))", clause):
+        return "必须用完预算"
+
+
 def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
@@ -1684,7 +1755,7 @@ def _hard_aliases(text, version):
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     changed = False
     if version >= 46:
-        separated = _separate_requirements(compact)
+        separated = _separate_requirements(compact, version)
         changed = separated != compact
         compact = separated
     if version >= 40:
@@ -1715,6 +1786,10 @@ def _hard_aliases(text, version):
             joiner += "|但是|但"
         compact, count = re.subn(rf"(?:{joiner})(?:要|需)?(?={subject})", ",", compact)
         changed = changed or bool(count or joined)
+    if version >= 47:
+        orders = _direct_orders(compact)
+        changed = changed or orders != compact
+        compact = orders
     if version >= 44:
         # Resolve a withdrawal only after separating coordinated instructions.
         # Otherwise “最多两款并禁用优惠券，撤回这个要求” loses the count as well.

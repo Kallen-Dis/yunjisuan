@@ -83,6 +83,42 @@ class HardPreferenceTests(unittest.TestCase):
                         self.assertTrue(attempt.trace.records[-1]["data"]["approved"])
                         self.check_replay(attempt)
 
+    def test_direct_selection_counts_actual_products_and_respects_edits(self):
+        for note, allowed in (
+                ("请选三款商品", {"profit", "balance"}),
+                ("希望少花券费，选三款", {"profit", "balance"}),
+                ("选三款，改成两款", {"saving"}),
+                ("请选三款商品，改选两款", {"saving"}),
+                ("用足预算", {"profit"}),
+                ("预算不留余额，选三款", {"profit"}),
+                ("选三款，并且预算必须有结余", {"balance"}),
+                ("要求三款均分", set()),
+                ("要求平均分给三款", set())):
+            for initial in self.meetings(note):
+                for goal in ("profit", "saving", "balance"):
+                    with self.subTest(note=note, strategy=initial.parent["strategy"], goal=goal):
+                        s = deepcopy(initial)
+                        if goal not in allowed:
+                            with self.assertRaises(ValueError):
+                                self.step(s, "choose", goal)
+                            self.assertEqual(s.dump(), initial.dump())
+                            continue
+                        self.step(s, "choose", goal)
+                        self.step(s, "finish")
+                        self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                        self.check_replay(s)
+
+    def test_order_scope_and_retraction_do_not_create_unintended_limits(self):
+        for note in ("尽量选三款", "如果选三款，利润是多少？", "选三款，预算必须有结余，能做到吗？",
+                     "要求平均分给三款？", "要求三款平分，撤回这个要求", "用足预算，取消这个要求",
+                     "至少选两款", "最多选三款", "选三款，取消这个要求"):
+            for s in self.meetings(note):
+                with self.subTest(note=note, strategy=s.parent["strategy"]):
+                    self.step(s, "choose", "saving")
+                    self.step(s, "finish")
+                    self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                    self.check_replay(s)
+
     def test_sale_count_applies_to_choice_replacement_and_replay(self):
         for text in ("至少卖出三款，先省券费", "最多两款，改为至少销售三款",
                      "必须覆盖三个商品", "把不到三款的方案排除"):
