@@ -70,8 +70,13 @@ def check_spot(view, catalog, index):
             require(name not in fields and r["refs"] == [event["id"]]
                     and same_value(data, dict(field=name, value=asdict(c)[name], version=1)), key, "抽测条件不符")
             fields[name] = r["id"]
-        elif r["kind"] == "evidence" and data.get("source_kind") != "supplied_artifact":
-            check_evidence(r, catalog)
+        elif r["kind"] == "evidence":
+            # Catalog IDs always refer to the snapshot, regardless of the saved label.
+            # check_lineage accounts for the remaining sources via the imports below.
+            if r["id"] == "rules" or r["id"].startswith(("stock:", "product:", "missing:")):
+                check_evidence(r, catalog)
+            else:
+                require(data.get("source_kind") == "supplied_artifact", key, "抽测输入与证据不符")
         elif r["kind"] == "artifact" and data.get("imported"):
             source = data["role"]
             require(role == "planner" and source in ("inventory", "pricing") and source not in inputs,
@@ -98,7 +103,7 @@ def check_spot(view, catalog, index):
                 else:
                     origin = f"product:{sku}"
                     parameters = [fields["coupon"], fields["min_margin"]]
-                require(supplied["kind"] == "evidence" and supplied["data"]["source_kind"] == "supplied_artifact"
+                require(supplied["kind"] == "evidence" and supplied["data"].get("source_kind") == "supplied_artifact"
                         and supplied["data"]["locator"] == f"output.rows.{sku}"
                         and index[origin]["kind"] == "evidence" and fact["kind"] == "judgment"
                         and fact["refs"] == [origin, supplied["id"], *parameters]
@@ -377,7 +382,7 @@ class Workspace:
                 items.append(item)
             return items
 
-    def stock_review(self, key, limits):
+    def stock_review(self, key, limits, *, observed=None):
         """Read all product counts in a single verified replay of the related discussion."""
         from .joint import process
         from .stock_alerts import additional_limits
@@ -393,7 +398,8 @@ class Workspace:
         if not plan.get("candidates"):
             return process(self, {"session": key})
         region = current["constraints"]["region"]
-        observed = {}
+        if observed is None:
+            observed = {}
         result = process(self, {"session": key}, single=(region, None, observed))
         stock = {row["sku"]: row for row in plan["candidates"]}
         limits.update(additional_limits(current["records"], region, stock, observed))
@@ -411,14 +417,21 @@ class Workspace:
             view = self.views[session_id]
             if view["kind"] != "chat" or not (view.get("editable") or session_id in self.combinations):
                 return view
-            limits = {}
+            limits, observed = {}, {}
             try:
-                result = self.stock_review(session_id, limits)
+                result = self.stock_review(session_id, limits, observed=observed)
             except (ValueError, OSError):
                 if not view.get("editable"):
                     return view
                 return dict(view, combination_error="组合库存未通过核验，暂不能提交单品")
-            if not result or (not limits and not include_status):
+            # A higher count from the other discussion does not by itself
+            # withdraw the user's warning. Show both facts at the recount form.
+            conflict = (view.get("output") or {}).get("stock_conflict")
+            if conflict and view.get("editable"):
+                other = observed.get(conflict["sku"])
+                if other and other["count"] is not None and other["count"] >= conflict["requested"]:
+                    view = dict(view, joint_recount=other)
+            if not result or (not limits and not include_status and "joint_recount" not in view):
                 return view
             status = result["history"][-1]["event"]["kind"] if result["closed"] else "open"
             view = dict(view, hasCombination=True, combination_status=status)

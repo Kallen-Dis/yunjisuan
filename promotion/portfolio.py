@@ -11,7 +11,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 43
+PREFERENCE_VERSION = 44
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -384,8 +384,9 @@ def constrained_recovery(cat, req, rows, *, version=PREFERENCE_VERSION):
 def check_other_allocations(cat, req, rows, *, version=PREFERENCE_VERSION):
     """Test full-volume feasibility only. Never authorize the witness as a ranked offer."""
     limits = backup_limits(req, version=version)
+    active = _hard_aliases(req.preference, version) if version >= 44 else req.preference
     if not limits or preference_guard(req.preference, version=version) == "terms" or re.search(
-            r"[?？]|吗|能否|是否|举例|例如|假设|如果|假如|撤回|取消|不强求|不要求|作废|请问", req.preference):
+            r"[?？]|吗|能否|是否|举例|例如|假设|如果|假如|撤回|取消|不强求|不要求|作废|请问", active):
         return None
     trial = constrained_backup(req, rows, limits, version=version)
     if not trial or trial["quantity"] != req.quantity or assortment_warning(
@@ -1325,52 +1326,111 @@ def _limit_clause(clause, version):
     return None
 
 
-def _stopped_voucher(clause, previous, following):
+_BASE_VOUCHER = r"(?:通用|基础)(?:优惠)?券"
+_EXTRA_VOUCHER = r"(?:追加|额外|附加)(?:优惠)?券"
+_VOUCHER_PAIR = (rf"(?:{_BASE_VOUCHER}[和与及、]{_EXTRA_VOUCHER}|"
+                 rf"{_EXTRA_VOUCHER}[和与及、]{_BASE_VOUCHER}|双券|两种券)")
+_VOUCHER_NAME = rf"(?:{_VOUCHER_PAIR}|{_BASE_VOUCHER}|{_EXTRA_VOUCHER}|(?:所有|全部)?(?:优惠)?券)"
+
+
+def _voucher_types(name):
+    if re.fullmatch(_EXTRA_VOUCHER, name):
+        return {"extra"}
+    if re.fullmatch(_BASE_VOUCHER, name):
+        return {"base"}
+    return {"base", "extra"}
+
+
+def _stopped_subject(clause):
     """Only a definite stop for the whole named voucher affects the offer."""
     if "券" not in clause:
         return None
     clause = re.sub(r"^(?:本次活动|这次活动|本次|这次|本轮|全场|目前|现在|请|要求|必须)+", "", clause)
     clause = re.sub(r"(通用|基础|额外|追加|附加)(?=[和与及、](?:通用|基础|额外|追加|附加)(?:优惠)?券)",
                     r"\1券", clause)
-    base = r"(?:通用|基础)(?:优惠)?券"
-    extra = r"(?:追加|额外|附加)(?:优惠)?券"
-    pair = rf"(?:{base}[和与及、]{extra}|{extra}[和与及、]{base}|双券|两种券)"
-    name = rf"(?:{pair}|{base}|{extra}|(?:所有|全部)?(?:优惠)?券)"
     stop = r"(?:停发|停用|暂停(?:发放|使用)?|停止(?:发放|使用)|取消(?:发放|使用)?|作废|停)"
     exhausted = r"(?:发完|用完|领完|用光|发光|耗尽|没(?:有)?了)"
     state = r"(?:已经|已|现在|目前|本次|本轮|暂时|先)?"
-    after = re.fullmatch(rf"({name})(?:都|均|全部)?{state}(?:{stop}|{exhausted})了?", clause)
-    before = re.fullmatch(rf"{state}(?:{stop}|{exhausted}|没(?:有)?)了?({name})了?", clause)
-    if not (after or before):
-        return None
-    subject = (after or before)[1]
-    # An empty result means this is not an active restriction. Do not let
-    # older, context-free aliases reapply the same stop.
+    after = re.fullmatch(rf"({_VOUCHER_NAME})(?:都|均|全部)?{state}(?:{stop}|{exhausted})了?", clause)
+    before = re.fullmatch(rf"{state}(?:{stop}|{exhausted}|没(?:有)?)了?({_VOUCHER_NAME})了?", clause)
+    match = after or before
+    return match[1] if match else None
+
+
+def _skip_voucher_change(previous, following):
     if (re.match(r"^(?:如果|假如|假设|若|万一|要是|比如|例如|假定|仅当|当|请问|是否)", previous)
             or re.fullmatch(r"(?:是吗|对吗|行吗|可以吗|可行吗|能做到吗|真的吗)[?]*", following)):
-        return ""
+        return True
     following = re.sub(r"^(?:不过|但是|但|现在|目前|现|刚才|后来|我)+", "", following)
-    if re.fullmatch(r"(?:已|已经)?(?:撤回(?:这(?:条|项|个)(?:限制|要求|说法))?|说错了)了?[。!]?", following):
-        return ""
+    return bool(re.fullmatch(r"(?:已|已经)?(?:撤回(?:这(?:条|项|个)(?:限制|要求|说法))?|说错了)了?[。!]?", following))
 
-    def scope(voucher):
-        if re.fullmatch(extra, voucher):
-            return {"extra"}
-        if re.fullmatch(base, voucher):
-            return {"base"}
-        return {"base", "extra"}
 
-    # Restoring only one of two stopped vouchers must leave the other off.
-    stopped = scope(subject)
-    restored = re.fullmatch(rf"({name})?(?:已经|已|又|重新)?"
-                            rf"(?:恢复(?:使用|发放)?|可以(?:使用|发放|用))了?({name})?[。!]?", following)
-    if restored:
-        stopped -= scope(restored[1] or restored[2] or subject)
+def _voucher_ban(stopped):
     if not stopped:
         return ""
     if len(stopped) == 2:
         return "不发券"
     return "不发追加券" if "extra" in stopped else "不发通用券"
+
+
+def _stopped_voucher(clause, previous, following):
+    """Versions 42 and 43 considered only the immediately following restoration."""
+    subject = _stopped_subject(clause)
+    if not subject:
+        return None
+    if _skip_voucher_change(previous, following):
+        return ""
+    following = re.sub(r"^(?:不过|但是|但|现在|目前|现|刚才|后来|我)+", "", following)
+    stopped = _voucher_types(subject)
+    restored = re.fullmatch(rf"({_VOUCHER_NAME})?(?:已经|已|又|重新)?"
+                            rf"(?:恢复(?:使用|发放)?|可以(?:使用|发放|用))了?({_VOUCHER_NAME})?[。!]?", following)
+    if restored:
+        stopped -= _voucher_types(restored[1] or restored[2] or subject)
+    return _voucher_ban(stopped)
+
+
+def _voucher_changes(text):
+    """Apply successive status reports by voucher type. Keep independent bans and limits."""
+    if "券" not in text:
+        return text
+    parts = re.split(r"([,。;!]|不过|但是|但|并且|而且|且)", text)
+    stopped = set()
+    previous = implicit = ""
+    for i in range(0, len(parts), 2):
+        if i and parts[i-1] in ("。", ";", "!", "不过", "但是", "但"):
+            previous = ""
+        if not parts[i]:
+            continue
+        clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必|刚才|之后|随后|后来|最后|现在|目前|现)+", "", parts[i])
+        clause = re.sub(r"(^|券)(?:已经|已)?(?:又|也|再次|再度|重新|再)"
+                        r"(?=(?:已经|已)?(?:停|暂停|取消|作废))", r"\1", clause)
+        subject = _stopped_subject(clause)
+        if not subject and implicit and re.fullmatch(r"(?:已|已经)?(?:停发|停用|暂停发放|暂停使用|停)了?", clause):
+            subject = implicit
+        restore = re.fullmatch(rf"({_VOUCHER_NAME})?(?:都|均|也)?(?:已经|已|又|重新)?"
+                               rf"(?:恢复(?:使用|发放)?|可以(?:使用|发放|用))了?({_VOUCHER_NAME})?", clause)
+        if restore:
+            subject = restore[1] or restore[2] or implicit
+        if not subject:
+            previous, implicit = parts[i], ""
+            continue
+        # An independent assertion after a completed conditional ranking is
+        # not a consequence of the condition on that ranking.
+        if re.search(r"(?:一样|相同|相等|持平).*(?:优先|选)", previous):
+            previous = ""
+        following = parts[i+2] if i+2 < len(parts) and parts[i+1] == "," else ""
+        implicit = ""
+        withdrawn = restore and re.fullmatch(r"撤回恢复(?:发放|使用)?(?:的)?要求", following)
+        parts[i] = ""
+        if withdrawn or _skip_voucher_change(previous, following):
+            continue  # A single “如果” can govern multiple coordinated changes.
+        previous, implicit = "", subject
+        if restore:
+            stopped.difference_update(_voucher_types(subject))
+        else:
+            stopped.update(_voucher_types(subject))
+    # Translate the final status once for the existing allocation and backup checks.
+    return ",".join(filter(None, ("".join(parts).strip(","), _voucher_ban(stopped))))
 
 
 def _voucher_scope(clause):
@@ -1480,6 +1540,11 @@ def _coupon_clause(clause, version):
 
 def _active_limits(text, version=PREFERENCE_VERSION):
     """Exclude expressly withdrawn limits without dropping neighbouring rules."""
+    if version >= 44:
+        # An amendment starts a new directive. Keep it separate from the
+        # withdrawal so a second amendment can supersede just that directive.
+        text = re.sub(r"((?:撤回|取消|作废)(?:这(?:个|条|项)(?:要求|限制|条件))?)(?=改为|改成|调整为)", r"\1,", text)
+        text = re.sub(r"(^|[,。;!]|但是|但|并且|而且|且)(?:现在|现|最后|再|又)?(?:改为|改成|调整为)[:：]?", r"\1", text)
     if version >= 40:
         text = re.sub(r"([,，])\s*(?:但是|但|不过|而且|并且|且)(?=(?:我)?(?:不强求|不做硬性要求|撤回|取消|作废))",
                       r"\1", text)
@@ -1524,7 +1589,7 @@ def _hard_aliases(text, version):
     if version >= 43 and "预算" in text:
         # Keep the comparison intact before splitting on exclamation marks.
         text = re.sub(r"[!！]\s*[=＝]", "≠", text)
-    if version >= 39:
+    if 39 <= version < 44:
         text = _active_limits(text, version)
     if version < 40 and re.search(r"撤回|作废|改口|说错|算了|改主意|取消(?:这|刚才|上述|上面|之前|前面|限制|要求)", text):
         return text
@@ -1553,9 +1618,17 @@ def _hard_aliases(text, version):
                        r"双券|(?:通用|优惠|额外|追加)券(?=和|与|及|均|都|不得|不能|禁用|取消))")
         if version >= 42:
             subject = rf"(?:{subject}|停发|停用|暂停|(?:通用|追加|额外|优惠)券(?:已经|已|停|暂停|取消|用完|发完))"
-        compact, count = re.subn(
-            rf"(?:并且|而且|但是|但|并|且|以及|还要|还需|同时|、)(?:要|需)?(?={subject})", ",", compact)
+        joiner = r"并且|而且|并|且|以及|还要|还需|同时|、"
+        if version < 44:
+            joiner += "|但是|但"
+        compact, count = re.subn(rf"(?:{joiner})(?:要|需)?(?={subject})", ",", compact)
         changed = changed or bool(count or joined)
+    if version >= 44:
+        # Resolve a withdrawal only after separating coordinated instructions.
+        # Otherwise “最多两款并禁用优惠券，撤回这个要求” loses the count as well.
+        active = _voucher_changes(_active_limits(compact, version))
+        changed = changed or active != compact
+        compact = active
     sentences = re.split(r"(?<=[。;!?])", compact)
     count = r"(?:两|[二三四五2-5])(?:种|款)(?:商品)?"
     ban = r"(?:不要|不得|不能|不许|不允许|禁止|别|不)(?:再)?"
@@ -1578,7 +1651,7 @@ def _hard_aliases(text, version):
             clause = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
             # Only a complete directive such as 取消优惠券 can change a
             # voucher rule. 取消这个要求 still withdraws the previous clause.
-            if version >= 42 and "券" in clause:
+            if 42 <= version < 44 and "券" in clause:
                 previous = next((v for v in reversed(parts[:i:2]) if v), "")
                 following = next((v for v in parts[i+2::2] if v), "")
                 stopped = _stopped_voucher(clause, previous, following)
@@ -2321,7 +2394,8 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
     if fallback:
         verify(cat, replace(req, quantity=limit), fallback)
     adjustments = [] if options else recovery["paths"] if recovery else recovery_paths(cat, req, rows)
-    bounds = inspect_allocation(cat, req, options, adjustments, recovery=recovery)
+    bounds = inspect_allocation(cat, req, options, adjustments, recovery=recovery,
+                                preference_version=preference_version)
     if limit != bounds["maximum"]:
         raise ValueError("库存、券费与可供件数不一致，请重新核算。")
     if not options:

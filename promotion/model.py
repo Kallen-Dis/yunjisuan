@@ -371,7 +371,7 @@ class Model:
             source = "；".join(resolution_prompt(row) for row in checks) if checks else fallback
             if not amounts_and_counts(summary) <= amounts_and_counts(source):
                 raise ValueError("模型添加了未经核验的金额或件数")
-            if output is not None and not check_summary(summary, output):
+            if output is not None and not check_summary(summary, output, history=trace.records):
                 raise UnverifiedSummary("模型说明与当前回合的已核实事实不匹配")
             if output:
                 missing = uncited_results(summary, output, citations)

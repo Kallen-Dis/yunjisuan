@@ -52,6 +52,27 @@ class JointLimits(unittest.TestCase):
         last = w.view(self.key)["final_id"]
         return w.ask(self.key, dict(last=last, sku=sku, text=text))
 
+    def test_higher_linked_recount_is_visible_but_requires_confirmation(self):
+        for text in ("华东仓B复点40件", "B库存待确认", "华东仓B复点90件，B复点120件"):
+            with self.subTest(text=text):
+                self.start()
+                self.w.apply(self.key, dict(action="message", text=text))
+                self.assertNotIn("joint_recount", self.w.view(self.key))
+                self.act("message", "华东仓B复点确认可售205件")
+                self.act("choose", "profit")
+                self.act("finish")
+                view = self.w.view(self.key)
+                self.assertEqual(view["output"]["reason"], "stock_conflict")
+                self.assertEqual(view["joint_recount"]["count"], 205)
+                archived = self.reload().view(self.key)
+                self.assertFalse(archived["editable"])
+                self.assertEqual(archived["output"]["reason"], "stock_conflict")
+                self.assertNotIn("joint_recount", archived)
+                self.w.apply(self.key, dict(action="message", text="华东仓商品 B 复点后可售 205 件。"))
+                self.assertNotIn("joint_recount", self.w.view(self.key))
+                self.assertEqual(self.finish()["output"]["status"], "ready")
+                self.assertEqual(self.reload().view(self.key)["output"]["sku"], "B")
+
     def test_warehouse_balance_is_the_saleable_count(self):
         for strategy in ("dynamic", "round-robin"):
             for text in ("华东仓B库存210件，扣除已锁定的20件后，实际可售190件。",

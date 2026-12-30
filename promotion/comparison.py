@@ -81,6 +81,42 @@ def outage_ranking(text, current, request, version):
     return next(iter(goals), "profit"), None
 
 
+def multiple_outages(text):
+    """The backup solver removes one SKU per trial, never a group at once."""
+    outage = r"(?:断供|停供|断货|缺货|没货|供不上|售罄)"
+    plural = (r"(?:所有|全部|全体|全场|全线|整批|所有在售|所有上架)(?:的)?(?:商品|产品|款式|款)?"
+              r"|(?:[两二三四五2-5多几]|好几)(?:种|个|款|类)(?:商品|产品)?")
+    for clause in re.split(r"[,，。；;]", text):
+        if re.search(r"分别|逐[款个一]|各自|单独|依次|每次一款", clause):
+            continue
+        if (re.search(rf"(?:{plural})(?:都|全|一起|同时|已经|突然|临时|出现|发生|也)*{outage}", clause)
+                or re.search(rf"(?:同时|一起|全都|全部|都|全)(?:出现|发生|暂时)?{outage}", clause)
+                or re.search(rf"{outage}(?:的)?(?:是|有|了)?(?:{plural})", clause)):
+            return True
+    return False
+
+
+def changes_scope(text):
+    """Distinguish changing the feasible set from comparing existing offers."""
+    # Named objectives can occur alongside a new condition. In particular,
+    # “利润最高” in a question is not permission to reuse the old optimum.
+    q = PLAN.sub("", text).replace("能不能", "能否")
+    # Look for a condition and the input it applies to in the same clause.
+    # Do not treat “券费会减少多少” as an instruction to reduce the coupon.
+    term = (r"券(?!费|成本|支出)|预算|券费|补贴|折扣|预留|保留量|库存|上架|供货量|可售量"
+            r"|优惠|售价|成本|单价|限量|销量|目标数量|利润底线|单件利润"
+            r"|(?:单|[一二两三四五六七八九十\d]+)(?:种|个|款|类)(?!方案|分配|目标|办法)")
+    change = (r"(?:只|仅)(?:允许|许|能|可|准|让|用|发|给|保留|限|剩|卖|选|留|上)|至少|至多|必须|限于|限选"
+              r"|不能(?!补|卖够|完成)|不许|不准|不得|禁止|不允许|不超过"
+              r"|停用|停发|停掉|暂停|取消|禁用|关闭|不用|不发|不再|用光|用尽|发完|用完|花光|花完"
+              r"|上调|下调|提高到|降低到|升到|降到|改为|改成|改变|调整|缩减|减半|砍半|一半|翻倍|加倍"
+              r"|翻番|[翻加]了?[一二两三四五六七八九十\d]+倍|清零|需要有结余|需要留|留出")
+    for clause in re.split(r"[,，。；;]", q):
+        if re.search(term, clause) and re.search(change, clause):
+            return True
+    return False
+
+
 def adds_constraint(text, request, version):
     """A question can include a new restriction in the same clause as its metric."""
     for clause in re.split(r"[,，。；;]|(?:断供|停供|断货|缺货|没货|供不上)了?", text):

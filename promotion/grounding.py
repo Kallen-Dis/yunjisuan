@@ -3,6 +3,7 @@ from decimal import Decimal
 import re
 
 from .agents import verification_note
+from .stock_alerts import publication
 
 
 class UnverifiedSummary(ValueError):
@@ -158,7 +159,7 @@ def check_prices(text, output, covered=None, *, mentioned=None):
     return True
 
 
-def check_plan(text, output, covered=None):
+def check_plan(text, output, covered=None, *, history=()):
     if output["status"] == "blocked":
         reason = r"(?:没有证据充分且满足全部条件的商品|(?:没有|无)符合条件的商品)"
         stop = r"(?:暂时|暂)?(?:不可|不能|无法|不可以)"
@@ -200,6 +201,11 @@ def check_plan(text, output, covered=None):
             continue
         if not re.fullmatch(r"(?:活动)?可以?发布", part):
             return False
+        # A stock alert can suspend release without changing the catalog candidate.
+        if history and "constraints" in output:
+            c = output["constraints"]
+            if publication(output, history, c["region"], c["quantity"]).get("stock_conflict"):
+                return False
     return selected
 
 
@@ -264,7 +270,7 @@ def matches_resolutions(parts, rows):
     )
 
 
-def check_summary(summary, output):
+def check_summary(summary, output, *, history=()):
     """Only accept supported phrasing. Unknown claims get the verified explanation."""
     text = compact(summary)
     if not text:
@@ -281,7 +287,7 @@ def check_summary(summary, output):
                        for row in output["resolutions"])
                    for part in re.split("[;。]", text))
     if "status" in output:
-        return check_plan(text, output)
+        return check_plan(text, output, history=history)
     if "region" in output:
         return check_stock(text, output)
     return check_prices(text, output)
@@ -374,7 +380,8 @@ def assess_explanations(records, mode):
                 and all(i in index and i in product["refs"] and i in record["refs"] for i in ids)
                 and (not selection or selection in ids)
                 and matches_evidence_order(call, out, ids, text)
-                and check_summary(text, out) and not missing_results(text, out)
+                and check_summary(text, out, history=records[:record["seq"]] if selection else ())
+                and not missing_results(text, out)
                 and not uncited_results(text, out, ids)):
             complete += 1
         else:

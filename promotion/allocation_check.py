@@ -11,7 +11,8 @@ def require(ok, reason):
         raise ValueError("组合方案复核不一致，请重新核算。" + reason)
 
 
-def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recovery=None):
+def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recovery=None,
+                       preference_version=None):
     counts = counts or {}
     capacity, margin = {}, {}
     for k in cat.priority:
@@ -76,8 +77,10 @@ def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recov
                 check_plan(smaller, q.slots, q.budget, recovery["maximum"])
             else:
                 require(recovery["maximum"] == 0, "未提供可行的缩量方案。")
-            from .portfolio import assortment_warning
+            from .portfolio import PREFERENCE_VERSION, assortment_warning
             from dataclasses import replace
+            if preference_version is None:
+                preference_version = PREFERENCE_VERSION
             for p in paths:
                 slots, budget = p["slots"], q.budget + p["increase"]
                 check_plan(p["plan"], slots, budget)
@@ -85,7 +88,7 @@ def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recov
                 require(q.slots <= slots <= len(cat.priority) and lower is not None
                         and lower <= p["plan"]["spend"] and not assortment_warning(
                             q.preference, p["plan"], terms=replace(q, budget=budget, slots=slots),
-                            budget=budget), "调整方案违反活动限制。")
+                            budget=budget, version=preference_version), "调整方案违反活动限制。")
             first = paths[0] if paths and paths[0]["slots"] == q.slots else None
             return dict(result, restricted=True, maximum=recovery["maximum"],
                         minimum_spend=first["plan"]["spend"] if first else None,

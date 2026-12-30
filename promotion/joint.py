@@ -852,7 +852,13 @@ class Meeting:
             if policy >= 57 and self.selected and re.search(query, compact):
                 # The three offers have identical terms. They cannot price a
                 # different activity, even if the classifier votes for finance.
-                if (comparison.needs_new_terms(compact) or
+                if policy >= 65 and comparison.multiple_outages(compact):
+                    self.last = self.say("planner", "当前只试算单款断供，无法据此推算多款同时断供的结果。"
+                                         "请指定一款商品，或分别询问各款断供的影响。当前方案未变。",
+                                         dict(reviewer=None), [self.event, self.last, self.scope])
+                    return True
+                if ((policy >= 65 and comparison.changes_scope(compact)) or
+                        comparison.needs_new_terms(compact) or
                         (policy >= 64 and comparison.adds_constraint(compact, self.req, self.review_version))):
                     self.last = self.say("planner", "这需要按新条件重新计算。请在“调整组合条件”中修改相应数值，"
                                          "现有方案的差额不适用于这次假设。当前方案未变。",
@@ -973,7 +979,8 @@ class Meeting:
                 r"赚|挣|到手的钱|落袋|掏|贴钱|再贴|多贴|垫|花销|开支|支出|收益|发券|付多少|多少钱|费用", text):
             follow_up = re.split(r"(?:断供|断货|缺货|停供|没货|供不上)(?:了)?[，,]?", text, maxsplit=1)[-1] or text
             finance = True
-        if not (finance or supply) or (supply and not target and not compare_supply and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
+        individual = policy >= 65 and re.search(r"(?:每款|各款|逐款)(?:商品)?(?:分别|单独)?(?:断供|停供|断货|缺货|没货|供不上)", text)
+        if not (finance or supply) or (supply and not target and not compare_supply and not individual and not re.search(r"如果|假如|假设|万一|哪款|一旦|一款|某款|一种", text)):
             return False
         if target and target not in self.selected["units"]:
             note = f"当前方案没有分配商品 {target}，该商品单独断供不影响已选分配。"
@@ -1475,8 +1482,13 @@ class Meeting:
             self.cat, self.req, self.rows, version=self.review_version)
         if recovery:
             self.paths = recovery["paths"]
+        elif not self.options and self.review_version >= 44 and self.req.preference:
+            # A resumed discussion may have lifted the last voucher restriction.
+            # Rebuild the ordinary alternatives instead of retaining a prior ban.
+            self.paths = recovery_paths(self.cat, self.req, self.rows)
         bounds = inspect_allocation(self.cat, self.req, self.options, self.paths,
-                                    counts=counts, pending=self.excluded(), recovery=recovery)
+                                    counts=counts, pending=self.excluded(), recovery=recovery,
+                                    preference_version=self.review_version)
         if self.reported_maximum is not None:
             require(self.reported_maximum == bounds["maximum"], "可供件数复核不一致，请重新核算。")
             self.reported_maximum = None

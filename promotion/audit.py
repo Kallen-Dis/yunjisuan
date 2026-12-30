@@ -312,7 +312,7 @@ def check_rule_note(note, output, rid, failure=None):
     require(not note["evidence_ids"] and note["text"] == expected, rid, "规则说明与核查产物不符")
 
 
-def check_turn(records, session, dispatch):
+def check_turn(records, session, dispatch, *, history=()):
     """Tie calls and messages to a single dispatch, not just an aggregate count."""
     rid = dispatch["id"]
     data = dispatch["data"]
@@ -387,7 +387,7 @@ def check_turn(records, session, dispatch):
                     and note["evidence_ids"] == [row["fact_id"] for row in output["rows"].values()]
                     and matches_price_rows(note["text"].split("；"), output), rid, "定价编号与对应说明不符")
         if "checked_summary" in call:
-            require(call["checked_summary"] is True and check_summary(note["text"], output),
+            require(call["checked_summary"] is True and check_summary(note["text"], output, history=history),
                     rid, "模型说明与本回合产物不符")
         require(not uncited_results(note["text"], output, note["evidence_ids"]), rid, "模型引用未覆盖所述结果")
         if "missing_results" in call:
@@ -457,7 +457,7 @@ def replay_chat(records, catalog, *, finished):
                         rid, "另计在途数量与复点记录不一致")
                 notice = separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3))
             if "partial_control" in data:
-                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34, 36, 37)), rid, "未核实的部分库存缺少来源")
+                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34, 36, 37, 38)), rid, "未核实的部分库存缺少来源")
             if "pending_stock" in data:
                 from .count_language import pending_notices
                 require(data["type"] == "message", rid, "待核实库存来源错误")
@@ -615,7 +615,8 @@ def replay_chat(records, catalog, *, finished):
         elif kind == "dispatch_result":
             check_dispatch_result(record, index, expected_dispatch)
             dispatch = index[expected_dispatch]
-            check_turn(records[dispatch["seq"]:seq-1], session, dispatch)
+            check_turn(records[dispatch["seq"]:seq-1], session, dispatch,
+                       history=records[:dispatch["seq"]] if dispatch["data"]["role"] == "planner" else ())
             expected_dispatch = None
         elif kind == "resolution" and "metric" in data:
             require(expected_dispatch and refs == [data["event"], data["proof"], expected_dispatch]

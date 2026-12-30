@@ -982,7 +982,11 @@ function renderMessages(scroll) {
         const form = view.remaining === 0 ? null : recountForm(c.region, c.sku, c.snapshot, text => {
             if (state.view === view && view.editable) return sendAction({action: "message", text}, true);
         });
-        const text = form ? conflictText(c) : "本次调度回合已用完，库存仍未通过核查。请结束并保存，再新建会话重新核查。";
+        let text = form ? conflictText(c) : "本次调度回合已用完，库存仍未通过核查。请结束并保存，再新建会话重新核查。";
+        if (form && view.joint_recount) {
+            text += "组合讨论中，" + c.region + "仓商品 " + c.sku + " 的复点结果为 " +
+                view.joint_recount.count + " 件。请核实后在下方确认单品可售量。";
+        }
         list.append(message(text, "system", c.reports.at(-1).event, form ? "需要重新盘点" : "回合已用完", form));
     }
     const viewport = byId("chat-scroll");

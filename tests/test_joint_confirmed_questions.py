@@ -175,6 +175,59 @@ class ConfirmedQuestions(unittest.TestCase):
                 plan["units"]["B"] = 1
             self.assertFalse(candidate.question_stock_ready(CLAIM_POLICY), source)
 
+    def test_new_scope_cannot_reuse_the_previous_optimum(self):
+        for strategy in ("dynamic", "round-robin"):
+            original = self.meeting(strategy)
+            self.step(original, "conditions", dict(region="华南", quantity=360))
+            self.step(original, "choose", "balance")
+            self.assertEqual(original.selected["profit"], 741800)
+            for question, expected in (
+                ("如果所有商品都缺货，利润还剩多少？", "只试算单款"),
+                ("假设有两个商品同时没货，还能完成目标吗？", "只试算单款"),
+                ("若全部商品断货，预计利润是多少？", "只试算单款"),
+                ("如果改成只发通用券，比现在能多赚多少钱？", "按新条件"),
+                ("如果只能上架两种商品，利润最高是多少？", "按新条件"),
+                ("假如预留量翻倍，分散供货能赚多少？", "按新条件"),
+                ("如果C断供，改成只用通用券，能赚多少？", "按新条件"),
+                ("假如所有券都停用，利润最高的方案能赚多少？", "按新条件"),
+                ("如果追加券用光了，当前方案能赚多少？", "按新条件"),
+            ):
+                with self.subTest(strategy=strategy, question=question):
+                    s = deepcopy(original)
+                    answer = self.step(s, "message", question, FinanceVote())
+                    self.assertIn(expected, answer["text"])
+                    self.assertFalse(s.history[-1]["calls"])
+                    self.assertEqual(s.selected, original.selected)
+                    self.assertEqual(s.options, original.options)
+                    self.assertEqual(self.step(s, "finish")["plan"], original.selected)
+                    self.replay(s)
+
+    def test_single_outage_and_same_terms_still_calculate(self):
+        for question, expected in (
+            ("如果B断供，按分散供货的目标，还能赚多少？", "8540.00"),
+            ("现在的方案和券费最低的方案各能赚多少？", "7418.00"),
+            ("当前方案比利润优先多花了多少券费？", "1180.00"),
+            ("每款断供后，哪种情况的利润损失最大？", "逐款模拟断供"),
+            ("如果B断供，券费能不能减少？", "1180.00"),
+        ):
+            s = self.meeting("dynamic")
+            self.step(s, "conditions", dict(region="华南", quantity=360))
+            self.step(s, "choose", "balance")
+            reply = self.step(s, "message", question, FinanceVote())
+            self.assertIn(expected, reply["text"], question)
+            self.replay(s)
+
+    def test_old_scope_question_replays_before_new_review(self):
+        question = "如果所有商品都缺货，利润还剩多少？"
+        with patch("promotion.joint.CLAIM_POLICY", 64):
+            s = self.meeting("dynamic", policy=64)
+            old = self.step(s, "message", question, FinanceVote())
+            self.assertIn("逐款", old["text"])
+        self.replay(s)
+        answer = self.step(s, "message", question, FinanceVote())
+        self.assertIn("只试算单款", answer["text"])
+        self.replay(s)
+
     def test_archive_and_new_question_in_same_session(self):
         question = "这次活动总利润是多少？"
         with patch("promotion.joint.CLAIM_POLICY", 58):

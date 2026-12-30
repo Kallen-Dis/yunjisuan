@@ -1524,6 +1524,8 @@ _UNAVAILABLE = re.compile(
 )
 _ZERO_STOCK = re.compile(r"(?:也|同样)?(?:目前|当前|现)?(?:为|是|只剩|仅剩|剩余|还有|已降至)?(?:0+|零)(?:件)?")
 _STATUS_AREA = re.compile(r"(华东|华南|华中|华北|东北|西南|西北)(?:区域|地区|区)?(?:仓库|仓)?[:：]?")
+_STATUS_TITLE = re.compile(
+    rf"(?:本仓|仓库)?(?:{_COUNT}(?:确认|结果)?|可售库存|库存)(?:如下)?[:：](?={_SKU}|\n|$)")
 _STATUS_UNCERTAIN = re.compile(
     r"^(?:但|不过|请|先)?(?:以上|以上消息|上述消息|消息|数据|这条|这条消息|结果|本次)?"
     r"(?:均|都|全部)?(?:(?:并未|未|尚未|没有|还没|待|需要?)(?:确认|核实|复核|核对)|"
@@ -1576,15 +1578,49 @@ _DEPLETED = re.compile(
 )
 
 
-def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False):
+def _status_sentences(text, region, titles):
+    boundary = r"(?<=[。；;！!？?\n])"
+    if not titles:
+        for sentence in re.split(boundary, text):
+            yield sentence, None
+        return
+    # Apply the same paragraph disclaimers and pending headings as stock
+    # claims. A warehouse heading survives punctuation in the following rows.
+    from .claims import confirmed, notice, report_sections
+    for paragraph, withdrawn in report_sections(text, 65):
+        if paragraph is None:
+            section, pending = region, False
+            continue
+        for line in paragraph.splitlines():
+            label, colon, rest = line.partition("：")
+            if colon and notice(label, 65):
+                pending = True
+            elif colon and confirmed(label, 65):
+                pending, line = False, rest
+            where = _STATUS_AREA.match(line)
+            if where and (where[0].endswith("：") or _STATUS_TITLE.match(line, where.end())):
+                section = where[1]
+            if not pending and not withdrawn:
+                for sentence in re.split(boundary, line):
+                    yield sentence, section
+
+
+def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False, titles=False):
     """Exclude named unavailable stock without inventing a physical count."""
-    from .claims import WIDTH
+    from .claims import WIDTH, notice
     # Preserve existing numerical reports. The fallback handles named status
     # statements that have no piece count, including coordinated SKU lists.
-    text = remaining_stock(text, batch=True)
+    text = remaining_stock(text, batch=True).translate(WIDTH)
+    if titles:
+        compact = re.sub(r"[ \t]", "", text).replace(":", "：")
+        titles = bool(_STATUS_TITLE.search(compact))
+        if titles:
+            text = compact.replace("仓库存：", "仓：库存：")
     result = set()
     area = region
-    for sentence in re.split(r"(?<=[。；;！!？?\n])", text.translate(WIDTH)):
+    for sentence, section in _status_sentences(text, region, titles):
+        if section:
+            area = section
         sentence = re.sub(r"\s+", "", sentence)
         if not sentence:
             continue
@@ -1616,7 +1652,7 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
             sentence = "，".join(parts[:-1]) + "。"
         items = re.split(r"(?<![A-Za-z])[,，]|[,，](?!商品|[A-Za-z])", sentence.rstrip("。；;！!"))
         # A final qualification can apply to every SKU in the list.
-        uncertain = bool(_STATUS_UNCERTAIN.match(items[-1]))
+        uncertain = bool(_STATUS_UNCERTAIN.match(items[-1]) or titles and notice(items[-1], 65))
         for i, item in enumerate(items):
             if modifiers:
                 item = _OUTAGE_TIME.sub("", item)
@@ -1626,6 +1662,12 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
                 item = item[where.end():]
             if uncertain or area != region or not item:
                 continue
+            if titles and not item.endswith("件"):
+                # Keep counts like “复点：B库存0件” with the numeric parser.
+                # A status like “复点：B已售罄” only suspends this SKU.
+                title = _STATUS_TITLE.match(item)
+                if title:
+                    item = item[title.end():]
             if modifiers:
                 item = _OUTAGE_TIME.sub("", item)
                 if effects and where:
@@ -1638,6 +1680,8 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
             if not match:
                 continue
             state = match["state"]
+            if titles and not re.fullmatch(_SKU, match["items"]):
+                state = re.sub(r"^(?:同时|一起)", "", state)
             if modifiers:
                 state = _OUTAGE_MODIFIER.sub("", state)
             zero = match["field"] not in ("", "的") and _ZERO_STOCK.fullmatch(state)
@@ -2229,7 +2273,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
             rf"(?:(?:假如|如果|假设)(?:再)?(?:卖|售出|卖出)(?:了)?\s*{_QUANTITY}\s*件(?:呢)?[？?]?"
             rf"|还(?:可以|能)卖\s*{_QUANTITY}\s*件吗[？?]?)\s*$", r"\1", text)
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
-                                  depletion=details >= 16, effects=details >= 33)
+                                  depletion=details >= 16, effects=details >= 33, titles=details >= 35)
                     if details >= 9 and not separate_only else set())
     status_holds.update(follow_up, waiting_context, list_holds)
     if details >= 31 and not separate_only:
