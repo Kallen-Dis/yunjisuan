@@ -1555,6 +1555,11 @@ _OUTAGE_IMPACT = re.compile(
     r"|少赚|多花|少卖|亏|赚|损失|多付|还差|差几|缺几|剩下|卖出)"
     r"[^，,。？?]{0,18}(?:多少|多大|什么影响|几件|几元|怎么样|怎样|如何|够不够|能否|吗|呢|么)"
 )
+_OUTAGE_ACTION = re.compile(
+    r"(?:那么|那|现在|后面|接下来|下一步|这种情况下|请问|我们|活动|原方案|这次|应该|需要|该|要){0,6}"
+    r"(?:怎么|如何|怎样|咋)(?:办|做|处理|应对|补救|解决|调整|重新分配|安排|替换|换货|改选|改配)"
+    r"(?:呢|好|才好|比较好|合适|更合适)?"
+)
 _OUTAGE_CHECK = re.compile(
     r"核实|核对|确认|确定|真假|属实|查证|消息|可靠|可信|作废|撤回|是否真|真的吗|说错|报错|假设|传闻|存疑"
 )
@@ -1605,7 +1610,8 @@ def _status_sentences(text, region, titles):
                     yield sentence, section
 
 
-def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False, titles=False):
+def _status_holds(text, region, *, extended=False, modifiers=False, depletion=False, effects=False,
+                  titles=False, actions=False):
     """Exclude named unavailable stock without inventing a physical count."""
     from .claims import WIDTH, notice
     # Preserve existing numerical reports. The fallback handles named status
@@ -1643,7 +1649,8 @@ def _status_holds(text, region, *, extended=False, modifiers=False, depletion=Fa
             if modifiers:
                 parts[-1] = re.sub(r"^(?:所以|现在|那么|接下来|接着){1,3}", "", parts[-1])
             if (not extended or len(parts) < 2
-                    or not (_OUTAGE_QUESTION.match(parts[-1]) or effects and _OUTAGE_IMPACT.search(parts[-1]))
+                    or not (_OUTAGE_QUESTION.match(parts[-1]) or effects and _OUTAGE_IMPACT.search(parts[-1])
+                            or actions and _OUTAGE_ACTION.fullmatch(parts[-1]))
                     or effects and _OUTAGE_CHECK.search(parts[-1])
                     or re.search(r"核实|确认|真假|属实|查证|消息|可靠|作废|撤回|是否真", parts[-1])
                     or re.search(r"如果|假如|假设|万一|要是|可能|听说|据说", sentence)):
@@ -2250,6 +2257,12 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     from .claims import WIDTH
     waiting_context = set()
     list_holds = set()
+    if details >= 36 and not separate_only:
+        # An inline example covers the comma-separated items in this sentence.
+        # Leave separate paragraph headings to the existing notice handling.
+        text = re.sub(r"(?m)(^|[。！？!?；;])([ \t]*)(?:(?:以下|下面|下列)(?:仅|只)?(?:是|为))?"
+                      r"(?:模拟|假设)(?:情况|情形|场景|案例)?[ \t]*[：:][ \t]*(?=\S)",
+                      r"\1\2假设", text)
     if details >= 34 and not separate_only:
         text = _separate_delivery(text, region)
     if details >= 33 and not separate_only:
@@ -2273,7 +2286,8 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
             rf"(?:(?:假如|如果|假设)(?:再)?(?:卖|售出|卖出)(?:了)?\s*{_QUANTITY}\s*件(?:呢)?[？?]?"
             rf"|还(?:可以|能)卖\s*{_QUANTITY}\s*件吗[？?]?)\s*$", r"\1", text)
     status_holds = (_status_holds(text, region, extended=details >= 11, modifiers=details >= 12,
-                                  depletion=details >= 16, effects=details >= 33, titles=details >= 35)
+                                  depletion=details >= 16, effects=details >= 33, titles=details >= 35,
+                                  actions=details >= 36)
                     if details >= 9 and not separate_only else set())
     status_holds.update(follow_up, waiting_context, list_holds)
     if details >= 31 and not separate_only:

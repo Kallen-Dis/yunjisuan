@@ -114,6 +114,54 @@ class StatusTitles(unittest.TestCase):
         self.assertEqual(self.single("finish")["output"]["reason"], "stock_conflict")
         self.assertFalse(Workspace(Catalog(), Model(), self.root).archive_errors)
 
+    def test_action_request_preserves_confirmed_outage_only(self):
+        for question in ("华东仓复点：B已售罄，怎么应对？", "华东仓B断供，应该如何处理？",
+                         "华东仓B断货，下一步怎么做？", "华东仓B缺货，该怎样补救？"):
+            self.assertEqual(partial_counts(question, "华东", details=36)[1], {"B"})
+            self.assertFalse(partial_counts(question, "华南", details=36)[1])
+        for text in ("以下是模拟情况：华东仓复点：C已售罄，B已断供。",
+                     "假设华东仓B断供，下一步怎么做？",
+                     "华东仓B已断供，如何确认？", "华东仓B已断供，这条消息可靠吗？",
+                     "华东仓B已断供，刚才说错了。"):
+            self.assertFalse(partial_counts(text, "华东", details=36)[1], text)
+
+    def test_examples_do_not_change_adjacent_reports(self):
+        example = "以下是模拟情况：华东仓复点：B可售45件，C已售罄。"
+        for region, expected in (("华东", {"A"}), ("华南", set())):
+            fact = region + "仓A已断供。"
+            for text in (example + fact, fact + example):
+                self.assertEqual(partial_counts(text, "华东", details=36)[1], expected, text)
+
+    def test_outage_then_recount_before_confirmation(self):
+        self.joint("conditions", dict(quantity=400, held_sku="B", hold=32))
+        self.single("coupon", coupon=35)
+        self.single("message", text="以下是模拟情况：华东仓复点：C已售罄，B已断供。")
+        self.single("message", text="以下是假设：B可售45件，C已售罄。")
+        self.joint("message", "以下是模拟情况：B已断供，C已售罄。")
+        self.assertEqual(self.joint()["selected"]["units"]["B"], 100)
+        view = self.single("message", text="华东仓复点：B已售罄，怎么应对？")
+        self.assertEqual(view["output"]["reason"], "stock_conflict")
+        self.assertIsNone(self.joint()["selected"])
+        with self.assertRaises(ValueError):
+            self.joint("finish")
+        view = self.single("message", text="华东仓B复点确认可售205件。")
+        self.assertEqual(view["output"]["sku"], "B")
+        self.joint()
+        self.joint("choose", "profit")
+        self.assertEqual(self.joint("finish")["selected"]["units"]["B"], 100)
+        self.assertEqual(self.single("finish")["output"]["status"], "ready")
+        self.assertFalse(Workspace(Catalog(), Model(), self.root).archive_errors)
+
+    def test_action_request_version_transition(self):
+        text = "华东仓B断供，应该如何处理？"
+        with patch("promotion.joint.CLAIM_POLICY", 65):
+            self.joint("conditions", dict(quantity=400, held_sku="B", hold=32))
+            prior = self.joint("message", text)
+        self.assertEqual(prior["selected"]["units"]["B"], 100)
+        self.assertEqual(self.joint(), prior)
+        self.assertIn("B", self.joint("message", text)["stock_disputes"])
+        self.assertFalse(Workspace(Catalog(), Model(), self.root).archive_errors)
+
     def test_saved_turn_keeps_its_original_rule(self):
         text = "华东仓复点：B已售罄"
         with patch("promotion.joint.CLAIM_POLICY", 64):
