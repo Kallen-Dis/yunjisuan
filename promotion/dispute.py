@@ -86,6 +86,11 @@ def qualify(text, region, claims, reports, unclear, open_cases, trace, source, p
         if partial >= 17:
             from .count_language import unresolved_recounts
             waiting.update(unresolved_recounts(text, unclear, contextual=partial >= 18))
+        if partial >= 46:
+            from .count_language import transaction_followup
+            waiting.update(transaction_followup(text, region, trace.records[:-1]))
+            if trace.records[-1]["kind"] == "source_stock":
+                waiting.update(trace.records[-1]["data"]["updates"][0].get("movement_pending", []))
         for sku in sorted(waiting):
             if sku in prior:
                 values.setdefault(sku, skipped.get(sku, set()))

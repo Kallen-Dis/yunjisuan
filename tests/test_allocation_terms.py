@@ -91,14 +91,41 @@ class AllocationTermsTests(unittest.TestCase):
                 ("券费压低，必须选满三款", {"balance", "profit"}),
                 ("优先省券，B商品也得参加", {"profit"}),
                 ("必须选满3款，B控制在99件以内，预算至少留500元备用", {"balance"}),
-                ("B最多安排99件，B必须参加", set()),
+                ("B最多安排99件，B必须参加", {"profit", "saving", "balance"}),
             ]:
                 with self.subTest(note=note, strategy=strategy):
                     s = self.meeting(note, strategy)
                     self.assertEqual(s.req.preference, note)
-                    if len(valid) == 3:
+                    if "B必须参加" in note:
+                        self.assertIsNone(s.selected)
+                        for plan in s.options.values():
+                            self.assertTrue(1 <= plan["units"]["B"] <= 99)
+                    elif len(valid) == 3:
                         self.assertIn("均符合", s.trace.records[-1]["data"]["text"])
                     self.check_choices(s, valid)
+
+    def test_bound_wording_and_explicit_reselection(self):
+        for strategy in ("dynamic", "round-robin"):
+            for clause in ("B不得超过99件", "商品B的数量不可超出99件", "B最多安排99件"):
+                s = self.meeting(clause + "，利润最高", strategy)
+                self.check_choices(s, {"balance", "saving"})
+                s = self.meeting("总利润优先，" + clause + "且C最多分配109件", strategy)
+                self.assertEqual(s.options["profit"]["units"], {"A": 192, "B": 99, "C": 109})
+                self.assertEqual(s.options["profit"]["profit"], 1063900)
+                self.assertEqual(s.options["balance"]["peak"], 146)
+                self.assertEqual(s.options["saving"]["spend"], 800000)
+                self.assertIsNone(s.selected)
+                with self.assertRaises(ValueError):
+                    self.send(s, "finish")
+                self.check_choices(s, {"profit", "balance", "saving"})
+                self.send(s, "choose", "profit")
+                self.send(s, "message", "华东仓B复点可售135件，刚刚其中10件已经卖了。")
+                self.assertIsNone(s.selected)
+                self.assertTrue(all("B" not in plan["units"] for plan in s.options.values()))
+                self.check_choices(s, {"profit", "balance", "saving"})
+
+    def test_recalculation_cannot_relax_an_infeasible_cap(self):
+        self.check_choices(self.meeting("B不得超过99件，B必须参加，预算至少留1000元备用"), set())
 
     def test_coupon_message_matches_the_rejected_allocation(self):
         for strategy in ("dynamic", "round-robin"):

@@ -29,6 +29,8 @@ def sources(records, *, scoped=False):
         if scoped and (event.get("partial_control") or event.get("separate_transit")):
             result.append(dict(event=r["id"], text=text, region=region, reports=reports,
                                claims=event.get("claims", []), bounded=True, partial=max(event.get("partial_control", 1), event.get("separate_transit", 1))))
+            if event.get("partial_control", 0) >= 46:
+                result[-1]["movement_pending"] = event["pending_stock"]["skus"]
             continue
         # Old records did not mark range-only reports as pending.
         if scoped and event.get("pending_stock") and bounded_notice(text, region):

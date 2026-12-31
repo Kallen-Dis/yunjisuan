@@ -69,6 +69,13 @@ def reconsider(m, previous):
             verify(m.cat, q, plan)
             verify_limits(plan, m.caps)
             options[goal] = plan
+    from .portfolio import revised_offers
+    revised = revised_offers(m.cat, q, m.rows, options, version=m.review_version)
+    m.revised = bool(revised)
+    if revised:
+        options = revised
+        for plan in options.values():
+            verify_limits(plan, m.caps)
     m.options = options
     recovery = None if options else constrained_recovery(m.cat, q, m.rows, version=m.review_version)
     m.paths = [] if options else recovery["paths"] if recovery else recovery_paths(m.cat, q, m.rows)

@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 72
+CLAIM_POLICY = 73
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -546,7 +546,7 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
         if policy >= 48 and "件" in source_text:
             from .count_language import _recount_tail
             _, affected = _recount_tail(source_text, region, regional=policy >= 50, net=policy >= 51,
-                                         continued=policy >= 52)
+                                         continued=policy >= 52, movements=policy >= 73)
             if affected:
                 names = "、".join(sorted(affected))
                 unclear = [part for part in unclear if not (

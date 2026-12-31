@@ -50,6 +50,38 @@ class StockReview(unittest.TestCase):
         s.apply_event(msg)
         self.assertEqual(s.turn - before, min(estimate["remaining"], estimate["turns"]))
 
+    def test_transactions_after_recount(self):
+        for strategy in ("dynamic", "round-robin"):
+            for prior in (False, True):
+                for tail in ("刚刚其中10件已经卖了", "又成交了10件", "现在又有10件被预订",
+                             "另有10件已售", "另有10件已发货",
+                             "刚刚卖了5件，实际可售200件，随后再卖了1件"):
+                    with self.subTest(strategy=strategy, prior=prior, tail=tail):
+                        s = self.start(strategy, 48)
+                        if prior:
+                            self.send(s, "华东仓B只剩100件。")
+                        self.send(s, "华东仓B复点后确认可售205件，" + tail + "。")
+                        self.assertEqual(s.finish()["status"], "blocked")
+                        audit(s.trace.records, s.catalog)
+
+    def test_transaction_scope_and_recovery(self):
+        for tail in ("刚刚其中10件已经卖了。", "B现在又成交了10件。"):
+            s = self.start(turns=60)
+            self.send(s, "华东仓B复点后确认可售205件。")
+            self.send(s, tail)
+            self.assertEqual(s.candidate()["status"], "blocked")
+            self.send(s, "华南仓B复点确认可售205件。")
+            self.assertEqual(s.candidate()["status"], "blocked")
+            self.send(s, "华东仓B复点确认可售205件。")
+            self.assertEqual(s.finish()["status"], "ready")
+            audit(s.trace.records, s.catalog)
+        for tail in ("已经扣除刚才卖出的10件", "华南仓刚刚卖了10件", "如果又卖10件呢？",
+                     "A刚卖出10件", "刚刚又卖了5件，目前剩余200件"):
+            s = self.start()
+            self.send(s, "华东仓B复点确认可售205件，" + tail)
+            self.assertEqual(s.finish()["status"], "ready", tail)
+            audit(s.trace.records, s.catalog)
+
     def test_new_inventory_event_invalidates_prior_count(self):
         for event in ("B刚刚又卖出10件", "B已冻结10件", "B新增预留10件", "B有10件损坏",
                       "B这次盘点有误", "B的可售数待核实", "B已被其他订单占用10件",

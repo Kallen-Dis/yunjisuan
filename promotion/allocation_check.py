@@ -12,7 +12,7 @@ def require(ok, reason):
 
 
 def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recovery=None,
-                       preference_version=None):
+                       preference_version=None, revised=False):
     counts = counts or {}
     capacity, margin = {}, {}
     for k in cat.priority:
@@ -110,6 +110,54 @@ def inspect_allocation(cat, q, options, paths, *, counts=None, pending=(), recov
     require(not paths and set(options) == {"profit", "saving", "balance"}, "缺少可行方案。")
     for plan in options.values():
         check_plan(plan, q.slots, q.budget)
+    if revised:
+        # Check every possible number of B units against warehouse records.
+        # Other items cost the same coupon, so their margins bound the profit
+        # and their capacities bound the smallest possible peak independently.
+        from .portfolio import assortment_warning, backup_limits, _voucher_conflict
+        limits = backup_limits(q, version=preference_version)
+        require(limits and len(limits) >= 3, "缺少重算依据。")
+        sizes, ceiling, vouchers = limits[:3]
+        rules = limits[3] if len(limits) == 4 else None
+        caps = capacity.copy()
+        if rules:
+            for k, n in rules.caps:
+                caps[k] = min(caps.get(k, 0), n)
+        peak = options["balance"]["peak"]
+        for plan in options.values():
+            require(not assortment_warning(q.preference, plan, budget=q.budget, terms=q,
+                                           version=preference_version), "重算方案违反附加要求。")
+        for size in sizes:
+            for group in combinations([k for k in caps if caps[k]], size):
+                if rules and not rules.required.issubset(group) or _voucher_conflict(q, group, vouchers):
+                    continue
+                rest = sorted((k for k in group if k != "B"), key=margin.get, reverse=True)
+                for n in (range(1, min(target, caps["B"]) + 1) if "B" in group else (0,)):
+                    spend = base + n * q.extra
+                    if spend > ceiling or ("full" in vouchers and spend != q.budget):
+                        continue
+                    if rules and rules.equal:
+                        avg, remainder = divmod(target, size)
+                        if remainder or any(caps[k] < avg for k in group) or ("B" in group and n != avg):
+                            continue
+                        income = avg * sum(margin[k] for k in group)
+                    else:
+                        left = target - n - len(rest)
+                        if left < 0:
+                            continue
+                        income = n * margin.get("B", 0)
+                        for k in rest:
+                            more = min(left, caps[k] - 1)
+                            left -= more
+                            income += (1 + more) * margin[k]
+                        if left:
+                            continue
+                    require(spend >= options["saving"]["spend"] and income <= options["profit"]["profit"],
+                            "附加限制下仍有更低券费或更高利润。")
+                    require(n >= peak or sum(min(peak - 1, caps[k]) for k in rest) < target - n,
+                            "附加限制下单款最高分配量仍可降低。")
+        return dict(result, restricted=True, minimum_spend=options["saving"]["spend"],
+                    maximum_profit=options["profit"]["profit"], minimum_peak=peak)
     require(options["saving"]["spend"] == minimum, "还有券费更低的方案。")
     usable = capacity.copy()
     if q.extra and b:

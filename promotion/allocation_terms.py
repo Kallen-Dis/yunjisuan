@@ -62,14 +62,21 @@ def _equivalent_limit(part):
     return None
 
 
-def normalize(text, *, extended=False):
+_UPPER = re.compile(
+    rf"{_PRODUCT}(?:的)?(?:分配量|分配|供货量|数量|供应量|件数)?"
+    r"(?:不得|不可|不许|不要|不准|不能|不应)超(?:过|出)?([0-9]{1,6})件", re.I)
+
+
+def normalize(text, *, extended=False, bounds=False):
     """Translate complete directives before the legacy ranking parser runs."""
     text = re.sub(r"只?在不(?:使用|动用)(?:商品)?([A-E])的?前提下(?=争取|尽量|优先|追求|选择)",
                   r"排除商品\1,", text, flags=re.I)
     parts = re.split(r"([,。;!]|并且|而且|且|但是|但)", text)
     for i in range(0, len(parts), 2):
         part = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
-        if extended and (limit := _equivalent_limit(part)):
+        if bounds and (cap := _UPPER.fullmatch(part)):
+            parts[i] = f"{cap[1]}最多{cap[2]}件"
+        elif extended and (limit := _equivalent_limit(part)):
             parts[i] = limit
         elif m := _FEWER.fullmatch(part):
             parts[i] = f"至少选{number(m[1])+1}款"

@@ -306,7 +306,7 @@ class HardPreferenceTests(unittest.TestCase):
             "两款及以下不接受": {"profit", "balance"},
             "少于三款不行": {"profit", "balance"},
             "券费必须严格小于预算，利润优先": {"saving", "balance"},
-            "上架商品数上限是2款，预算正好用完": set(),
+            "上架商品数上限是2款，预算正好用完": {"profit", "saving", "balance"},
             "款数≥3，券费<预算": {"balance"},
             "券费不得低于预算": {"profit"},
             "少于三款不允许，且券费要用完预算": {"profit"},
@@ -372,6 +372,9 @@ class HardPreferenceTests(unittest.TestCase):
                         self.step(s, "choose", goal)
                         self.step(s, "finish")
                         self.assertTrue(s.trace.records[-1]["data"]["approved"])
+                        if note == "上架商品数上限是2款，预算正好用完":
+                            self.assertEqual(s.selected["units"], {"A": 300, "B": 100})
+                            self.assertEqual(s.selected["spend"], 900000)
                         self.check_replay(s)
 
     def test_campaign_goal_does_not_erase_a_further_condition(self):
@@ -512,8 +515,15 @@ class HardPreferenceTests(unittest.TestCase):
                 self.assertEqual(standalone["decision"]["trial"], witness)
                 self.assertEqual(standalone["status"], "review")
                 for goal in s.options:
-                    with self.assertRaises(ValueError):
-                        self.step(s, "choose", goal)
+                    copy = deepcopy(s)
+                    self.step(copy, "choose", goal)
+                    self.step(copy, "finish")
+                    self.assertTrue(copy.trace.records[-1]["data"]["approved"])
+                    self.check_replay(copy)
+                    if len(units) == 1:
+                        self.assertEqual(len(copy.selected["units"]), 1)
+                    else:
+                        self.assertEqual(copy.selected["spend"], 900000)
                 with self.assertRaises(ValueError):
                     self.step(s, "finish")
                 if len(units) == 1:
@@ -544,7 +554,8 @@ class HardPreferenceTests(unittest.TestCase):
         args = dict(quantity=200, held_sku="B", hold=32, preference="只能选一款")
         old = evaluate(self.cat, Model(), args, preference_version=29)
         new = evaluate(self.cat, Model(), args)
-        self.assertEqual(old["options"], new["options"])
+        self.assertNotEqual(old["options"], new["options"])
+        self.assertEqual(new["options"]["profit"], new["decision"]["trial"])
         self.assertNotIn("trial", old["decision"])
 
     def test_participation_and_remaining_budget(self):

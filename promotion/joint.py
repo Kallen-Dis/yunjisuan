@@ -26,6 +26,8 @@ from .portfolio import (
     outage_review,
     backup_limits,
     check_other_allocations,
+    revised_offers,
+    REVISED_NOTE,
     allocation_note,
     preference_call,
     merchant_suggestion,
@@ -207,6 +209,7 @@ class Meeting:
         self.preference_source = None
         self.strict_review = True
         self.review_version = PREFERENCE_VERSION
+        self.revised = False
         self.req = None
         self.last = None
         self.selected = None
@@ -459,6 +462,11 @@ class Meeting:
                     verify(self.cat, q, candidate)
                     opts[goal] = candidate
         require(len(opts) in (0, 3), "三种目标的可行性不一致")
+        revised = revised_offers(self.cat, q, self.confirmed_rows(self.rows), opts, version=version)
+        self.revised = bool(revised)
+        if revised:
+            opts = revised
+            self.explicit = None
         source = self.preference_source
         if "preference" in delta or not opts or self.explicit:
             source = self.preference_source = None
@@ -557,6 +565,8 @@ class Meeting:
             if needed > self.parent["budget"] - self.turns or unclear_stock_goal(q.preference):
                 decision = dict(route="unclear", goal=None)
         decision = check_allocation(q, opts, decision, version=version)
+        if revised:
+            decision.update(goal=None, route="ambiguous")
         if decision.get("constraint"):
             self.explicit = None
         if tape.reused:
@@ -668,7 +678,10 @@ class Meeting:
             guard = preference_guard(q.preference, version=version) if version >= 11 else None
             warnings = [assortment_warning(q.preference, p, version=version, budget=q.budget, terms=q)
                         for p in self.options.values()] if version >= 26 else []
-            if warnings and all(warnings):
+            if self.revised:
+                trial = self.options["profit"]
+                text = REVISED_NOTE
+            elif warnings and all(warnings):
                 if version >= 30:
                     trial = check_other_allocations(self.cat, q, self.confirmed_rows(self.rows), version=version)
                     if trial:
@@ -1619,7 +1632,7 @@ class Meeting:
             self.paths = recovery_paths(self.cat, self.req, self.rows)
         bounds = inspect_allocation(self.cat, self.req, self.options, self.paths,
                                     counts=counts, pending=self.excluded(), recovery=recovery,
-                                    preference_version=self.review_version)
+                                    preference_version=self.review_version, revised=self.revised)
         if self.reported_maximum is not None:
             require(self.reported_maximum == bounds["maximum"], "可供件数复核不一致，请重新核算。")
             self.reported_maximum = None

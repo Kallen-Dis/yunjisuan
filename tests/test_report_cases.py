@@ -12,6 +12,47 @@ EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
 
 
 class ReportCases(unittest.TestCase):
+    def test_recount_and_restricted_allocation(self):
+        import gzip
+        import json
+        from promotion.audit import audit
+        archive = EVIDENCE / "allocation-terms" / "verification.jsonl.gz"
+        coverage = set()
+        totals = {}
+        with gzip.open(archive, "rt", encoding="utf-8") as stream:
+            for line in stream:
+                row = json.loads(line)
+                case, data = row["case"], row["data"]
+                totals[case] = totals.get(case, 0) + 1
+                catalog = Catalog()
+                final = data["records"][-1]
+                self.assertEqual(final["kind"], "final")
+                if case == "single":
+                    coverage.add((case, data["strategy"]))
+                    audit(data["records"], catalog)
+                    self.assertTrue(data["assessment"]["model_verified"])
+                    self.assertEqual(final["data"]["status"], "blocked")
+                    continue
+                coverage.add((case, data["parent"]["strategy"]))
+                meeting = Meeting(catalog, data["parent"])
+                for turn in data["history"]:
+                    if case == "allocation" and turn["event"]["kind"] == "choose":
+                        self.assertIsNone(meeting.selected)
+                    meeting.step(turn["event"], ReplyTape(None, turn))
+                self.assertEqual(meeting.dump(), data)
+                self.assertTrue(final["data"]["approved"])
+                plan = meeting.selected
+                if case == "recount":
+                    self.assertNotIn("B", plan["units"])
+                    self.assertIn("B", final["data"]["pending"])
+                    self.assertEqual(plan["quantity"], 400)
+                else:
+                    self.assertEqual(plan["units"], {"A": 192, "B": 99, "C": 109})
+                    self.assertEqual((plan["spend"], plan["profit"]), (899000, 1063900))
+        self.assertEqual(totals, {"single": 4, "recount": 4, "allocation": 2})
+        self.assertEqual(coverage, {(c, s) for c in ("single", "recount", "allocation")
+                                    for s in ("dynamic", "round-robin")})
+
     def test_three_independent_products(self):
         directory = EVIDENCE / "scheduling" / "independent"
         results = {}

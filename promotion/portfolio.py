@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 52
+PREFERENCE_VERSION = 53
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -422,6 +422,32 @@ def check_other_allocations(cat, req, rows, *, version=PREFERENCE_VERSION):
     if any(n > (rows[k]["free"] or 0) for k, n in trial["units"].items()):
         raise ValueError("试算超出核实后的可供量。")
     return trial
+
+
+def revised_offers(cat, req, rows, options, *, version):
+    """Only replace a fully rejected set. Keep the user's original constraints."""
+    if version < 53 or not options or not req.preference:
+        return None
+    if not all(assortment_warning(req.preference, plan, terms=req, budget=req.budget,
+                                  version=version) for plan in options.values()):
+        return None
+    first = check_other_allocations(cat, req, rows, version=version)
+    if not first:
+        return None
+    limits = backup_limits(req, version=version)
+    revised = {"profit": first}
+    for goal in ("balance", "saving"):
+        plan = constrained_backup(req, rows, limits, version=version, goal=goal)
+        if (not plan or plan["quantity"] != req.quantity or
+                assortment_warning(req.preference, plan, terms=req, budget=req.budget, version=version)):
+            return None
+        verify(cat, req, plan)
+        revised[goal] = plan
+    return revised
+
+
+REVISED_NOTE = ("原来的三种分配都不满足附加要求。已按全部限制重新计算，"
+                "请核对各款件数、券费和预计利润，选择方案后再确认。")
 
 
 def allocation_note(req, trial):
@@ -1898,7 +1924,7 @@ def _hard_aliases(text, version):
     compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
     if version >= 51:
-        direct = allocation_terms.normalize(compact.replace(" ", ""), extended=version >= 52)
+        direct = allocation_terms.normalize(compact.replace(" ", ""), extended=version >= 52, bounds=version >= 53)
         if direct != compact.replace(" ", ""):
             compact, changed = direct, True
     if version >= 46:
@@ -2769,6 +2795,9 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
                 break
             verify(cat, req, plan)
             options[goal] = plan
+    revised = revised_offers(cat, req, rows, options, version=preference_version)
+    if revised:
+        options = revised
     single = solve(replace(req, slots=1), rows)
     if single:
         verify(cat, req, single)
@@ -2780,7 +2809,7 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
         verify(cat, replace(req, quantity=limit), fallback)
     adjustments = [] if options else recovery["paths"] if recovery else recovery_paths(cat, req, rows)
     bounds = inspect_allocation(cat, req, options, adjustments, recovery=recovery,
-                                preference_version=preference_version)
+                                preference_version=preference_version, revised=bool(revised))
     if limit != bounds["maximum"]:
         raise ValueError("库存、券费与可供件数不一致，请重新核算。")
     if not options:
@@ -2808,6 +2837,8 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
             if len(warnings) == len(options):
                 trial = check_other_allocations(cat, req, rows, version=preference_version)
                 decision.update(trial=trial, explanation=allocation_note(req, trial))
+    if revised:
+        decision.update(goal=None, route="ambiguous", explanation=REVISED_NOTE, trial=options["profit"])
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.
     selected = options.get(decision["goal"])

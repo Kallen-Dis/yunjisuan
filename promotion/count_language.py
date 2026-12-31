@@ -2058,11 +2058,77 @@ _STOCK_CONTINUATION = re.compile(
     r"[，,。；;]\s*(?P<tail>[^，,。；;！!？?\n（）()]+)(?=[，,。；;！!）)\n]|$)")
 
 
-def _later_stock_change(text, note, end, region, qty, sku):
+# A later transaction can invalidate a correct recount. Keep historical
+# transcripts on the original grammar and never subtract from an ambiguous base.
+_MOVEMENT = re.compile(
+    rf"(?:后来|接着|之后|随后|后面|复点后|盘点后|刚才|刚刚|刚|又|还|已|已经|新|其中|有|被|订单|其他订单|另外|新增|再|多|现|现在|目前|现已|今天|这批){{0,10}}"
+    rf"(?:(?:成交|售出|已售|已卖|卖出|卖掉|卖|订走|预订|出库|锁单|锁定|锁|占用|预留|扣减|冻结|下单|发走|发货|报损)(?:了)?"
+    rf"(?P<after>{_QUANTITY})件|(?P<before>{_QUANTITY})件"
+    rf"(?:又|刚|已|已经|被|其他订单|订单|刚刚)*(?:成交|卖出(?:去)?|卖掉|卖了|已卖|售出|已售|预订|订走|出库|锁单|锁定|占用|预留|冻结|下单|发货|报损)(?:了)?)"
+    r"(?:库存|商品|货)?")
+_STOCK_EFFECT = re.compile(
+    r"已售|已卖|售出|成交|卖了|卖出|卖掉|订走|预订|预定|出库|锁单|锁定|占用|冻结|下单|发走|已发货|报损|扣减|扣掉|"
+    r"(?:只能|只让|只允许|最多能|最多可|仅能)(?:再)?(?:发|卖|售|供|上架)|(?:目前|现在|当前)的实际可售量")
+_OTHER_CONTEXT = re.compile(
+    r"[A-Za-z]|华东|华南|华北|华中|东北|西南|西北|别的|其他商品|假如|如果|假设|预计|计划|"
+    r"昨日|昨天|明天|下周|是否|吗|尚未|没有|并未|未发生|没卖|扣除|扣完|扣去|已扣|已减去|之前|此前")
+
+
+def _movement(note, sku, enabled):
+    exact = _COUNT_CHANGE.fullmatch(note)
+    if exact or not enabled:
+        return exact
+    return _MOVEMENT.fullmatch(re.sub(rf"^(?:商品)?{re.escape(sku)}", "", note, flags=re.I))
+
+
+def _unresolved_movement(note, sku):
+    note = re.sub(rf"^(?:商品)?{re.escape(sku)}", "", note, flags=re.I)
+    return (not _OTHER_CONTEXT.search(note) and _STOCK_EFFECT.search(note)
+            and (re.search(rf"{_QUANTITY}件", note) or re.search(r"刚|随后|又|新增", note)))
+
+
+def transaction_followup(text, region, history):
+    """A separate transaction updates no balance until the warehouse confirms it."""
+    from .claims import WIDTH
+    from .speech import cn
+    text = re.sub(r"\s+", "", text.translate(WIDTH)).rstrip("。！!")
+    match = re.fullmatch(r"(?:(华东|华南)(?:仓库|仓)?)?(?:商品)?([A-Ea-e])?(.+)", text)
+    if not match or (match[1] and match[1] != region):
+        return set()
+    action = _MOVEMENT.fullmatch(match[3])
+    if not action or not cn(action["before"] or action["after"]):
+        return set()
+    if not re.search(r"刚|已|又|新增|了|被|成交|售出|卖出|卖掉|订走|出库|报损", match[3]):
+        return set()
+    if match[2]:
+        return {match[2].upper()}
+    # Resolve an omitted SKU only from the immediately preceding stock report.
+    for record in reversed(history):
+        kind, data = record["kind"], record["data"]
+        if kind == "event":
+            prior = data.get("stock_reports", [])
+        elif kind == "input":
+            if data.get("kind") != "message":
+                break
+            prior = [{"sku": k, "region": region} for k in re.findall(
+                r"(?<![A-Za-z])([A-E])(?![A-Za-z])", data["value"].translate(WIDTH).upper())]
+            if not re.search(r"复点|盘点|库存|可售|只剩", data["value"]) or any(
+                    name != region for name in re.findall(r"华东|华南", data["value"])):
+                break
+        else:
+            continue
+        if len(prior) == 1 and prior[0]["region"] == region:
+            return {prior[0]["sku"]}
+        break
+    return set()
+
+
+def _later_stock_change(text, note, end, region, qty, sku, movements):
     """Follow a balance through confirmations, but never through a new subject."""
     from .claims import WIDTH
     while True:
-        if (_COUNT_CHANGE.fullmatch(note) or _WITHDRAWN_TAIL.fullmatch(note)
+        if (_movement(note, sku, movements) or _WITHDRAWN_TAIL.fullmatch(note)
+                or (movements and _unresolved_movement(note, sku))
                 or _aggregate_scope(note, qty, sku, region)):
             return note, end
         label = _RECOUNT_AREA.fullmatch(note)
@@ -2082,7 +2148,7 @@ def _later_stock_change(text, note, end, region, qty, sku):
         end = follow.end("tail")
 
 
-def _recount_tail(text, region, *, regional=False, net=False, continued=False):
+def _recount_tail(text, region, *, regional=False, net=False, continued=False, movements=False):
     """Bind a follow-up to one stock count. Never compute a new balance from a sale."""
     from .claims import WIDTH
     from .speech import cn
@@ -2111,11 +2177,11 @@ def _recount_tail(text, region, *, regional=False, net=False, continued=False):
         if area != region:
             return None
         if continued:
-            later = _later_stock_change(text, note, tail_end, region, match["qty"].translate(WIDTH), sku)
+            later = _later_stock_change(text, note, tail_end, region, match["qty"].translate(WIDTH), sku, movements)
             if later:
                 note, tail_end = later
         aggregate = regional and _aggregate_scope(note, match["qty"].translate(WIDTH), sku, region)
-        change = _COUNT_CHANGE.fullmatch(note)
+        change = _movement(note, sku, movements)
         if change:
             # Preserve the existing itemised breakdown and warehouse scope.
             if (tail_end == match.end("tail") and _SUBTOTAL.fullmatch(note)
@@ -2130,8 +2196,13 @@ def _recount_tail(text, region, *, regional=False, net=False, continued=False):
             net = _REMAINDER.fullmatch(re.sub(r"\s+", "", after[1].translate(WIDTH))) if after else None
             initial = cn(match["qty"].translate(WIDTH))
             if net and amount is not None and initial is not None and cn(net[1]) == initial - amount:
-                return f"{area}仓商品{sku}复点后可售{net[1]}件", tail_end + after.end()
-        elif not aggregate and not ((_WITHDRAWN_TAIL.fullmatch(note) and not _INVALID_COUNT.fullmatch(note)
+                stop = tail_end + after.end()
+                follow = _STOCK_CONTINUATION.match(text, stop) if movements else None
+                if not follow or not _later_stock_change(
+                        text, re.sub(r"\s+", "", follow["tail"].translate(WIDTH)),
+                        follow.end("tail"), area, net[1], sku, movements):
+                    return f"{area}仓商品{sku}复点后可售{net[1]}件", stop
+        elif not aggregate and not (movements and _unresolved_movement(note, sku)) and not ((_WITHDRAWN_TAIL.fullmatch(note) and not _INVALID_COUNT.fullmatch(note)
                    and not _CANCEL.fullmatch(note))
                   or re.fullmatch(r"(?:还|另)?有?[0-9一二两三四五六七八九十百千]+件(?:还|尚)?(?:没|未|没有)(?:扣除|扣减|扣掉|扣去|扣)", note)
                   or re.fullmatch(
@@ -2320,7 +2391,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     follow_up = set()
     if details >= 17 and not separate_only:
         text, follow_up = _recount_tail(text, region, regional=details >= 20, net=details >= 21,
-                                         continued=details >= 22)
+                                         continued=details >= 22, movements=details >= 43)
         # A separate hypothetical sale is not a correction to a firm count.
         text = re.sub(
             rf"((?:盘点|复点|清点)[^，,。；;？?\n]{{0,26}}{_QUANTITY}\s*件)[，,]\s*"
