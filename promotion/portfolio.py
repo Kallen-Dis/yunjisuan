@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 57
+PREFERENCE_VERSION = 58
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -2179,10 +2179,80 @@ def _rank_limits(text, *, expanded=False, exclusive=False):
     return blocked, consumed
 
 
+def _binding_goals(text):
+    """Resolve hard goal sets from the original request, independent of the vote.
+
+    Intersect simultaneous restrictions. A later decision replaces earlier
+    goal choices only. Leave all other clauses for the existing SKU, quantity
+    and money checks, including unsupported restrictions.
+    """
+    parts = _rank_parts(_rank_language(text))
+    allowed = set(GOALS)
+    consumed = set()
+    uncertain = False
+    for i, part in enumerate(parts):
+        following = parts[i+1] if i+1 < len(parts) else ""
+        if not part or _NO_BAN.search(part) or _RETRACT.fullmatch(following):
+            continue
+        names = list(_OPTION_NAME.finditer(part))
+        if not names:
+            continue
+        before = part[:names[0].start()]
+        after = part[names[-1].end():]
+        if re.search(r"不|别|无需|撤|取消|假定|举例|原本|原来|之前|一开始|起初", before):
+            continue
+        # An operator on a group governs every listed member, even when
+        # introduced by a preposition or followed by a choice cardinality.
+        hard = re.search(r"(?:只(?:能|可以|允许)?|仅(?:限于?|允许|能)?|必须|务必|唯一允许|一定要)"
+                         r"(?:可|允许|能|可以|想|希望|愿意)?(?:从|在)?(?:选(?:择|用)?|接受|考虑|保留|采用|用|要)?"
+                         r"(?:从|在|的是|的|按)?$", before)
+        suffix = re.fullmatch(r"(?:是|为|作为)?(?:必须优先|唯一(?:的)?(?:选项|目标|选择|方案)|"
+                              r"(?:硬性|强制|必选|刚性)(?:的)?(?:目标|要求|条件|约束|选项)?)", after)
+        if not hard and not suffix and not (
+                len(names) >= 2 and re.fullmatch(r"(?:只能|仅能)?(?:二选一|三选一|选一个|选一项)", after)):
+            continue
+        prefix = before[:hard.start()] if hard else before
+        if re.search(r"排除|除去|禁止|避免|取消|反对|不是|(?:要|为)了", prefix):
+            continue
+        tail = re.sub("^" + _RANK_NOUN, "", after)
+        scope = re.fullmatch(r"(?:其中之一|中的一个|当中|之中|中|里面|里|之间|范围内)?(?:做)?(?:进行)?"
+                             r"(?:任选|选择|选|二选一|2选1|选其一|任选其一|任选一项|选一个|挑一个)?"
+                             r"(?:来|就行|即可|就可以了?|就好|吧|了|才行)?", tail)
+        if not suffix and not scope and hard:
+            # Explicit denials and complements belong to the polarity pass.
+            if not re.search(r"之外|以外|不|除外|排除|拒绝|放弃", tail):
+                uncertain = True
+            continue
+        if any(not _COORDINATION.fullmatch(part[a.end():b.start()])
+               for a, b in zip(names, names[1:])):
+            uncertain = True
+            continue
+        if re.search(r"最后|最终|现在|改为|改成|更正|换成|调整为|改选", prefix):
+            allowed = set(GOALS)
+            uncertain = False
+        allowed.intersection_update(m.lastgroup for m in names)
+        # Never consume anything but the directive itself.
+        if not re.search(r"[A-Ea-e0-9元件款]|预算|优惠|追加|库存|超过|至少|至多", prefix):
+            consumed.add(part)
+            if ((re.fullmatch(_REST + r".*", following) and _REST_BAN.fullmatch(following))
+                    or re.fullmatch(rf"(?:不选|不接受|不要|排除|拒绝){_REST}(?:的)?", following)):
+                consumed.add(following)
+    return set(GOALS) - allowed, consumed, uncertain
+
+
+def _goal_limits(text, version):
+    if version < 58:
+        return _rank_limits(text, expanded=version >= 56, exclusive=version >= 57)
+    blocked, directives, pending = _binding_goals(text)
+    remaining = ",".join(p for p in _rank_parts(_rank_language(text)) if p not in directives)
+    other, consumed = _rank_limits(remaining, expanded=True, exclusive=True)
+    return (set(GOALS) if pending else blocked | other), directives | consumed
+
+
 def excluded_rankings(text, version):
     """A manual click does not retract an explicit rejection of a candidate."""
     if version >= 55:
-        return _rank_limits(text, expanded=version >= 56, exclusive=version >= 57)[0]
+        return _goal_limits(text, version)[0]
     if version < 54 or not text or not re.search("排除|放弃|不|别|禁|除", text):
         return set()
     parts = _preference_parts(text)
@@ -2230,6 +2300,11 @@ def _hard_aliases(text, version):
         parts = re.split(r"([,。;!]|但是|但|并且|而且|且|同时)", compact)
         for i in range(0, len(parts), 2):
             normalized = _business_clause(parts[i].replace(" ", ""))
+            if version >= 58:
+                normalized = re.sub(r"^(?:必须|务必)(?:用|选|使用|选择|选用)(?:商品)?([A-Ea-e])款?$",
+                                    r"\1必须参加", normalized)
+                normalized = re.sub(r"^(?:商品)?([A-Ea-e])款?(?:禁止|不得|不可|不能)参加$",
+                                    r"不使用商品\1", normalized)
             if version >= 57:
                 normalized = re.sub(r"^(?:不能|禁止|不可|不允许|不得)(?:再)?(?:使用|选用|用|选)(?:商品)?([A-Ea-e])款?$",
                                     r"不使用商品\1", normalized)
@@ -2580,7 +2655,9 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
             text = ",".join(c for c in re.split(r"[,，;；。]", text) if not negated_veto(c))
         # Budget normalization can split a goal such as 券费最低 from its
         # trailing veto. Bind goals first, remove only pure directives.
-        _, instructions = _rank_limits(text, expanded=True, exclusive=version >= 57)
+        blocked, instructions = _goal_limits(text, version)
+        if version >= 58 and blocked == set(GOALS):
+            return "terms"
         if instructions:
             text = ",".join(p for p in _rank_parts(_rank_language(text)) if p and p not in instructions)
     if version >= 29:

@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 77
+CLAIM_POLICY = 78
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -451,8 +451,61 @@ def _check_coupon(text, claims, unclear, coupon, *, policy):
     return kept, unclear
 
 
+def _receipt_review(text, catalog, region, quantity, reports, coupon):
+    """Reconcile original evidence with the bounds the planner would receive."""
+    from .count_language import bound_receipt, unsupported_count
+    found = []
+    claims, unclear = parse_message(text, catalog, region, policy=77,
+                                    quantity=quantity, reports=found, coupon=coupon)
+    accepted = {r["sku"] for r in found}
+    projected, pending = bound_receipt(text, region)
+    if projected == text:
+        # A separate sentence about pricing or another product must not
+        # erase a local receipt. Preserve every unrelated sentence verbatim.
+        parts = re.split(r"([。；;!\n！])", text)
+        for i in range(0, len(parts), 2):
+            if region in parts[i]:
+                replacement, hold = bound_receipt(parts[i], region)
+                pending.update(hold)
+                if replacement != parts[i]:
+                    parts[i] = replacement.rstrip("。")
+        projected = "".join(parts)
+    if projected != text:
+        verified = []
+        revised, notes = parse_message(projected, catalog, region, policy=77,
+                                       quantity=quantity, reports=verified, coupon=coupon)
+        added = {r["sku"] for r in verified} - accepted
+        # Never replace an existing net count or silently lose a second claim.
+        if added and all(r in verified for r in found) and all(c in revised for c in claims):
+            claims, unclear, found = revised, notes, verified
+        else:
+            pending.update(added)
+    # A direct declaration of saleable quantity is a ceiling only. Unlike
+    # a verified recount it cannot release an earlier hold or increase stock.
+    if not found and claims:
+        raw = re.sub(r"\s+", "", text.translate(WIDTH))
+        parts = [v for v in re.split(r"[,，;；。！!]", raw) if v]
+        area = re.escape(region) if len(parts) == 1 else r"华东|华南"
+        header = rf"(?:(?:{area})仓?)" + ("?" if len(parts) == 1 else "")
+        fact = (header + r"(?:商品)?[A-Za-z](?:\d{5})?(?:的)?"
+                r"(?:实际|当前|现在)?可售(?:量|库存|数量)?(?:为|是|有)?"
+                r"[0-9零一二三四五六七八九十百千万两]{1,12}件")
+        if parts and all(re.fullmatch(fact, part) for part in parts):
+            found.extend(dict(sku=c["sku"], region=region, count=c["claimed"], recount=False)
+                         for c in claims if c["metric"] == "stock")
+    if not found:
+        pending.update(unsupported_count(text, region))
+    for sku in sorted(pending & set(catalog.priority)):
+        unclear.append(dict(text=text, reason=f"商品 {sku} 的盘点数量需重新核对", pending_sku=sku))
+    if reports is not None:
+        reports.extend(found)
+    return claims, unclear
+
+
 def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, reports=None, coupon=None):
     """Keep the area through a coordinated list; never infer across messages."""
+    if policy >= 78:
+        return _receipt_review(text, catalog, region, quantity, reports, coupon)
     if policy >= 14:
         from .stock_alerts import count_headers
         source_text = text

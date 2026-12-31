@@ -1688,6 +1688,10 @@ class Meeting:
                 raise ValueError(preference_hint(guard))
             if guard and kind == "finish" and not self.explicit:
                 raise ValueError("经营目标尚未确认，请先明确选择方案。")
+        if target and tape.saved is None:
+            # Rebuild current warehouse limits from the observations before a
+            # manual choice or final approval. The displayed offer may be stale.
+            capacity.verify_limits(target, capacity.apply_limits(self.req, self.stock, self.observations))
         if target:
             blocked = sorted(set(target["units"]) & set(self.unresolved()))
             if blocked:

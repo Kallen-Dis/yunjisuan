@@ -1889,7 +1889,7 @@ def unresolved_recounts(text, unclear, *, contextual=False, region=None):
     from .claims import WIDTH
     if not unclear:
         return set()
-    waiting = set()
+    waiting = {row["pending_sku"] for row in unclear if row.get("pending_sku")}
     def items(raw):
         return {s.upper() for s in re.findall(r"(?<![A-Za-z0-9])([a-zA-Z](?:\d{5})?)(?![A-Za-z0-9])",
                                               raw.translate(WIDTH))}
@@ -2699,6 +2699,118 @@ def group_report(text, region):
         if issues:
             return text, issues
     return text, set()
+
+
+_RECEIPT_SOURCE = re.compile(
+    r"复点|盘点|盘库|实盘|清点|盘完|复核|核实|确认(?=可售)|(?<=仓)确认|(?<=仓库)确认|(?<=刚)确认|已确认|库存更新|最新可售|仓库通知|仓库反馈")
+_COUNT_AREA = re.compile(r"华东|华南|华北|华中|东北|西北|西南")
+_REPORT_NAME = re.compile(r"(?<![A-Za-z0-9])(?:[A-Ea-e]|[A-Za-z]\d{5})(?![A-Za-z0-9])")
+_COUNT_EXAMPLE = re.compile(
+    r"[?？吗呢]|是否|能否|如果|假如|假设|要是|比如|示例|模拟|举例|例如|预计|预估|听说|"
+    r"明[天日]|昨[天日]|上次|此前|可能|计划|据说|传闻|怀疑|作废|撤回|取消|待|"
+    r"还没|没有|尚未|未|不|错误|说错|更正|改为|改成|请|需要|准备|建议|将要|打算|再去|重新查")
+_AVAILABLE = re.compile(
+    rf"(?:实际|目前|当前|现在|最新|仍然|最终)?(?:可售(?:库存|量|数量)?|可卖|能卖|只能卖|可以卖|"
+    rf"还剩|只剩|剩余|库存)(?:仅有|只有|仅剩|仅|是|有|为|共|:)?(?P<count>{_QUANTITY})件")
+_COUNT_WORD = re.compile(
+    r"仓库|仓|经|由|以上|过|原有|数字|值|刚才|商品|款|今天|今日|刚刚|刚|最新|现在|已经|已|重新|本次|这次|再次|"
+    r"实际|最终|当前|目前|后|完毕|完成|完|这是|这个数字|该数字|这个数|是|为|显示|结果|"
+    r"通知|反馈|报告|数量|数据|的|据|[()：:]")
+
+
+def bound_receipt(text, region):
+    """Bind source, warehouse, SKU and sellable count before processing claims.
+
+    A receipt can name its source after the figure. Only project a complete
+    stock statement; never drop unrelated prices, movements or conditions.
+    Leave coordinated lists and transaction accounting to their own parsers.
+    """
+    from .claims import WIDTH
+    from .speech import cn
+    raw = re.sub(r"[ \t]+", "", text.translate(WIDTH).replace("（", "(").replace("）", ")"))
+    raw = re.sub(r"[,，]请按(?:此|这个|该)(?:数|数量|件数)?(?:安排|计算|处理|分配)[。！!]*$", "", raw)
+    if not _RECEIPT_SOURCE.search(raw) or _COUNT_EXAMPLE.search(raw):
+        return text, set()
+    raw = re.sub(rf"(?:仅有|只有|有)?({_QUANTITY})件(?:可以卖|可售|可卖)", r"可售\1件", raw)
+    raw = re.sub(rf"({_QUANTITY})件(?:里面|之中|中|里)(?:只有|仅有)?可售", r"\1件里可售", raw)
+    parts = [p for p in re.split(r"[,，;；。\n!！]+", raw) if p]
+    rows, area, item = [], region, None
+    missing, totals = set(), {}
+    for part in parts:
+        areas = _COUNT_AREA.findall(part)
+        names = _REPORT_NAME.findall(part)
+        if len(set(areas)) > 1 or len(names) > 1:
+            return text, set()
+        if areas:
+            if area != areas[0]:
+                item = None
+            area = areas[0]
+        if names:
+            item = names[0].upper()
+        value = _AVAILABLE.search(part)
+        rest = _AVAILABLE.sub("", part, count=1)
+        rest = _RECEIPT_SOURCE.sub("", _REPORT_NAME.sub("", _COUNT_AREA.sub("", rest)))
+        # A physical total is not the number available to the promotion.
+        total = re.search(rf"(?:共|合计|原有)?({_QUANTITY})件(?:里|中|里面|之中)", rest)
+        if total and item:
+            totals[area, item] = cn(total[1])
+            rest = rest[:total.start()] + rest[total.end():]
+        if _COUNT_WORD.sub("", rest):
+            return text, set()
+        if value:
+            if not item:
+                return text, set()
+            rows.append((area, item, cn(value["count"])))
+            item = None
+    if not rows or any(n is None for _, _, n in rows):
+        return text, set()
+    local = {}
+    for area, sku, n in rows:
+        if area != region:
+            continue
+        total = totals.get((area, sku), n)
+        if (n is None or total is None or n > total or n > 999999999
+                or local.setdefault(sku, n) != n):
+            missing.add(sku)
+    if not local or missing:
+        return text, missing
+    # Do not extend a trailing annotation across an unrelated report.
+    if (len(rows) > 1 and not _RECEIPT_SOURCE.search(parts[0])
+            and not all(_RECEIPT_SOURCE.search(p) for p in parts if _AVAILABLE.search(p))):
+        return text, set()
+    if len(rows) > 1 and len(local) > 1:
+        return text, set()
+    # Preserve non-local evidence for the normal region check.
+    return "。".join(f"{area}仓商品{sku}复点后可售{n}件" for area, sku, n in rows) + "。", set()
+
+
+def unsupported_count(text, region):
+    """No usable receipt. Hold only explicitly named local physical counts."""
+    from .claims import WIDTH
+    raw = re.sub(r"\s+", "", text.translate(WIDTH))
+    if not _RECEIPT_SOURCE.search(raw) or _COUNT_EXAMPLE.search(raw):
+        return set()
+    if re.search(r"预计|到货|在途|账面|原来|原有|曾经|理论|重复|举例|按计划|以为|已作废|预测|推测|估算|虚报|历史|库存表|活动|先放|分配|预留|扣除|锁定|已售|预扣|计划|限量|利润|价格|[元￥]", raw):
+        return set()
+    waiting = set()
+    area = region
+    for clause in re.split(r"[。;；\n]|[,，](?=(?:华东|华南|东北|西南|华北|华中|西北))", raw):
+        locations = set(_COUNT_AREA.findall(clause))
+        if len(locations) > 1:
+            continue
+        if locations:
+            area = next(iter(locations))
+        if area != region:
+            continue
+        # A warehouse total is an upper bound for the entire named group.
+        # Without the split it cannot certify any one member's old allocation.
+        group = _GROUP_STOCK.fullmatch(clause)
+        if (group and re.search(r"合计|共计|总计|总共|一共|加起来|加在一起|共剩", group["predicate"])
+                and not re.search(r"分别|售出|发出|卖出|已卖|出库|订单|目标|优惠|计划|发货", clause)):
+            waiting.update(name.upper() for name in _REPORT_NAME.findall(group["items"]))
+        if (_AVAILABLE.search(clause) or re.search(_QUANTITY + r"件可售", clause)):
+            waiting.update(s.upper() for s in _REPORT_NAME.findall(clause))
+    return waiting
 
 
 def current_report(text, region, *, scoped=False, grouped=False):

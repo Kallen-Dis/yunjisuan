@@ -50,6 +50,67 @@ class AllocationTermsTests(unittest.TestCase):
                 replay.step(turn["event"], ReplyTape(None, turn))
             self.assertEqual(replay.dump(), trial.dump())
 
+    def test_binding_goal_scope(self):
+        for strategy in ("dynamic", "round-robin"):
+            for note in ("只选择券费最低就行", "券费最低是硬性要求",
+                         "先考虑总利润最高，最后决定只选券费最低",
+                         "一开始想分散供货，现在只接受券费最低",
+                         "只选利润最高，最后决定只选券费最低"):
+                with self.subTest(note=note, strategy=strategy):
+                    m = self.meeting(note, strategy)
+                    self.check_choices(m, {"saving"})
+                    m.selected, m.goal, m.explicit = m.options["profit"], "profit", True
+                    with self.assertRaises(ValueError):
+                        self.send(m, "finish")
+            self.check_choices(self.meeting("只能从分散供货和券费最低里选", strategy),
+                               {"balance", "saving"})
+            for note in ("不要求只选券费最低", "如果只选券费最低呢？", "只选券费最低，撤回"):
+                self.check_choices(self.meeting(note, strategy), {"profit", "saving", "balance"})
+
+    def test_count_source_binding(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("华东仓B可售55件，这是仓库刚复点的结果。", "经仓库核实，华东仓B可售55件。",
+                         "刚盘点完华东仓B可售55件，华南仓B可售203件。",
+                         "华东仓商品B刚复点，210件里只能卖55件。"):
+                with self.subTest(text=text, strategy=strategy):
+                    m = self.meeting("", strategy)
+                    self.send(m, "message", text)
+                    self.assertEqual(m.caps["B"]["free"], 23)
+                    self.check_choices(m, {"profit", "balance", "saving"})
+            for text in ("如果华东仓复点后B可售55件呢？", "华南仓B可售55件，这是刚盘点的结果。"):
+                m = self.meeting("", strategy)
+                self.send(m, "message", text)
+                self.assertEqual(m.options["profit"]["units"]["B"], 100)
+
+    def test_unallocated_warehouse_total(self):
+        for strategy in ("dynamic", "round-robin"):
+            m = self.meeting("利润最高", strategy)
+            self.send(m, "message", "华东仓复点，B、C两款合计只有115件。")
+            self.assertTrue({"B", "C"}.issubset(m.unresolved()))
+            self.send(m, "choose", "profit")
+            self.send(m, "finish")
+            self.assertEqual(m.selected["units"], {"A": 300, "D": 100})
+
+    def test_confirmation_recomputes_supply(self):
+        m = self.meeting("只选利润最高")
+        self.send(m, "choose", "profit")
+        draft = deepcopy(m.selected)
+        self.send(m, "message", "华东仓B可售69件，这是仓库复点的结果。商品C盘点后可售82件。")
+        self.assertEqual([m.caps[k]["free"] for k in "BC"], [37, 82])
+        # A stale preview cannot supply the values used for approval.
+        m.caps, m.selected, m.goal = {}, draft, "profit"
+        with self.assertRaisesRegex(ValueError, "最多可分配"):
+            self.send(m, "finish")
+
+    def test_local_ceiling_cannot_release_a_recount(self):
+        for strategy in ("dynamic", "round-robin"):
+            m = self.meeting("只选利润最高", strategy)
+            for text, free in (("华东仓B可售55件。", 23), ("华东仓B可售210件。", 23),
+                               ("华南仓B盘点后可售195件。", 23), ("华东仓B复点后可售205件。", 173)):
+                self.send(m, "message", text)
+                self.assertEqual(m.caps["B"]["free"], free)
+            self.check_choices(m, {"profit"})
+
     def test_exclusive_targets_and_complements(self):
         goals = {"总利润最高": "profit", "分散供货": "balance", "券费最低": "saving"}
         for label, target in goals.items():
