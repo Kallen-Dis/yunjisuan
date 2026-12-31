@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 74
+CLAIM_POLICY = 75
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -456,9 +456,13 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
     if policy >= 14:
         from .stock_alerts import count_headers
         source_text = text
-        if policy >= 74:
+        if policy >= 75:
+            from .count_language import current_report
+            text, series_pending = current_report(text, region)
+        elif policy >= 74:
             from .count_language import report_words
             text = report_words(text)
+        count_source = text
         if policy >= 37:
             from .count_language import remaining_stock
             text = remaining_stock(text, batch=policy >= 38)
@@ -545,10 +549,15 @@ def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, 
         for item in unclear:
             if item["reason"] == "请明确单一活动地区":
                 item["reason"] = "请说明这个件数是仓库的可售库存，还是本次活动的限量"
+    if policy >= 75 and series_pending:
+        claims = [c for c in claims if c.get("sku") not in series_pending]
+        if reports is not None:
+            reports[:] = [r for r in reports if r.get("sku") not in series_pending]
+        unclear = [dict(text=source_text, reason="请逐款确认可售件数，商品与数量无法一一对应")]
     if policy >= 47:
         if policy >= 48 and "件" in source_text:
             from .count_language import _recount_tail
-            _, affected = _recount_tail(report_words(source_text) if policy >= 74 else source_text, region, regional=policy >= 50, net=policy >= 51,
+            _, affected = _recount_tail(count_source, region, regional=policy >= 50, net=policy >= 51,
                                          continued=policy >= 52, movements=policy >= 73)
             if affected:
                 names = "、".join(sorted(affected))

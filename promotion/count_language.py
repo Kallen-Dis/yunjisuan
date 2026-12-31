@@ -2426,10 +2426,107 @@ def report_words(text):
     return "；".join(f"{area}商品{k}{label}{n}件" for k, n in fields)
 
 
+_SERIES_SEP = r"(?:、|[,，]|和|及|与)"
+_SERIES_SKU = r"(?:商品)?(?:[A-Ea-e]|[Pp]\d{5})(?:款)?"
+_SERIES = re.compile(
+    r"(?:(?:今天|今日|现在|目前|刚才|刚刚|最新|本次|此次)[，,：:]?){0,2}"
+    rf"(?:(?P<area>华东|华南)(?:仓库|仓)?)?(?:仓库|仓管)?"
+    rf"[，,：:]?(?P<count>{_COUNT}|实盘|确认|反馈)?[，,：:]?"
+    rf"(?P<items>{_SERIES_SKU}(?:{_SERIES_SEP}{_SERIES_SKU})+)"
+    rf"(?:[两二三四五2345]款)?(?:的)?(?P<metric>可售库存|可售数量|可售量|可售|库存|只剩|还剩|剩余)?"
+    rf"(?:分别|依次)(?:为|是|有|各)?"
+    rf"(?P<tail>.+)")
+_SERIES_NUMBER = re.compile(
+    rf"(?:可售数量|可售量|可售库存|可售|库存|只剩|还剩|剩余)?(?:为|是|有)?({_QUANTITY})(?:件)?")
+
+
+def paired_report(text, region):
+    """A single scoped list binds by position. Never use a partial zip."""
+    from .claims import WIDTH
+    from .speech import cn
+    if not re.search(r"分别|依次", text):
+        return text, set()
+    q = re.sub(r"[ \t]+", "", text.translate(WIDTH)).strip().rstrip("。！!")
+    if re.search(r"[?？]|假设|假如|如果|可能|预计|例如|听说|撤回|作废|举例|明天|昨天", q):
+        return text, set()
+    m = _SERIES.fullmatch(q)
+    if not m or (m["area"] and m["area"] != region):
+        return text, set()
+    if not (m["count"] or m["metric"] or re.search(r"可售|只剩|还剩|库存", m["tail"])):
+        return text, set()
+    items = re.findall(r"[A-Ea-e]|[Pp]\d{5}", m["items"].upper())
+    names = set(items)
+    values = []
+    tail = re.sub(r"[，,](?:请)?(?:按现有库存)?(?:重新分配|重算|重算一下)$", "", m["tail"])
+    if not ("件" in tail or m["count"] or m["metric"]):
+        return text, set()
+    # Consume exactly one number per item before considering any trailing clause.
+    for index, _ in enumerate(items):
+        if index:
+            sep = re.match(_SERIES_SEP, tail)
+            if not sep:
+                return text, names
+            tail = tail[sep.end():]
+        number = _SERIES_NUMBER.match(tail)
+        value = cn(number[1]) if number else None
+        if value is None:
+            return text, names
+        values.append(value)
+        tail = tail[number.end():]
+    if len(names) != len(items):
+        return text, names
+    scope = (m["area"] + "仓") if m["area"] else ""
+    fields = [f"{scope}商品{k}复点后可售{v}件" for k, v in zip(items, values)]
+    if tail:
+        if not re.match(r"[，,；;。]", tail):
+            return text, names
+        extra = tail[1:]
+        if re.fullmatch(r"(?:请)?(?:按这个来|按此执行|以上都是最新数字|(?:计算|核实)?能否满足\d+件)", extra):
+            pass
+        elif re.fullmatch(rf"(?:华东|华南)?(?:仓库|仓)?{_SERIES_SKU}(?:可售|只剩|仅剩|还剩){_QUANTITY}件", extra):
+            # A separately reported product must not overwrite one of the pairs.
+            key = re.search(r"[A-Ea-e]|[Pp]\d{5}", extra)[0].upper()
+            local = not re.match(r"华东|华南", extra) or extra.startswith(region)
+            if key in names and local:
+                return text, names
+            if local:
+                fields.append(re.sub(r"仅剩", "只剩", extra))
+        else:
+            # More figures, a qualification or an unbound movement make the
+            # vector unsafe. Keep all implicated local SKUs out until clarified.
+            if not re.match(r"华东|华南", extra) or extra.startswith(region):
+                names.update(re.findall(r"[A-E]|P\d{5}", extra.upper()))
+            return text, names
+    return "；".join(fields), set()
+
+
+def settled_report(text):
+    """Strip a fully accounted movement, not later sales or an unresolved balance."""
+    if not re.search(r"扣|减|剔除", text):
+        return text
+    # Normalize past sale verbs inside a completed deduction only.
+    def settled(match):
+        note = re.sub(r"\s+", "", match["note"])
+        note = re.sub(r"^(?:该数字|这个数字|上述数量|这个数量|该数量|该数|该余量|此数|该可售量)", "这个数", note)
+        note = re.sub(r"(刚刚|刚才|刚|已|已经)?(?:卖|售|发)(?:掉|出|了)?(?=的?\d|的)", r"\1售出", note)
+        if _ACCOUNTED.fullmatch(note):
+            return "，" + note
+        return match[0]
+    return _net_count_context(_ACCOUNTED_CLAUSE.sub(settled, text))
+
+
+def current_report(text, region):
+    normalized, waiting = paired_report(settled_report(text), region)
+    return report_words(normalized), waiting
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
-    if details >= 44:
+    paired_holds = set()
+    if details >= 45:
+        text, paired_holds = current_report(text, region)
+    elif details >= 44:
         text = report_words(text)
     waiting_context = set()
     list_holds = set()
@@ -2465,7 +2562,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
                                   depletion=details >= 16, effects=details >= 33, titles=details >= 35,
                                   actions=details >= 36, spoken=details >= 37)
                     if details >= 9 and not separate_only else set())
-    status_holds.update(follow_up, waiting_context, list_holds)
+    status_holds.update(follow_up, waiting_context, list_holds, paired_holds)
     if details >= 31 and not separate_only:
         status_holds.update(_usable_recounts(text, region))
     if "件" not in text:

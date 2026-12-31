@@ -144,11 +144,11 @@ class Session:
                     else:
                         data["separate_transit"] = 7 if separate_transit(data["text"], region, details=False) != notice else 2
                 pending = pending_notices(notice, region, reports, claims) & set(self.catalog.priority)
-                extra = partial_counts(data["text"], region, details=44)[1] & set(self.catalog.priority)
+                extra = partial_counts(data["text"], region, details=45)[1] & set(self.catalog.priority)
                 if extra - pending:
                     pending.update(extra)
-                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33, 34, 35, 36, 37, 43, 44):
-                        if detail == 44 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
+                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33, 34, 35, 36, 37, 43, 44, 45):
+                        if detail == 45 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
                             data["partial_control"] = detail + 3
                             break
                 from .count_language import unresolved_recounts
@@ -160,7 +160,7 @@ class Session:
                 changed = transaction_followup(movement_words(data["text"]), region, self.trace.records)
                 if changed - pending:
                     pending.update(changed)
-                    data["partial_control"] = 47 if movement_words(data["text"]) != data["text"] else max(46, data.get("partial_control", 0))
+                    data["partial_control"] = max(47, data.get("partial_control", 0)) if movement_words(data["text"]) != data["text"] else max(46, data.get("partial_control", 0))
                 if pending:
                     data["pending_stock"] = dict(region=region, skus=sorted(pending))
                 if reports:

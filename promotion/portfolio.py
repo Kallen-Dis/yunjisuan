@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 54
+PREFERENCE_VERSION = 55
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -428,8 +428,12 @@ def revised_offers(cat, req, rows, options, *, version):
     """Only replace a fully rejected set. Keep the user's original constraints."""
     if version < 53 or not options or not req.preference:
         return None
-    if not all(assortment_warning(req.preference, plan, terms=req, budget=req.budget,
-                                  version=version) for plan in options.values()):
+    # A feasible allocation under a vetoed goal cannot satisfy the request.
+    # Re-solve only when every goal the user still permits fails a hard bound.
+    blocked = excluded_rankings(req.preference, version) if version >= 55 else set()
+    remaining = [plan for goal, plan in options.items() if goal not in blocked]
+    if not remaining or not all(assortment_warning(
+            req.preference, plan, terms=req, budget=req.budget, version=version) for plan in remaining):
         return None
     first = check_other_allocations(cat, req, rows, version=version)
     if not first:
@@ -448,6 +452,16 @@ def revised_offers(cat, req, rows, options, *, version):
 
 REVISED_NOTE = ("原来的三种分配都不满足附加要求。已按全部限制重新计算，"
                 "请核对各款件数、券费和预计利润，选择方案后再确认。")
+
+
+def revised_example(req, options, version):
+    """Keep the displayed example consistent with the still selectable goals."""
+    if version >= 55 and (excluded := excluded_rankings(req.preference, version)):
+        goal = next(key for key in options if key not in excluded)
+        allowed = "、".join(GOALS[key] for key in options if key not in excluded)
+        text = f"已按附加条件重新分配，可选目标为{allowed}。请核对件数、券费和预计利润后再确认。"
+        return options[goal], text
+    return options["profit"], REVISED_NOTE
 
 
 def allocation_note(req, trial):
@@ -1953,8 +1967,98 @@ def _preference_parts(text):
                     re.sub(r"\s+", "", text))
 
 
+_OPTION_NAME = re.compile("|".join(
+    f"(?P<{key}>{pattern})" for key, pattern in _RANK_LABELS.items()
+))
+_DISALLOW = re.compile(
+    r"拒绝|严禁|禁止|排除|除去|剔除|避开|否决|淘汰|划掉|跳过|放弃|作废|免谈|"
+    r"别(?:再)?(?:选|用|考虑|采用)|不(?:予|想|再|要|希望|允许|接受|考虑|会|准|能|可|行|选|采纳|同意|使用|用|参加)|"
+    r"^除(?:了)?$|^(?:以|之)?外")
+_RETRACT = re.compile(r"(?:撤回|作废|取消)(?:刚才|这|上一|前一)?(?:个|条|项)?(?:要求|限制|条件|说法)?")
+_OPTION_WORD = re.compile(
+    r"^(?:这|那)?(?:一)?(?:个|项|种|款)?(?:方案|选项|组合|目标|选择|排序|策略)?")
+_FILLER = re.compile(r"^(?:我(?:们)?|请|本次|这次|本轮|只要|唯独|只|先|暂时|暂|也|还|并|把|将|就|再|都|均|一律|全部|明确|绝对|务必|另外|同时|以及|本场)+")
+
+
+_COORDINATION = re.compile(
+    r"(?:的)?(?:方案|选项|组合|目标|策略)?(?:、|和|或|与|及|以及|还有|或者|跟|外加)"
+)
+_RANK_CHANGE = re.compile(
+    r"(?:而是|而要|而选|而用|改选|改用|换成|改为|只要|只选|只考虑|只接受|优先考虑)"
+)
+
+
+def _rank_parts(text):
+    """Keep one predicate with its whole list, split a change of predicate."""
+    text = re.sub(r"\s+", "", text)
+    result = []
+    for clause in re.split(r"[,，;；。！!]|但是|但|并且|而且|且|同时", text):
+        names = list(_OPTION_NAME.finditer(clause))
+        start = 0
+        for left, right in zip(names, names[1:]):
+            gap = clause[left.end():right.start()]
+            if _COORDINATION.fullmatch(gap):
+                continue
+            split = re.search(r"(?:也|并|以及|还|都)?(?:不|别|拒绝|排除|放弃|禁止)", gap)
+            change = _RANK_CHANGE.search(gap)
+            if change or split:
+                # "利润最高不要，改选分散" and "不选利润最高也不选分散"
+                # have two predicates. Keep a trailing veto with the left item.
+                offset = left.end() + (change or split).start()
+                if not change and re.fullmatch(r"(?:不选|不要|不行|排除)(?:就选|选|要|用)", gap):
+                    offset = left.end() + 2
+                result.append(clause[start:offset])
+                start = offset
+        result.append(clause[start:])
+    return result
+
+
+def _rank_limits(text):
+    """Resolve polarity against the named option, never against the model vote."""
+    if not text or not _OPTION_NAME.search(text):
+        return set(), set()
+    parts = _rank_parts(text)
+    blocked, consumed = set(), set()
+    for part, following in zip(parts, parts[1:] + [""]):
+        if not part or _RETRACT.fullmatch(following):
+            continue
+        if re.search(r"[?？吗]|假设|假如|如果|是否|能否|并非|并不想|不必|不用排除|无需排除|不要排除|别排除|不排除|取消排除|撤回|不再排除|不是不|并不反对", part):
+            continue
+        names = list(_OPTION_NAME.finditer(part))
+        if not names:
+            continue
+        # Negative operators may precede or follow a coordinated list.
+        head = _FILLER.sub("", part[:names[0].start()])
+        tail = _FILLER.sub("", _OPTION_WORD.sub("", part[names[-1].end():].lstrip("的")))
+        targets = {m.lastgroup for m in names}
+        mandatory = re.fullmatch(r"(?:能|允许|可以)?(?:选|选择|接受|采用|保留|考虑|用)", head) and re.search(
+            r"只(?:能|允许|可以)?(?:选|选择|接受|采用|保留|考虑|用)", part) and not tail
+        object_head = re.sub(r"(?:该|那|这)?(?:一)?(?:个|项|种)?$", "", head)
+        negative = _DISALLOW.match(object_head)
+        other_subject = r"券|补贴|库存|预算|商品|元|件|款|[A-Ea-e]"
+        if not (mandatory or (negative and not re.search(other_subject, head))
+                or (_DISALLOW.match(tail) and not re.search(other_subject, tail))
+                or tail.startswith("除外") or _veto(part)):
+            continue
+        # Do not extend an exclusion to a second, positively requested option.
+        if len(names) > 1 and any(
+                not _COORDINATION.fullmatch(part[left.end():right.start()])
+                for left, right in zip(names, names[1:])):
+            continue
+        blocked.update(set(GOALS) - targets if mandatory else targets)
+        # Strip only a pure ranking instruction. Budget, SKU and quantity clauses
+        # must remain subject to the independent allocation checks.
+        if not re.search(r"[A-Ea-e0-9元件款]|预算|补贴|追加|必须|至少|至多|限额|库存|超过", head + tail):
+            consumed.add(part)
+            if re.fullmatch(r"(?:剩下|其余|其他|其它)(?:的)?(?:两|2)?(?:个|项|款|种)?(?:方案)?(?:都|均)?(?:可以|可选|行|能接受)", following):
+                consumed.add(following)
+    return blocked, consumed
+
+
 def excluded_rankings(text, version):
     """A manual click does not retract an explicit rejection of a candidate."""
+    if version >= 55:
+        return _rank_limits(text)[0]
     if version < 54 or not text or not re.search("排除|放弃|不|别|禁|除", text):
         return set()
     parts = _preference_parts(text)
@@ -1986,6 +2090,18 @@ def _hard_aliases(text, version):
     # Browsers flatten pasted line breaks in single-line controls to spaces.
     compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
+    if version >= 55 and "件" in compact:
+        from .speech import cn
+
+        def amount(match):
+            n = cn(match[1])
+            return str(n) if n is not None else match[1]
+
+        # Leave the submitted preference and model prompt intact. Only normalize
+        # complete counts for the same SKU checks as Arabic digits.
+        converted = re.sub(r"(?<![0-9万亿点负第])([一二三四五六七八九十百千零两]{1,12})(?=件)", amount, compact)
+        changed = converted != compact
+        compact = converted
     if version >= 54:
         parts = re.split(r"([,。;!]|但是|但|并且|而且|且|同时)", compact)
         for i in range(0, len(parts), 2):
@@ -2322,7 +2438,11 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text, version)
-    if version >= 54 and excluded_rankings(text, version):
+    if version >= 55:
+        _, instructions = _rank_limits(text)
+        if instructions:
+            text = ",".join(p for p in _rank_parts(text) if p and p not in instructions)
+    elif version >= 54 and excluded_rankings(text, version):
         # Explicit exclusions are checked against each proposed goal below.
         # Keep every other clause subject to the usual clarification guard.
         text = ",".join(p for p in _preference_parts(text) if p and not _veto(p))
@@ -2913,7 +3033,8 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
                 trial = check_other_allocations(cat, req, rows, version=preference_version)
                 decision.update(trial=trial, explanation=allocation_note(req, trial))
     if revised:
-        decision.update(goal=None, route="ambiguous", explanation=REVISED_NOTE, trial=options["profit"])
+        trial, message = revised_example(req, options, preference_version)
+        decision.update(goal=None, route="ambiguous", explanation=message, trial=trial)
     reason = trace.add("preference", decision, [order, revision])
     # A proposed goal determines the reviewer and the counterfactual it tests.
     selected = options.get(decision["goal"])

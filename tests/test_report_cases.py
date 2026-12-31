@@ -13,15 +13,21 @@ EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
 
 class ReportCases(unittest.TestCase):
     def test_warehouse_and_preference_records(self):
+        self.check_scope_records("confirmation.jsonl.gz", 180)
+
+    def test_warehouse_and_choice_scope(self):
+        self.check_scope_records("scope.jsonl.gz", 200)
+
+    def check_scope_records(self, name, count):
         import gzip
         import json
         from copy import deepcopy
 
-        archive = EVIDENCE / "allocation-terms" / "confirmation.jsonl.gz"
+        archive = EVIDENCE / "allocation-terms" / name
         with gzip.open(archive, "rt", encoding="utf-8") as stream:
             rows = [json.loads(line) for line in stream]
-        self.assertEqual(len({(r["strategy"], r["id"]) for r in rows}), 180)
-        self.assertEqual(len(rows), 180)
+        self.assertEqual(len({(r["strategy"], r["id"]) for r in rows}), count)
+        self.assertEqual(len(rows), count)
         catalog = Catalog()
         # The two series use identical starting terms for each strategy.
         templates = {}
@@ -33,12 +39,21 @@ class ReportCases(unittest.TestCase):
             self.assertEqual(strategy, saved["parent"]["strategy"])
             templates[strategy] = saved
             self.assertEqual(saved["history"][1]["event"]["value"], row["note"])
-            self.assertEqual(saved["selected"], row["plan"])
-            self.assertTrue(saved["records"][-1]["data"]["approved"])
+            if "denied" in row:
+                self.assertIsNone(saved["selected"])
+                self.assertFalse(saved["closed"])
+            else:
+                self.assertEqual(saved["selected"], row["plan"])
+                self.assertTrue(saved["records"][-1]["data"]["approved"])
             session = Meeting(catalog, saved["parent"])
             for turn in saved["history"]:
                 session.step(turn["event"], ReplyTape(None, turn))
             self.assertEqual(session.dump(), saved)
+            if "denied" in row:
+                with self.assertRaises(ValueError) as caught:
+                    session.step(dict(kind="choose", value="profit"), ReplyTape(Model()))
+                self.assertEqual(str(caught.exception), row["denied"])
+                self.assertEqual(session.dump(), saved)
 
         for row in rows:
             if "offers" not in row:

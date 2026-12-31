@@ -27,7 +27,7 @@ from .portfolio import (
     backup_limits,
     check_other_allocations,
     revised_offers,
-    REVISED_NOTE,
+    revised_example,
     allocation_note,
     preference_call,
     merchant_suggestion,
@@ -678,8 +678,7 @@ class Meeting:
             warnings = [choice_warning(q, goal, plan, version=version)
                         for goal, plan in self.options.items()] if version >= 26 else []
             if self.revised:
-                trial = self.options["profit"]
-                text = REVISED_NOTE
+                trial, text = revised_example(q, self.options, version)
             elif warnings and all(warnings):
                 if version >= 30:
                     trial = check_other_allocations(self.cat, q, self.confirmed_rows(self.rows), version=version)

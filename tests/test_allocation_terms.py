@@ -1,7 +1,7 @@
 """Check the same business constraints before selection and after recalculation."""
 import unittest
 from copy import deepcopy
-from itertools import product
+from itertools import permutations, product
 
 from promotion.claims import CLAIM_POLICY
 from promotion.data import Catalog
@@ -108,6 +108,142 @@ class AllocationTermsTests(unittest.TestCase):
                     checked = check_allocation(m.req, m.options, vote, version=PREFERENCE_VERSION)
                     self.assertIsNone(checked["goal"])
                     self.assertTrue(checked["constraint"])
+
+    def test_parallel_counts_follow_the_order_of_the_products(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("华东仓盘点，B和C分别可售47件和69件。",
+                         "华东仓复点，商品C、商品B可售量分别为六十九件、四十七件。",
+                         "今天华东仓复点，B、C分别可售47件、69件。",
+                         "目前，华东仓，B、C可售量分别为47、69件。",
+                         "华东仓盘点，B与C分别可售４７件和６９件。"):
+                with self.subTest(text=text, strategy=strategy):
+                    session = self.meeting("", strategy)
+                    self.send(session, "message", text)
+                    self.assertEqual(session.options["profit"]["units"], {"A": 300, "C": 69, "D": 31})
+                    self.check_choices(session, set(session.options))
+
+    def test_incomplete_count_list_does_not_restore_previous_stock(self):
+        for text in ("华东仓复点，B和C分别可售52件。", "华东仓盘点，B和C分别可售52件、65件、70件。"):
+            s = self.meeting("")
+            self.send(s, "message", text)
+            self.assertTrue(s.options)
+            for plan in s.options.values():
+                self.assertTrue({"B", "C"}.isdisjoint(plan["units"]))
+            self.send(s, "message", "华东仓复点，B和C分别可售132件、110件。")
+            self.assertEqual(s.options["profit"]["units"], {"A": 190, "B": 100, "C": 110})
+
+    def test_settled_sale_does_not_hide_subsequent_movement(self):
+        for note, expected in [
+            ("这个数已经扣掉刚卖的8件", 100),
+            ("这个数还没扣掉刚卖的8件", 0),
+            ("这个数已经扣掉刚卖的8件，随后又卖出6件", 0),
+            ("盘点后又卖掉8件", 0),
+        ]:
+            s = self.meeting("")
+            self.send(s, "message", "华东仓复点，B可售135件，" + note + "。")
+            self.assertEqual(s.options["profit"]["units"].get("B", 0), expected)
+            self.check_choices(s, set(s.options))
+
+    def test_rank_scope_survives_agreement_and_manual_confirmation(self):
+        for note, permitted in [
+            ("唯独利润最高的方案不行", {"balance", "saving"}),
+            ("除了利润最高的方案，其他都可以", {"balance", "saving"}),
+            ("利润最高的不要，分散供货也不要", {"saving"}),
+            ("我拒绝分散供货的方案", {"profit", "saving"}),
+            ("利润最高和分散供货都不要", {"saving"}),
+            ("我只接受券费最低的方案", {"saving"}),
+            ("利润最高、分散供货都不要", {"saving"}),
+            ("不选利润最高以及分散供货", {"saving"}),
+            ("不要利润最高而要券费最低", {"saving", "balance"}),
+            ("只考虑分散供货", {"balance"}),
+            ("不选利润最高的，撤回这个要求", {"profit", "balance", "saving"}),
+            ("不要排除利润最高的方案", {"profit", "balance", "saving"}),
+            ("如果我不选分散供货的方案呢？", {"profit", "balance", "saving"}),
+        ]:
+            with self.subTest(note=note):
+                m = self.meeting(note)
+                for goal in set(m.options) - permitted:
+                    vote = dict(goal=goal, route="agreement")
+                    self.assertIsNone(check_allocation(m.req, m.options, vote, version=PREFERENCE_VERSION)["goal"])
+                self.check_choices(m, permitted)
+
+    def test_goal_scope_across_pair_orders(self):
+        from promotion.portfolio import excluded_rankings
+
+        goals = {"分散供货": "balance", "利润最高": "profit", "券费最低": "saving"}
+        for a, b in permutations(goals, 2):
+            both = {goals[a], goals[b]}
+            for join in ("、", "和", "与", "或者", "或", "及", "以及", "跟"):
+                for pattern, veto in [
+                    ("我不接受{}的方案", both), ("{}都不选", both), ("请排除{}", both),
+                    ("只接受{}的方案", set(goals.values()) - both),
+                    ("不要排除{}的方案", set()), ("是否排除{}？", set()),
+                    ("不选{}，撤回这个要求", set()),
+                ]:
+                    text = pattern.format(a + join + b)
+                    self.assertEqual(excluded_rankings(text, PREFERENCE_VERSION), veto, text)
+
+    def test_recount_order_and_warehouse_scope(self):
+        from promotion.count_language import paired_report
+
+        for items in permutations("ABCD", 3):
+            expected = "；".join(f"华东仓商品{k}复点后可售{n}件"
+                                for k, n in zip(items, (49, 68, 73)))
+            for join, prefix in product(("、", "和", "与", "及"), (
+                "今天华东仓盘点，", "今日，华东仓，复点：", "华东仓库盘点确认：",
+                "现在华东仓，", "刚才华东仓刚刚复点，", "华东仓，",
+            )):
+                text = prefix + join.join(items) + "可售量分别为49、68、73件。"
+                self.assertEqual(paired_report(text, "华东"), (expected, set()), text)
+                self.assertEqual(paired_report(text, "华南"), (text, set()), text)
+
+    def test_forced_agreement_cannot_override_required_items_and_vetoes(self):
+        goals = {"分散供货": "balance", "利润最高": "profit", "券费最低": "saving"}
+        for strategy, goal, join, term in product(
+            ("dynamic", "round-robin"), goals.values(), ("、", "以及", "与"),
+            ("商品B最多九十一件", "商品B必须参加", "C最多96件", "B必须参加，不能追加补贴"),
+        ):
+            note = join.join(k for k, v in goals.items() if v != goal) + "都不要，" + term
+            with self.subTest(note=note, strategy=strategy):
+                session = self.meeting(note, strategy)
+                allowed = set() if "补贴" in term else {goal}
+                for key in set(session.options) - allowed:
+                    result = check_allocation(session.req, session.options,
+                                              dict(goal=key, route="agreement"),
+                                              version=PREFERENCE_VERSION)
+                    self.assertIsNone(result["goal"])
+                if allowed:
+                    plan = session.options[goal]
+                    self.assertEqual(sum(plan["units"].values()), 400)
+                    self.assertLessEqual(plan["spend"], 900000)
+                    if "参加" in term:
+                        self.assertGreater(plan["units"].get("B", 0), 0)
+                    if "九十" in term:
+                        self.assertLessEqual(plan["units"].get("B", 0), 91)
+                    if "96" in term:
+                        self.assertLessEqual(plan["units"].get("C", 0), 96)
+                self.check_choices(session, allowed)
+
+    def test_recompute_only_when_all_permitted_options_fail(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text, goal, expected in [
+                ("分散供货、券费最低均不选，商品B最多八十九件", "profit", 89),
+                ("分散供货和利润最高都不要，B必须参加", "saving", 1),
+            ]:
+                with self.subTest(text=text, strategy=strategy):
+                    session = self.meeting(text, strategy)
+                    self.assertTrue(session.revised)
+                    self.assertIsNone(session.goal)
+                    count = session.options[goal]["units"].get("B", 0)
+                    self.assertEqual(count, expected)
+                    self.check_choices(session, {goal})
+            self.assertFalse(self.meeting("利润最高和分散供货都不要", strategy).revised)
+
+    def test_exclusion_and_spelled_quantity_constraints_are_independent(self):
+        m = self.meeting("利润最高的那个不选，商品C最多一百零七件")
+        self.check_choices(m, {"balance", "saving"})
+        for plan in m.options.values():
+            self.assertLessEqual(plan["units"].get("C", 0), 107)
 
     def test_manual_choices_and_replay(self):
         for strategy in ("dynamic", "round-robin"):
