@@ -80,6 +80,48 @@ class AllocationTermsTests(unittest.TestCase):
             for name in ("利润最高", "券费最低", "分散供货"):
                 self.assertEqual(name in message, name in names, (note, message))
 
+    def test_binding_limits_in_everyday_language(self):
+        for strategy in ("dynamic", "round-robin"):
+            for note, valid in [
+                ("希望利润尽量高，B最多只能安排99件", {"balance", "saving"}),
+                ("利润优先，B最多安排100件", {"balance", "profit", "saving"}),
+                ("尽量多赚，B款控制在90件以内", {"balance", "saving"}),
+                ("利润优先，券费至少留一百元备用", {"balance", "saving"}),
+                ("利润优先，券费预算至少预留0.01元备用", {"balance", "saving"}),
+                ("券费压低，必须选满三款", {"balance", "profit"}),
+                ("优先省券，B商品也得参加", {"profit"}),
+                ("必须选满3款，B控制在99件以内，预算至少留500元备用", {"balance"}),
+                ("B最多安排99件，B必须参加", set()),
+            ]:
+                with self.subTest(note=note, strategy=strategy):
+                    s = self.meeting(note, strategy)
+                    self.assertEqual(s.req.preference, note)
+                    if len(valid) == 3:
+                        self.assertIn("均符合", s.trace.records[-1]["data"]["text"])
+                    self.check_choices(s, valid)
+
+    def test_coupon_message_matches_the_rejected_allocation(self):
+        for strategy in ("dynamic", "round-robin"):
+            s = self.meeting("利润优先，另外不发追加券", strategy)
+            msg = s.trace.records[-1]["data"]["text"]
+            self.assertIn("商品 B 使用了追加券", msg)
+            self.assertNotIn("张数", msg)
+            self.assertNotIn("利润最高", msg)
+            self.check_choices(s, {"balance", "saving"})
+            self.send(s, "conditions", {"extra": 0})
+            self.assertNotIn("张数", s.trace.records[-1]["data"]["text"])
+            self.check_choices(s, {"balance", "saving", "profit"})
+
+    def test_exact_words_not_fragments_or_old_replays(self):
+        from promotion.allocation_terms import normalize
+        for note in ("能否把B控制在99件以内？", "B控制在99件左右", "B至少安排99件",
+                     "不要把B控制在99件以内", "如果必须选满三款", "券费至少留100元吗"):
+            self.assertEqual(normalize(note, extended=True), note)
+        plan = self.meeting("").options["profit"]
+        note = "B最多只能安排99件"
+        self.assertIsNone(assortment_warning(note, plan, version=51))
+        self.assertIn("99 件", assortment_warning(note, plan))
+
     def test_coupon_is_not_an_exclusion(self):
         self.check_choices(self.meeting("不要用B的追加券", extra=0),
                            {"profit", "saving", "balance"})

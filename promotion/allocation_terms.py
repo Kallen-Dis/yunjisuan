@@ -39,14 +39,39 @@ def number(text):
     return int(text) if text.isdecimal() else "零一二三四五六七八九十".index(text.replace("两", "二"))
 
 
-def normalize(text):
+# Match a whole clause so that questions, lower bounds and approximations
+# cannot be mistaken for a binding upper bound.
+_ARRANGE = re.compile(
+    rf"{_PRODUCT}(?:最多(?:只能)?(?:安排|分派|排)|(?:分配量|数量)?控制在)"
+    r"([0-9]{1,6})件(以内|之内)?", re.I)
+_SET_ASIDE = re.compile(rf"(?:券费|券费预算|预算){_LEFT}{_SAVE}{_MONEY}(?:备用|作为备用金)?")
+_FULL_COUNT = re.compile(rf"(?:必须|务必|需要)(?:选满|上满)({_NUMBER})(?:款|种)(?:商品|产品)?")
+_TAKE_PART = re.compile(rf"{_PRODUCT}(?:也得|也必须|一定要)(?:参加|参与|上架|供货)(?:本次活动|活动)?", re.I)
+
+
+def _equivalent_limit(part):
+    if m := _ARRANGE.fullmatch(part):
+        if m[3] or "控制在" not in part:
+            return f"{m[1]}最多{m[2]}件"
+    if m := _SET_ASIDE.fullmatch(part):
+        return f"预算至少剩{m[1]}元"
+    if m := _FULL_COUNT.fullmatch(part):
+        return f"只选{m[1]}款"
+    if m := _TAKE_PART.fullmatch(part):
+        return f"{m[1]}必须参加"
+    return None
+
+
+def normalize(text, *, extended=False):
     """Translate complete directives before the legacy ranking parser runs."""
     text = re.sub(r"只?在不(?:使用|动用)(?:商品)?([A-E])的?前提下(?=争取|尽量|优先|追求|选择)",
                   r"排除商品\1,", text, flags=re.I)
     parts = re.split(r"([,。;!]|并且|而且|且|但是|但)", text)
     for i in range(0, len(parts), 2):
         part = re.sub(r"^(?:请|本次活动|这次活动|本次|这次|务必)+", "", parts[i])
-        if m := _FEWER.fullmatch(part):
+        if extended and (limit := _equivalent_limit(part)):
+            parts[i] = limit
+        elif m := _FEWER.fullmatch(part):
             parts[i] = f"至少选{number(m[1])+1}款"
         elif _EXTRA.fullmatch(part):
             parts[i] = "不发追加券"

@@ -56,6 +56,23 @@ def amounts(plan):
     return "、".join(f"{k} {v}件" for k, v in sorted(plan["units"].items()))
 
 
+def permitted_choices(options, warnings, *, explain):
+    labels = {"profit": "利润最高", "saving": "券费最低", "balance": "分散供货"}
+    available = [labels[key] for key, reason in zip(options, warnings) if not reason]
+    if len(available) == 1:
+        text = f"三个候选方案中，只有“{available[0]}”符合附加要求。请核对分配件数后选择。"
+    else:
+        text = "符合附加要求的候选方案有“" + "”和“".join(available) + "”。请从中选择。"
+    if not explain:
+        return text
+    reasons = [reason.split("。")[0] for reason in warnings if reason]
+    if len(reasons) == 1:
+        return f"有一个方案未通过核对。{reasons[0]}。" + text
+    if len(set(reasons)) == 1:
+        return f"有两个方案未通过核对。{reasons[0]}。" + text
+    return text
+
+
 def require(ok, why):
     if not ok:
         raise ValueError(why)
@@ -665,6 +682,10 @@ class Meeting:
                     text = "现有方案都不满足要求，暂不能确认。请查看各方案的具体原因，调整组合条件。"
             elif guard:
                 text = preference_hint(guard, version=version)
+            elif version >= 52 and any(warnings):
+                text = permitted_choices(self.options, warnings, explain=True)
+            elif version >= 52 and backup_limits(q, version=version) is not None:
+                text = "三种候选方案均符合已核对的分配限制。请比较件数、券费和预计利润后选择。"
             elif version >= 24 and unclear_stock_goal(q.preference):
                 peak = self.options["balance"]["peak"]
                 text = (f"若要少备货，请在“调整组合条件”中调低目标件数。若要维持 {q.quantity} 件，"
@@ -682,6 +703,10 @@ class Meeting:
                 text = "最多上架款数已设为 1。请核对商品和件数，再选择方案。"
             elif version >= 9 and assortment_constraint(q.preference):
                 text = "上架款数以活动条件为准。请核对最多上架款数，如需单品请设为 1。直接选择下方方案将按列出的商品和件数分配。"
+            elif version >= 52 and unsupported_direction(preference_terms(q.preference, version)) and "券" in q.preference:
+                text = ("系统按券费总额比较方案，无法按优惠券张数排序。请先选定经营目标。"
+                        if re.search(r"张数|几张|多少张|少发.{0,3}张|券的?数量", q.preference)
+                        else "请核对各方案的分配和券费，再选择经营目标。")
             elif version >= 8 and unsupported_direction(preference_terms(q.preference, version)):
                 text = ("系统按券费总额比较方案，无法按优惠券张数排序。" if "券" in q.preference
                         else "分散供货会尽量降低单款供货量的峰值，不能按集中供货排序。")
@@ -690,12 +715,7 @@ class Meeting:
                   or (version >= 5 and outside_objectives(preference_terms(q.preference, version)))):
                 text = "可比较的目标为总利润最高、券费最低和分散供货。当前偏好无法直接对应，请先选定经营目标。"
             elif version >= 51 and any(warnings):
-                labels = {"profit": "利润最高", "saving": "券费最低", "balance": "分散供货"}
-                available = [labels[key] for key, reason in zip(self.options, warnings) if not reason]
-                if len(available) == 1:
-                    text = f"三个候选方案中，只有“{available[0]}”符合附加要求。请核对分配件数后选择。"
-                else:
-                    text = "符合附加要求的候选方案有“" + "”和“".join(available) + "”。请从中选择。"
+                text = permitted_choices(self.options, warnings, explain=False)
             else:
                 text = "目标不明确或冲突，保留三个方案，请先选定经营目标。"
         else:

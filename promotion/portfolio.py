@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 51
+PREFERENCE_VERSION = 52
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1898,7 +1898,7 @@ def _hard_aliases(text, version):
     compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
     if version >= 51:
-        direct = allocation_terms.normalize(compact.replace(" ", ""))
+        direct = allocation_terms.normalize(compact.replace(" ", ""), extended=version >= 52)
         if direct != compact.replace(" ", ""):
             compact, changed = direct, True
     if version >= 46:
