@@ -10,7 +10,7 @@ from promotion.linked_check import parent
 from promotion.model import Model
 from promotion.portfolio import (Request, assortment_warning, backup_limits,
                                  constrained_backup, constrained_recovery,
-                                 preference_guard, offer)
+                                 preference_guard, offer, check_allocation, PREFERENCE_VERSION)
 
 
 class AllocationTermsTests(unittest.TestCase):
@@ -49,6 +49,65 @@ class AllocationTermsTests(unittest.TestCase):
             for turn in trial.history:
                 replay.step(turn["event"], ReplyTape(None, turn))
             self.assertEqual(replay.dump(), trial.dump())
+
+    def test_warehouse_list_applies_to_every_item(self):
+        for strategy in ("dynamic", "round-robin"):
+            for sentence in ("华东仓刚复点，商品B可售四十七件，商品C可售六十九件。",
+                             "华东仓刚复点，商品B可售47件。商品C可售69件。",
+                             "华东仓刚盘点，B这款只有47件，C这款还剩69件。"):
+                with self.subTest(sentence=sentence, strategy=strategy):
+                    m = self.meeting("", strategy)
+                    self.send(m, "message", sentence)
+                    self.send(m, "choose", "profit")
+                    self.send(m, "finish")
+                    self.assertEqual(m.selected["units"], {"A": 300, "C": 69, "D": 31})
+                    self.assertTrue(m.trace.records[-1]["data"]["approved"])
+
+    def test_changed_after_count(self):
+        for sentence, cap in [
+            ("仓库说B还剩一百三十三件，盘点后又出了五件。", 96),
+            ("华东仓刚盘点，商品B库存145件，已锁99件，实际可售46件。", 14),
+            ("华东仓刚盘点，商品B库存145件，已锁99件，实际可售80件。", 0),
+        ]:
+            with self.subTest(sentence=sentence):
+                m = self.meeting("")
+                self.send(m, "message", sentence)
+                self.send(m, "choose", "profit")
+                self.assertLessEqual(m.selected["units"].get("B", 0), cap)
+
+    def test_negative_preferences_at_confirmation(self):
+        all_goals = {"profit", "balance", "saving"}
+        for text, excluded in [
+            ("绝对不能追加补贴", "profit"), ("不可以追加补贴", "profit"),
+            ("严格禁止发额外的券", "profit"), ("券费一定要结余", "profit"),
+            ("券费必须留一点", "profit"), ("除利润最高的以外都行", "profit"),
+            ("不选利润最高的那个", "profit"), ("放弃券费最低的方案", "saving"),
+            ("排除分散供货方案", "balance"),
+        ]:
+            with self.subTest(text=text):
+                self.check_choices(self.meeting("优先利润，" + text), all_goals - {excluded})
+        self.check_choices(self.meeting("绝对不能追加补贴", extra=0), all_goals)
+        self.check_choices(self.meeting("券费必须留一点", budget=900001), all_goals)
+        self.check_choices(self.meeting("券费一定要结余，撤回这个要求"), all_goals)
+        self.check_choices(self.meeting("不选利润最高的那个，撤回这个要求"), all_goals)
+
+    def test_matching_wrong_ranking_never_overrides_the_request(self):
+        for note, allowed in [
+            ("不要选利润最高的，也不要选分散供货的", {"saving"}),
+            ("不选利润最高的且不要选券费最低的", {"balance"}),
+            ("排除利润最高，排除分散供货，排除券费最低", set()),
+            ("优先利润，不要追加补贴，预算也要留点余额", {"balance", "saving"}),
+            ("利润优先，B必须参加，绝对禁止追加补贴", set()),
+            ("利润优先，券费一定要结余", {"balance", "saving"}),
+        ]:
+            with self.subTest(note=note):
+                m = self.meeting(note)
+                self.check_choices(m, allowed)
+                for goal in set(m.options) - allowed:
+                    vote = dict(goal=goal, route="agreement")
+                    checked = check_allocation(m.req, m.options, vote, version=PREFERENCE_VERSION)
+                    self.assertIsNone(checked["goal"])
+                    self.assertTrue(checked["constraint"])
 
     def test_manual_choices_and_replay(self):
         for strategy in ("dynamic", "round-robin"):

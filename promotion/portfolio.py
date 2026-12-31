@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 53
+PREFERENCE_VERSION = 54
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -1910,6 +1910,69 @@ def _allocation_directive(clause):
         return "必须用完预算"
 
 
+_NO_VOUCHER = re.compile(
+    r"(?:绝对|绝|一定|千万|严格|坚决|务必|一律)?"
+    r"(?:不得|不可以|不可|不允许|不要|不许|禁止|不能|不准|别|严禁)(?:再)?"
+    r"(?:给(?:商品)?[Bb])?(?:使用|发放|发|用|叠加|给予)?"
+    r"(?:额外|追加)(?:的)?(?:优惠券|券|补贴)")
+_POSITIVE_BALANCE = re.compile(
+    r"(?:券费(?:预算)?|用券预算|预算)(?:也|还)?(?:必须|务必|一定要|一定得|至少要?|得|要|需要|一定)?"
+    r"(?:(?:留|留出|保留|预留|剩下?|剩余)(?:一点点?|一些|点|些)(?:钱|余额|余量|结余|预算)?"
+    r"|(?:有|确保有|保有)?(?:结余|余额|剩余)|不能(?:清零|一分不剩))")
+_RANK_LABELS = {
+    "profit": r"(?:总|净)?利润(?:最高|最大化|优先)|最高(?:总)?利润",
+    "saving": r"券费(?:最低|最少|优先)|最低券费|省钱优先|最省钱",
+    "balance": r"分散供货|均衡供货|单款峰值最低|分散优先",
+}
+
+
+def _business_clause(part):
+    """Normalize mandates only. Keep soft preferences and questions intact."""
+    clause = re.sub(r"^(?:请|本次|这次|本场|这场|本轮|活动|促销|务必|也|还)+", "", part)
+    if _NO_VOUCHER.fullmatch(clause):
+        return "不发追加券"
+    if _POSITIVE_BALANCE.fullmatch(clause) and re.search(r"留|剩|必须|一定|至少|需要|要|得|务必|不能", clause):
+        # The smallest strictly positive balance in this ledger is one cent.
+        return "预算必须有结余"
+    return part
+
+
+def _veto(part):
+    part = re.sub(r"^(?:也|还|同时|并|再|另外|以及|并且|而且|但是|但)+", "", part)
+    for name, label in _RANK_LABELS.items():
+        option = rf"(?:这个|那个)?(?:{label})(?:的)?(?:那|这)?(?:个|一)?(?:方案|选项|组合)?"
+        if (re.fullmatch(rf"(?:请|本次|这次|我)?(?:明确|绝对|务必)?(?:排除|放弃|不选|别选|不要选|不允许选|禁止选|不能选|不要用|不采用|不要采用|不考虑|别用|不允许用|禁止使用|不接受|不要)(?:择)?{option}", part)
+                or re.fullmatch(rf"除(?:了)?{option}(?:以外|之外|外)(?:的)?(?:其他|其余)?(?:都|均)?(?:行|可以|可选|能选|可以选|可以接受)?", part)
+                or re.fullmatch(rf"{option}(?:除外|不要选|不能选|不选|不要|排除|不考虑|不能用)", part)):
+            return name
+    return None
+
+
+def _preference_parts(text):
+    return re.split(r"[,，;；。！!、]|但是|但|并且|而且|且|同时|以及|(?=也不|也别|并不选)",
+                    re.sub(r"\s+", "", text))
+
+
+def excluded_rankings(text, version):
+    """A manual click does not retract an explicit rejection of a candidate."""
+    if version < 54 or not text or not re.search("排除|放弃|不|别|禁|除", text):
+        return set()
+    parts = _preference_parts(text)
+    blocked = set()
+    for part, following in zip(parts, parts[1:] + [""]):
+        if re.fullmatch(r"(?:撤回|作废|取消)(?:刚才|这|上一|前一)?(?:个|条|项)?(?:要求|限制|条件|说法)?", following):
+            continue
+        if goal := _veto(part):
+            blocked.add(goal)
+    return blocked
+
+
+def choice_warning(req, goal, plan, *, version=PREFERENCE_VERSION):
+    if goal in excluded_rankings(req.preference, version):
+        return f"经营偏好已排除“{GOALS[goal]}”。请改选其他方案，或先调整经营偏好。"
+    return assortment_warning(req.preference, plan, version=version, terms=req, budget=req.budget)
+
+
 def _hard_aliases(text, version):
     """Map whole directives only. Keep the submitted words in the request and log."""
     import unicodedata
@@ -1923,6 +1986,14 @@ def _hard_aliases(text, version):
     # Browsers flatten pasted line breaks in single-line controls to spaces.
     compact = re.sub(r"\s+", " " if version >= 50 else "", unicodedata.normalize("NFKC", text))
     changed = False
+    if version >= 54:
+        parts = re.split(r"([,。;!]|但是|但|并且|而且|且|同时)", compact)
+        for i in range(0, len(parts), 2):
+            normalized = _business_clause(parts[i].replace(" ", ""))
+            if normalized != parts[i].replace(" ", ""):
+                changed = True
+                parts[i] = normalized
+        compact = "".join(parts)
     if version >= 51:
         direct = allocation_terms.normalize(compact.replace(" ", ""), extended=version >= 52, bounds=version >= 53)
         if direct != compact.replace(" ", ""):
@@ -2251,6 +2322,10 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     import unicodedata
     if version >= 29:
         text = _hard_aliases(text, version)
+    if version >= 54 and excluded_rankings(text, version):
+        # Explicit exclusions are checked against each proposed goal below.
+        # Keep every other clause subject to the usual clarification guard.
+        text = ",".join(p for p in _preference_parts(text) if p and not _veto(p))
     if version >= 51:
         text = allocation_terms.parse(text).remaining
         if not text:
@@ -2631,7 +2706,7 @@ def check_allocation(req, options, decision, *, version):
     """A goal, even a manually selected one, cannot waive a hard condition."""
     choice = options.get(decision["goal"])
     if version >= 26 and choice:
-        warning = assortment_warning(req.preference, choice, version=version, budget=req.budget, terms=req)
+        warning = choice_warning(req, decision["goal"], choice, version=version)
         if warning:
             return dict(decision, goal=None, route="ambiguous", constraint=warning)
     return decision
@@ -2831,7 +2906,7 @@ def evaluate(cat, model, data, *, preference_version=PREFERENCE_VERSION):
     decision = check_allocation(req, options, decision, version=preference_version)
     if preference_version >= 30 and req.preference and options:
         warnings = {goal: problem for goal, plan in options.items()
-                    if (problem := assortment_warning(req.preference, plan, budget=req.budget, terms=req, version=preference_version))}
+                    if (problem := choice_warning(req, goal, plan, version=preference_version))}
         if warnings:
             decision["excluded"] = warnings
             if len(warnings) == len(options):

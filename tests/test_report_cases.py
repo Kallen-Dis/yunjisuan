@@ -12,6 +12,61 @@ EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
 
 
 class ReportCases(unittest.TestCase):
+    def test_warehouse_and_preference_records(self):
+        import gzip
+        import json
+        from copy import deepcopy
+
+        archive = EVIDENCE / "allocation-terms" / "confirmation.jsonl.gz"
+        with gzip.open(archive, "rt", encoding="utf-8") as stream:
+            rows = [json.loads(line) for line in stream]
+        self.assertEqual(len({(r["strategy"], r["id"]) for r in rows}), 180)
+        self.assertEqual(len(rows), 180)
+        catalog = Catalog()
+        # The two series use identical starting terms for each strategy.
+        templates = {}
+        for row in rows:
+            if "view" not in row:
+                continue
+            saved = row["view"]
+            strategy = row["strategy"]
+            self.assertEqual(strategy, saved["parent"]["strategy"])
+            templates[strategy] = saved
+            self.assertEqual(saved["history"][1]["event"]["value"], row["note"])
+            self.assertEqual(saved["selected"], row["plan"])
+            self.assertTrue(saved["records"][-1]["data"]["approved"])
+            session = Meeting(catalog, saved["parent"])
+            for turn in saved["history"]:
+                session.step(turn["event"], ReplyTape(None, turn))
+            self.assertEqual(session.dump(), saved)
+
+        for row in rows:
+            if "offers" not in row:
+                continue
+            template = templates[row["strategy"]]
+            turn = deepcopy(template["history"][0])
+            turn["event"]["value"]["preference"] = row["note"]
+            turn["calls"] = row["calls"]
+            session = Meeting(catalog, template["parent"])
+            session.step(turn["event"], ReplyTape(None, turn))
+            self.assertEqual(session.goal, row["initial"])
+            self.assertEqual(set(row["offers"]), {"profit", "balance", "saving"})
+            for goal, result in row["offers"].items():
+                with self.subTest(case=row["id"], strategy=row["strategy"], goal=goal):
+                    trial = deepcopy(session)
+                    event = dict(kind="choose", value=goal)
+                    if isinstance(result, str):
+                        before = trial.dump()
+                        with self.assertRaises(ValueError) as caught:
+                            trial.step(event, ReplyTape(Model()))
+                        self.assertEqual(str(caught.exception), result)
+                        self.assertEqual(trial.dump(), before)
+                        continue
+                    trial.step(event, ReplyTape(Model()))
+                    trial.step(dict(kind="finish"), ReplyTape(Model()))
+                    self.assertTrue(trial.trace.records[-1]["data"]["approved"])
+                    self.assertEqual(trial.selected, result)
+
     def test_recount_and_restricted_allocation(self):
         import gzip
         import json

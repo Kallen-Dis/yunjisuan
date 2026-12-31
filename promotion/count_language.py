@@ -2364,9 +2364,73 @@ def confirmed_count(text):
     return f"{m['area'] or ''}{m['before'] or m['after']}复点确认可售{m['count']}件"
 
 
+def movement_words(text):
+    """Expand short past-tense movements before checking their quantity and scope."""
+    return re.sub(rf"(?<=又)(?:出了?|发了)(?=\s*{_QUANTITY}\s*件)", "出库了", text)
+
+
+def report_words(text):
+    """Accept whole warehouse statements, keeping original text in the event."""
+    from .speech import cn
+    from .claims import WIDTH
+    text = movement_words(text)
+    if not re.search(r"盘点|清点|复点|盘完|仓|实盘", text):
+        return text
+    compact = re.sub(r"[ \t]+", "", text.translate(WIDTH)).strip().rstrip("。！!")
+    compact = re.sub(rf"^(?:{_COUNT}|刚盘完)[，,：:]({_AREA})", r"\1复点，", compact)
+    compact = re.sub(r"^(?:刚刚?|刚才)?收到仓库(?:通知|消息|反馈)[，,：:]", "仓库反馈，", compact)
+    compact = re.sub(r"[，,。；;](?:请|麻烦)?(?:重新分配|重算一下|重算|调整方案|别再卖超了|请核对)$", "", compact)
+    sku = r"(?:商品)?([A-Ea-e])(?:这款|款)?"
+    scoped = re.fullmatch(rf"({_AREA})(?:刚刚?|已)?(?:确认|核实|反馈)[，,：:]?({sku}(?:只剩|还剩|可售)"
+                          rf"{_QUANTITY}件(?:[，,]先(?:按)?{_QUANTITY}件卖吧|[，,]先卖{_QUANTITY}件吧)?)", compact)
+    if scoped:
+        return scoped[1] + scoped[2]
+    head = r"(?P<area>华东|华南)?(?:仓库|仓)?(?:仓管|仓库)?(?:刚刚|刚)?(?:反馈|核实|确认|说)?"
+    # Only explicit itemised totals may use the subtotal validator.
+    total = re.fullmatch(head + rf"(?:{_COUNT}[，,：:]?)?{sku}库存(?:为|有)?({_QUANTITY})件"
+                         rf"[，,]已锁(?:定)?({_QUANTITY})件[，,]实际可售(?:为)?({_QUANTITY})件", compact)
+    if total:
+        area, name, gross, locked, net = total.groups()
+        return (f"{area or ''}商品{name}库存{gross}件，扣除已锁定的{locked}件后，实际可售{net}件")
+    # A book count, expected delivery or prior day is never the latest saleable figure.
+    lead = re.fullmatch(rf"(?:仓管|仓库)(?:刚|已)?(?:核实|确认|反馈)[，,]({_AREA}){sku}可售({_QUANTITY})件"
+                        rf"[，,]另有{_QUANTITY}件(?:下周|明天|明日|预计明天)入库", compact)
+    if lead:
+        return f"{lead[1]}商品{lead[2]}只剩{lead[3]}件"
+    corrected = re.fullmatch(head + rf"[，,]?(?:{_COUNT}[，,]?)?{sku}(?:剩|还剩|只剩|可售)"
+                             rf"({_QUANTITY})件[，,]?不是{_QUANTITY}件", compact)
+    if corrected:
+        return f"{corrected['area'] or ''}商品{corrected[2]}只剩{corrected[3]}件"
+    changed = re.fullmatch(head + rf"[，,]?(?:{_COUNT}[，,：:]?)?{sku}(?:(?:账面有|昨天有|昨日有){_QUANTITY}件[，,](?:实盘|今天清点|今天盘点)只有"
+                           rf"|可售(?:数量|量)?从{_QUANTITY}件(?:下调|减少|降|调整)到)({_QUANTITY})件", compact)
+    if changed:
+        area, name, available = changed.groups()
+        return f"{area or ''}商品{name}只剩{available}件"
+    # Require a named product on every row. A question, a different warehouse
+    # or a qualified quantity falls through to the regular parser unchanged.
+    header = re.match(head + rf"(?P<title>{_COUNT}|刚盘完)?[，,：:]?(?P<metric>可售)?", compact)
+    if not header or not (header["title"] or header["area"] or "仓库" in header[0]):
+        return text
+    rows = re.split(r"[，,。；;、和及\n]", compact[header.end():])
+    fields = []
+    for row in rows:
+        m = re.fullmatch(sku + rf"(?:刚盘完)?(?:的)?(可售量|可售库存|可售|现货|还剩|只剩|仅剩|只有|剩)?"
+                         rf"(?:为|是|有)?({_QUANTITY})件", row)
+        if not m or not (m[2] or header["metric"]) or cn(m[3]) is None:
+            return text
+        fields.append((m[1].upper(), cn(m[3])))
+    if len(fields) < 2 or len(dict(fields)) != len(fields):
+        return text
+    area = (header["area"] + "仓") if header["area"] else ""
+    label = "复点后可售" if header["title"] else "只剩"
+    return "；".join(f"{area}商品{k}{label}{n}件" for k, n in fields)
+
+
 def partial_counts(text, region, *, scoped=True, separate_only=False, chains=True, details=6):
     """Return text for claim parsing and SKU-specific holds for this warehouse."""
     from .claims import WIDTH
+    if details >= 44:
+        text = report_words(text)
     waiting_context = set()
     list_holds = set()
     if details >= 36 and not separate_only:

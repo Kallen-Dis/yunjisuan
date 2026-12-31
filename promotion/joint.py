@@ -13,7 +13,7 @@ from .model import response_text
 from .portfolio import (
     GOALS,
     PREFERENCE_VERSION,
-    assortment_warning,
+    choice_warning,
     check_allocation,
     Request,
     solve,
@@ -592,8 +592,7 @@ class Meeting:
     def excluded_goal(self, goals):
         if self.strict_review and self.req.preference:
             for goal in goals:
-                warning = assortment_warning(self.req.preference, self.options[goal], budget=self.req.budget,
-                                             terms=self.req, version=self.review_version)
+                warning = choice_warning(self.req, goal, self.options[goal], version=self.review_version)
                 if warning:
                     return f"“{GOALS[goal]}”候选不满足活动要求。{warning}"
         return None
@@ -676,8 +675,8 @@ class Meeting:
                 text = "模型建议，需明确选择目标。" + text
         elif self.options:
             guard = preference_guard(q.preference, version=version) if version >= 11 else None
-            warnings = [assortment_warning(q.preference, p, version=version, budget=q.budget, terms=q)
-                        for p in self.options.values()] if version >= 26 else []
+            warnings = [choice_warning(q, goal, plan, version=version)
+                        for goal, plan in self.options.items()] if version >= 26 else []
             if self.revised:
                 trial = self.options["profit"]
                 text = REVISED_NOTE
@@ -1676,12 +1675,11 @@ class Meeting:
             self.options.get(data) if kind=="choose" and isinstance(data,str) else None)
         if tape.saved is None and self.req and kind in ("finish", "choose"):
             if target:
-                warning = assortment_warning(self.req.preference, target, budget=self.req.budget, terms=self.req)
+                warning = choice_warning(self.req, data if kind == "choose" else self.goal, target)
                 if warning:
                     raise ValueError(warning)
             elif kind == "finish" and self.options and self.req.preference:
-                reasons = [assortment_warning(self.req.preference, option, budget=self.req.budget,
-                                               terms=self.req) for option in self.options.values()]
+                reasons = [choice_warning(self.req, goal, option) for goal, option in self.options.items()]
                 if all(reasons):
                     if len(set(reasons)) == 1:
                         raise ValueError(reasons[0])
