@@ -2625,7 +2625,87 @@ def scoped_report(text, region):
     return text, set()
 
 
-def current_report(text, region, *, scoped=False):
+_GROUP_COUNT_HEADER = rf"{_COUNT}|刚刚?盘完|盘完|实盘|复核完|(?:已|刚刚?)?核实(?:后|过)?"
+_GROUP_STOCK = re.compile(
+    rf"(?P<header>[^。！？;；?!A-Za-z0-9]{{0,50}}?)(?P<items>{_LIST_ITEMS})"
+    rf"(?P<predicate>[^。；;!?！？]{{0,32}}?)(?P<number>{_QUANTITY})件(?P<tail>.*)")
+_EACH = r"各自|每款|每种|各|均|都"
+_GROUP_WORDS = re.compile(
+    rf"{_GROUP_COUNT_HEADER}|{_REPORT_TIME}|只剩下|还剩下|仅剩下|{_STOCK_METRIC}|各自|每款|每种|各|均|都|"
+    r"只剩下?|仅剩|剩|只有|还有|现有|有|是|为|的|可供|相同|一样|[，,:：]")
+
+
+def group_report(text, region):
+    """An equal count belongs to every listed SKU. A sum belongs to none."""
+    from .claims import WIDTH
+    from .speech import cn
+    q = re.sub(r"[ \t]+", "", text.translate(WIDTH)).strip().rstrip("。！!")
+    if re.search(r"假如|假设|如果|要是|例如|举例|模拟|比如|预计|听说|明天|昨天|上周|撤回|作废|误报|可能|计划|假定", q):
+        return text, set()
+    q = re.sub(r"[，,。](?:请问)?(?:现在|原方案|活动)?(?:还能|能否|是否可以)(?:继续|发布|提交|重算)(?:活动|方案)?吗?[?？]?$", "", q)
+    if re.search(r"[?？]|是否|吗$|能否", q):
+        return text, set()
+    areas = set(re.findall("华东|华南", q))
+    if areas and areas != {region}:
+        return text, set()
+    group = _GROUP_STOCK.fullmatch(q)
+    if group and not re.search("分别|依次", group["predicate"]):
+        header, pred = group["header"], group["predicate"]
+        specific = re.search(_GROUP_COUNT_HEADER, header + pred)
+        metric = re.search(_STOCK_METRIC + r"|剩|可供", pred)
+        warehouse = re.search("仓|库房", header)
+        if not (metric or ((specific or warehouse) and re.search(_EACH, pred))) or re.search(r"金额|价格|单价|限量|利润|售出|发货|出库|已卖|拟售|准备|目标|预计|分配|上架", header + pred):
+            return text, set()
+        if _REPORT_HEADER.sub("", re.sub(_GROUP_COUNT_HEADER, "", header)):
+            return text, set()
+        items = re.findall(r"[A-E]|P\d{5}", group["items"].upper())
+        each = re.search(_EACH, pred)
+        if not (each or specific or re.search(r"合计|总共|共计|一共", pred)):
+            return text, set()
+        n = cn(group["number"])
+        tail = re.sub(r"^[，,](?:请)?(?:按现有库存)?(?:重新分配|重新计算|重算|重算一下)$", "", group["tail"])
+        if (not each or n is None or len(set(items)) != len(items) or _GROUP_WORDS.sub("", pred)
+                or not (specific or areas or warehouse or metric)):
+            return text, set(items)
+        if tail:
+            return text, set(items) | set(re.findall(r"[A-E]|P\d{5}", tail.upper()))
+        return "；".join(f"{region}仓商品{k}复点后可售{n}件" for k in items), set()
+
+    # Keep one verified warehouse header across successive complete rows.
+    head = re.match(rf"(?:{_REPORT_TIME})?(?:华东|华南)?(?:仓库|仓)?(?:{_GROUP_COUNT_HEADER})[，,：:]?", q)
+    if head:
+        rows = re.split(r"[，,；;。]", q[head.end():])
+        counts = {}
+        for row in rows:
+            entry = re.fullmatch(rf"(?:商品)?([A-Ea-e]|[Pp]\d{{5}})(?:款)?(?:{_REPORT_TIME})?"
+                                 rf"(?:只剩下|还剩下|{_STOCK_METRIC}|仅剩|剩)(?:为|是)?({_QUANTITY})件", row)
+            if not entry or entry[1].upper() in counts:
+                break
+            counts[entry[1].upper()] = entry[2]
+        else:
+            if len(counts) > 1:
+                return "；".join(f"{region}仓商品{k}复点后可售{v}件" for k, v in counts.items()), set()
+    # A book figure contradicted by an actual count is not a usable ceiling.
+    # Keep the named products pending until the sellable amount is clear.
+    if not re.search(r"撤销|演示|过去|之前|计划|举个|原来|作废|未盘点|到货", q):
+        issues = set()
+        for row in re.split("[，,。；;]", q):
+            conflict = re.search(r"账面", row) and re.search(r"实际(?:只有|只剩|仅剩|剩)|实盘只有", q)
+            unresolved = (re.search(_GROUP_COUNT_HEADER, q) and
+                          (re.search(r"(?:最多|仅|只)(?:可以|能|可)?卖", row)
+                           or (re.search(r"盘完|刚盘", row) and re.search(r"锁定|冻结|暂不能卖|不可售", q))))
+            if (conflict or unresolved) and re.search(_QUANTITY + "件", row):
+                issues.update(re.findall(r"(?<![A-Z])(?:[A-E]|P\d{5})(?![A-Z])", row.upper()))
+        if issues:
+            return text, issues
+    return text, set()
+
+
+def current_report(text, region, *, scoped=False, grouped=False):
+    if grouped:
+        text, pending = group_report(text, region)
+        if pending:
+            return text, pending
     if scoped:
         text, pending = scoped_report(text, region)
         if pending:
@@ -2639,7 +2719,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     from .claims import WIDTH
     paired_holds = set()
     if details >= 45:
-        text, paired_holds = current_report(text, region, scoped=details >= 46)
+        text, paired_holds = current_report(text, region, scoped=details >= 46, grouped=details >= 47)
     elif details >= 44:
         text = report_words(text)
     waiting_context = set()

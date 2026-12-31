@@ -21,6 +21,9 @@ class ReportCases(unittest.TestCase):
     def test_warehouse_and_exclusions(self):
         self.check_scope_records("decision.jsonl.gz", 120)
 
+    def test_mandatory_goals_and_stock_scope(self):
+        self.check_scope_records("scope-check.jsonl.gz", 144)
+
     def check_scope_records(self, name, count):
         import gzip
         import json

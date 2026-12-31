@@ -50,6 +50,56 @@ class AllocationTermsTests(unittest.TestCase):
                 replay.step(turn["event"], ReplyTape(None, turn))
             self.assertEqual(replay.dump(), trial.dump())
 
+    def test_exclusive_targets_and_complements(self):
+        goals = {"总利润最高": "profit", "分散供货": "balance", "券费最低": "saving"}
+        for label, target in goals.items():
+            for note in (f"必须选择{label}方案", f"我仅接受{label}", f"只要{label}",
+                         f"除了{label}，其他方案一律不接受", f"{label}之外的方案都排除",
+                         f"只选{label}，其余方案一律排除", f"{label}之外的选项请全部排除", f"{label}是唯一允许的方案"):
+                with self.subTest(note=note):
+                    m = self.meeting(note)
+                    for goal in goals.values():
+                        result = check_allocation(m.req, m.options, dict(goal=goal, route="agreement"),
+                                                  version=PREFERENCE_VERSION)
+                        self.assertEqual(result["goal"], goal if goal == target else None)
+                    self.check_choices(m, {target})
+        self.check_choices(self.meeting("只接受分散供货或券费最低，其他都不要"), {"balance", "saving"})
+        self.check_choices(self.meeting("不选总利润最高，其他都可以"), {"balance", "saving"})
+        self.check_choices(self.meeting("必须选择券费最低，同时禁止使用追加券"), {"saving"})
+
+    def test_shared_recount_covers_each_sku(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("华东仓刚盘完，B和C各剩六十二件。", "华东仓商品C、B目前均只剩下62件。",
+                         "华东仓B和C都还有62件。",
+                         "华东仓复点，C与B的可售量均为62件。"):
+                m = self.meeting("", strategy)
+                self.send(m, "message", text)
+                self.assertEqual([m.caps[k]["free"] for k in "BC"], [30, 62])
+                self.send(m, "choose", "profit")
+                self.send(m, "finish")
+                self.assertEqual(m.selected["units"], {"A": 300, "C": 62, "D": 38})
+            for text in ("华南仓B和C各剩六十二件。", "假设华东仓B和C均可售62件，会怎样？"):
+                m = self.meeting("", strategy)
+                self.send(m, "message", text)
+                self.assertFalse(m.unresolved())
+                self.assertEqual(m.options["profit"]["units"], {"A": 190, "B": 100, "C": 110})
+
+
+    def test_exclusive_scope_after_revision_and_stock_changes(self):
+        for strategy in ("dynamic", "round-robin"):
+            m = self.meeting("仅接受利润最高，但我改成只接受分散供货", strategy)
+            self.check_choices(m, {"balance"})
+            self.send(m, "conditions", dict(preference="只选券费最低，其余方案一律排除"))
+            self.send(m, "message", "华东仓B和C合计只剩97件。")
+            self.assertEqual(set(m.unresolved()), {"B", "C"})
+            self.check_choices(m, {"saving"})
+            self.send(m, "message", "华东仓刚盘完，C与B各自可售八十三件。")
+            self.assertFalse(m.unresolved())
+            self.assertEqual([m.caps[k]["free"] for k in "BC"], [51, 83])
+            self.check_choices(m, {"saving"})
+            self.send(m, "conditions", dict(preference="我不要求利润最高"))
+            self.check_choices(m, {"profit", "balance", "saving"})
+
     def test_warehouse_list_binding_and_partial_clarification(self):
         for strategy in ("dynamic", "round-robin"):
             for text in ("华东仓刚复点，商品B和C现在分别可售53件和74件。",

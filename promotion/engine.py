@@ -144,17 +144,17 @@ class Session:
                     else:
                         data["separate_transit"] = 7 if separate_transit(data["text"], region, details=False) != notice else 2
                 pending = pending_notices(notice, region, reports, claims) & set(self.catalog.priority)
-                extra = partial_counts(data["text"], region, details=46)[1] & set(self.catalog.priority)
+                extra = partial_counts(data["text"], region, details=47)[1] & set(self.catalog.priority)
                 if extra - pending:
                     pending.update(extra)
-                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33, 34, 35, 36, 37, 43, 44, 45, 46):
-                        if detail == 46 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
+                    for detail in (4, 6, 8, 9, 11, 12, 14, 15, 16, 17, 20, 21, 22, 25, 28, 31, 33, 34, 35, 36, 37, 43, 44, 45, 46, 47):
+                        if detail == 47 or partial_counts(data["text"], region, details=detail)[1] & set(self.catalog.priority) == extra:
                             data["partial_control"] = detail + 3
                             break
                 from .count_language import unresolved_recounts
                 missing = unresolved_recounts(data["text"], unclear, contextual=True, region=region) & set(self.catalog.priority)
                 if missing - pending - unresolved_recounts(data["text"], unclear, contextual=True):
-                    data["partial_control"] = 49
+                    data["partial_control"] = max(49, data.get("partial_control", 0))
                 if missing - pending:
                     pending.update(missing)
                     data["partial_control"] = max(18, data.get("partial_control", 0))
