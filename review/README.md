@@ -1,6 +1,6 @@
 # 方案 B 从首版到当前版的改动
 
-**[改进对照清单（首版 B 至当前 B）](%E6%94%B9%E8%BF%9B%E5%AF%B9%E7%85%A7%E6%B8%85%E5%8D%95.md)** · [当前 B 源码](https://github.com/Kallen-Dis/yunjisuan/tree/59e523613bc9fe437cbb1ea136ef993d694f269d) · [实验报告 PDF](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/output/pdf/experiment-report.pdf) · [四版逐例对照](B-cases.md) · [全部文件差异](https://github.com/Kallen-Dis/yunjisuan/compare/2ba948cd76056f960c2e3f335e87fed7e5d6143c...59e523613bc9fe437cbb1ea136ef993d694f269d) · [早期 50 项清单](#archive)
+**[改进对照清单（首版 B 至当前 B）](%E6%94%B9%E8%BF%9B%E5%AF%B9%E7%85%A7%E6%B8%85%E5%8D%95.md)** · [当前 B 源码](https://github.com/Kallen-Dis/yunjisuan/tree/2aa6ba9569b4f882e0869f6c64e9f773fc079485) · [实验报告 PDF](https://github.com/Kallen-Dis/yunjisuan/blob/2aa6ba9569b4f882e0869f6c64e9f773fc079485/output/pdf/experiment-report.pdf) · [四版逐例对照](B-cases.md) · [全部文件差异](https://github.com/Kallen-Dis/yunjisuan/compare/2ba948cd76056f960c2e3f335e87fed7e5d6143c...2aa6ba9569b4f882e0869f6c64e9f773fc079485) · [早期 50 项清单](#archive)
 
 对照起点是 [12 月 22 日首次上传的 B](https://github.com/Kallen-Dis/yunjisuan/commit/2ba948cd76056f960c2e3f335e87fed7e5d6143c)。旧清单引用的是 [12 月 23 日的 B](https://github.com/Kallen-Dis/yunjisuan/commit/0971c35c03226ac70df273670592ce9ddd69011a)，当时已经修复了复点问题。下表直接比较首版、旧清单版和[当前 B](https://github.com/Kallen-Dis/yunjisuan/commit/59e523613bc9fe437cbb1ea136ef993d694f269d)。这份对照供组内验收，报告与运行记录在 [PR #3](https://github.com/Kallen-Dis/yunjisuan/pull/3)。
 
@@ -50,7 +50,7 @@
 | 追问与断供试算 | 已能计算组合及断供备选 | 区分“如果断供”和实际盘点。连续追问数量、券费、利润时沿用同一假设，改选后更新比较基准。比较另一方案不会替用户改选。[追问测试](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/tests/test_outage_followup.py) · [只读核对](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/tests/test_joint_confirmed_questions.py) |
 | 模型判断与调用成本 | 已能根据偏好安排角色复核 | 当模型、请求和判断规则相同且原判断有效时，在同一场讨论中复用该判断。预算、预留和活动限量仍分别重算。补充模型用量核对，区分缺失的计量信息与零消耗。[偏好实测](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/evidence/intent-review/README.md) · [计量测试](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/tests/test_single_token_audit.py) |
 | 证据与归档 | 已保存会话、引用和回合记录 | 补充组合记录导出、历史规则回放及确认后的证据核查，便于从最终分配查到原始输入、复核意见和处理结果。[导出测试](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/tests/test_joint_export.py) · [追溯记录](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/evidence/trace-review/README.md) |
-| 报告和抽测 | 已有报告与案例记录 | 将独立抽测、连续干预、库存联动、组合分配和重算放入对应章节。第 11 节列出复现入口。三名角色均有单独输入、通过条件、产物和模型用量。[报告源稿](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/docs/experiment-report.md) · [三个角色的实测](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/evidence/scheduling/independent/README.md) |
+| 报告和抽测 | 已有报告与案例记录 | 将独立抽测、连续干预、库存联动、组合分配和重算放入对应章节。第 11 节列出复现入口。三名角色均有单独输入、通过条件、产物和模型用量。[报告源稿](https://github.com/Kallen-Dis/yunjisuan/blob/2aa6ba9569b4f882e0869f6c64e9f773fc079485/docs/experiment-report.md) · [三个角色的实测](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/evidence/scheduling/independent/README.md) |
 
 ## 怎样看模型与调度实验
 
@@ -62,7 +62,7 @@
 
 首版 B 已有多商品分配、利润最高／券费最低／分散供货三类目标、库存预留、区域切换和 400 件案例。单独演示一次 400 件的分配可以说明协作过程。要看后续改动，继续加上“不发追加券”或“只能选两款”，再检查不符合要求的方案能否确认。
 
-12 月 28 日的操作导览、证据回查和移动端布局来自[队友的 Demo 提交](https://github.com/Kallen-Dis/yunjisuan/commit/3f8317af23c62ead2b1b65cf4296ffe9df050ccc)。这部分随主分支合入，未计作 B 独立新增的功能。[合入后到当前的差异](https://github.com/Kallen-Dis/yunjisuan/compare/1c4fd6f6eee94ef5cb850331b3ad0fb096190848...59e523613bc9fe437cbb1ea136ef993d694f269d)
+12 月 28 日的操作导览、证据回查和移动端布局来自[队友的 Demo 提交](https://github.com/Kallen-Dis/yunjisuan/commit/3f8317af23c62ead2b1b65cf4296ffe9df050ccc)。这部分随主分支合入，未计作 B 独立新增的功能。[合入后到当前的差异](https://github.com/Kallen-Dis/yunjisuan/compare/1c4fd6f6eee94ef5cb850331b3ad0fb096190848...2aa6ba9569b4f882e0869f6c64e9f773fc079485)
 
 ---
 
@@ -72,7 +72,7 @@
 
 从首版 B 到当前 B 的改动见[改进对照清单](%E6%94%B9%E8%BF%9B%E5%AF%B9%E7%85%A7%E6%B8%85%E5%8D%95.md)。
 
-以下 50 项、截图、测试数和交互包保留当时的版本，基准为首次整合后的 `32b3830`。要复现上面的当前版结果，请使用[当前 B 的源码](https://github.com/Kallen-Dis/yunjisuan/archive/59e523613bc9fe437cbb1ea136ef993d694f269d.zip)。
+以下 50 项、截图、测试数和交互包保留当时的版本，基准为首次整合后的 `32b3830`。要复现上面的当前版结果，请使用[当前 B 的源码](https://github.com/Kallen-Dis/yunjisuan/archive/2aa6ba9569b4f882e0869f6c64e9f773fc079485.zip)。
 
 [共有改进 01–30](#common) · [组合扩展 31–50](#plus) · [下载早期交互对照包](https://raw.githubusercontent.com/Kallen-Dis/yunjisuan/ed29699a14c7f98792bd0f8f14ca9d0eb5ef6a89/review/compare.zip) · [查看复核记录](logs/)
 
