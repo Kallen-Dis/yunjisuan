@@ -9,9 +9,9 @@
 | 首版 B，12 月 22 日 | [2ba948c](https://github.com/Kallen-Dis/yunjisuan/archive/2ba948cd76056f960c2e3f335e87fed7e5d6143c.zip) |
 | 旧清单引用的 B，12 月 23 日 | [0971c35](https://github.com/Kallen-Dis/yunjisuan/archive/0971c35c03226ac70df273670592ce9ddd69011a.zip) |
 | 修复前，12 月 30 日 | [a4ac31f](https://github.com/Kallen-Dis/yunjisuan/archive/a4ac31f0c7c02e120f650e81b12a99fd5d8e75a0.zip) |
-| 当前 B | [c56495d](https://github.com/Kallen-Dis/yunjisuan/archive/c56495d441c526f693d62c2ace3f90af4b6b0249.zip) |
+| 当前 B | [02f55be](https://github.com/Kallen-Dis/yunjisuan/archive/02f55be10661f0c8803c63afb874b37f342c44c4.zip) |
 
-另测的[多款复点、用券限制、排除候选与双上限重算](https://github.com/Kallen-Dis/yunjisuan/blob/c56495d441c526f693d62c2ace3f90af4b6b0249/evidence/allocation-terms/README.md)单独记录，未计入下表。
+另测的[并列报数、成交先后、目标排除与组合重算](https://github.com/Kallen-Dis/yunjisuan/blob/02f55be10661f0c8803c63afb874b37f342c44c4/evidence/allocation-terms/README.md)单独记录，未计入下表。
 
 ## 单品复点
 
@@ -61,7 +61,7 @@
 - 07–12、15–16 和 18–22 可对照不带限制与带限制时的选择。只有“确认”代表实际提交成功。第 20 例中，400 件不能均分给三款，当前版拒绝原分配。另将目标改为 300 件，三款各 100 件可以确认。
 - 13–14 要求券费预算至少剩 500 元。甲花完 9,000 元，乙还剩 1,000 元。修复前两项均要求核对条件，当前版可选择乙。
 - 17 与 18 说法不同，要求相同。修复前第 17 例错误地放行了两款方案。当前版在两种说法下都拒绝乙，第 19 例的三款方案仍能确认。
-- 23–24 排除的是商品 B。即便 B 的追加券改为零，这条要求仍然有效。若仅禁止追加券，追加券为零时仍可选 B。见[组合限制对照](https://github.com/Kallen-Dis/yunjisuan/blob/c56495d441c526f693d62c2ace3f90af4b6b0249/evidence/allocation-terms/README.md)。
+- 23–24 排除的是商品 B。即便 B 的追加券改为零，这条要求仍然有效。若仅禁止追加券，追加券为零时仍可选 B。见[组合限制对照](https://github.com/Kallen-Dis/yunjisuan/blob/02f55be10661f0c8803c63afb874b37f342c44c4/evidence/allocation-terms/README.md)。
 - 以上使用 SIM-001 模拟商品。历史列保留当时的实际判断，不能作为正确答案。
 
 ## 复现
