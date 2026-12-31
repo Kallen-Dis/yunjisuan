@@ -793,11 +793,11 @@ def handler_for(workspace):
                     with workspace.lock:
                         result = process(workspace, payload)
                     if result and not result["closed"]:
-                        from .portfolio import Request, assortment_warning, preference_guard, preference_hint, unconfirmed_goal
+                        from .portfolio import Request, choice_warning, preference_guard, preference_hint, unconfirmed_goal
                         note = result["terms"]["preference"]
+                        req = Request(**result["terms"])
                         warnings = {goal: reason for goal, option in result["options"].items()
-                                    if (reason := assortment_warning(note, option, budget=result["terms"]["budget"],
-                                                                     terms=Request(**result["terms"])))}
+                                    if (reason := choice_warning(req, goal, option))}
                         if warnings:
                             result = dict(result, option_warnings=warnings)
                             if result["goal"] in warnings:

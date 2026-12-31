@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 55
+PREFERENCE_VERSION = 56
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -2013,8 +2013,55 @@ def _rank_parts(text):
     return result
 
 
-def _rank_limits(text):
+# Normalize the target and predicate separately. Only use these substitutions
+# in the exclusion pass. The original request still determines all SKU limits.
+_RANK_LANGUAGE = {
+    "利润最高": r"(?:总|净)?利润(?=排序|排名|降序)|(?:能)?赚(?:钱最多|最多(?:的)?钱)|最(?:能)?赚钱|(?:总|净)?利润(?:最大化?|为先|最优)|最高收益|收益最高|最挣钱|优先利润|多赚钱",
+    "券费最低": r"最(?:节)?省(?:券费|补贴)|(?:优先)?节省券费|券费最省|最少券费|最省补贴|补贴最低|优先省钱|最?省钱(?:优先)?",
+    "分散供货": r"均摊(?:供货压力)?|供货量分摊到各款|平均分配|均衡分配|分散(?:供货压力|供货|优先)?|单款(?:数量|上限)最低",
+}
+_REJECTION = r"排除|放弃|剔除|去掉|拿掉|舍弃|删去|删掉|删除|移除|移出|淘汰|划掉|跳过|略过|去除|拒绝|否决|禁止"
+_RANK_BAN = re.compile(
+    rf"{_REJECTION}|严禁|绝不|不准|不许|不可|不能|不接受|不允许|别|不想|不要|不选|不采用|不考虑|不用|"
+    r"不打算选|不在考虑范围|算了|免了|禁选|不行")
+_NO_BAN = re.compile(
+    r"[?？吗]|假设|如果|要是|假如|能否|是否|并非|并不想|不必|无需|不强求|不是不|并不反对|"
+    r"误以为|不要为了|不要为|要不要|不代表|不意味着|不需要|不应|"
+    rf"(?:取消|撤销|撤回|别|不(?:要|再|用|想|能|可|允许|准|许)?)(?:再|去|把|将)?(?:{_REJECTION})|"
+    rf"(?:不|别)(?:要|能|用|准|许|再)?(?:把|将).*(?:{_REJECTION})")
+
+def _rank_language(text):
+    import unicodedata
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    for name, pattern in _RANK_LANGUAGE.items():
+        text = re.sub(pattern, name, text)
+    return text
+
+
+def _directive(text):
+    # Prefixes can occur in either order on either side of the target list.
+    return re.sub(r"^(?:希望|可以|直接|暂时|暂|就|先|还|也|再|既|并|都|均|请|本场|本次|我们|我|务必|一定|明确|坚决|"
+                  r"(?:这|那)?[一两二三123]?(?:项|个|种|档)|方式|把|将|这个|那个|的|方案|选项|策略|那一项|这一项|排序|一律)+", "", text)
+
+
+def _unclear_exclusion(text):
+    # Unsupported veto targets must not become an unrestricted manual choice.
+    parts = _rank_parts(_rank_language(text))
+    for part, following in zip(parts, parts[1:] + [""]):
+        if _NO_BAN.search(part) or _RETRACT.fullmatch(following):
+            continue
+        if (re.search(rf"{_REJECTION}|严禁|禁选|不选|不采用|不接受|禁止选择|别选", part)
+                and re.search(r"选项|方案|排序|策略|目标|那一项|组合|利润|赚钱|省钱|供货|券费|均衡|收益", part)
+                and not re.search(r"[A-Ea-e]|库存|件|元|预算|追加券|通用券", part)
+                and not _rank_limits(part, expanded=True)[0]):
+            return True
+    return False
+
+
+def _rank_limits(text, *, expanded=False):
     """Resolve polarity against the named option, never against the model vote."""
+    if expanded and text:
+        text = _rank_language(text)
     if not text or not _OPTION_NAME.search(text):
         return set(), set()
     parts = _rank_parts(text)
@@ -2023,6 +2070,8 @@ def _rank_limits(text):
         if not part or _RETRACT.fullmatch(following):
             continue
         if re.search(r"[?？吗]|假设|假如|如果|是否|能否|并非|并不想|不必|不用排除|无需排除|不要排除|别排除|不排除|取消排除|撤回|不再排除|不是不|并不反对", part):
+            continue
+        if expanded and _NO_BAN.search(part):
             continue
         names = list(_OPTION_NAME.finditer(part))
         if not names:
@@ -2035,9 +2084,13 @@ def _rank_limits(text):
             r"只(?:能|允许|可以)?(?:选|选择|接受|采用|保留|考虑|用)", part) and not tail
         object_head = re.sub(r"(?:该|那|这)?(?:一)?(?:个|项|种)?$", "", head)
         negative = _DISALLOW.match(object_head)
+        trailing = _DISALLOW.match(tail)
+        if expanded:
+            negative = negative or _RANK_BAN.match(_directive(object_head))
+            trailing = trailing or _RANK_BAN.match(_directive(tail))
         other_subject = r"券|补贴|库存|预算|商品|元|件|款|[A-Ea-e]"
         if not (mandatory or (negative and not re.search(other_subject, head))
-                or (_DISALLOW.match(tail) and not re.search(other_subject, tail))
+                or (trailing and not re.search(other_subject, tail))
                 or tail.startswith("除外") or _veto(part)):
             continue
         # Do not extend an exclusion to a second, positively requested option.
@@ -2058,7 +2111,7 @@ def _rank_limits(text):
 def excluded_rankings(text, version):
     """A manual click does not retract an explicit rejection of a candidate."""
     if version >= 55:
-        return _rank_limits(text)[0]
+        return _rank_limits(text, expanded=version >= 56)[0]
     if version < 54 or not text or not re.search("排除|放弃|不|别|禁|除", text):
         return set()
     parts = _preference_parts(text)
@@ -2106,6 +2159,8 @@ def _hard_aliases(text, version):
         parts = re.split(r"([,。;!]|但是|但|并且|而且|且|同时)", compact)
         for i in range(0, len(parts), 2):
             normalized = _business_clause(parts[i].replace(" ", ""))
+            if version >= 56:
+                normalized = re.sub(r"^((?:商品)?[A-Ea-e]款?)也(?=最多|至多|不能超过|不超过)", r"\1", normalized)
             if normalized != parts[i].replace(" ", ""):
                 changed = True
                 parts[i] = normalized
@@ -2280,13 +2335,17 @@ def voucher_rules(text, *, version=PREFERENCE_VERSION):
 def _voucher_conflict(req, skus, rules):
     # B alone can receive the extra voucher. Test actual recipients, not
     # just whether the input form has a non-zero amount.
-    if rules.isdisjoint(("uniform", "no_stack")):
+    if rules.isdisjoint(("uniform", "no_stack", "base", "extra")):
         return None
     if req.extra and "B" in skus:
         if "no_stack" in rules and req.coupon:
             return "商品 B 同时使用了通用券和追加券。请取消其中一种券，或选择不含商品 B 的方案。"
         if "uniform" in rules and len(skus) > 1:
             return "商品 B 每件比其他商品多用一张追加券。请取消追加券，或选择每件优惠金额相同的方案。"
+        if "extra" in rules:
+            return "商品 B 使用了追加券。请将追加券金额调为零，或选择不含商品 B 的组合。"
+    if "base" in rules and req.coupon:
+        return "该方案使用了通用券。请先将通用券金额调为零。"
     return None
 
 
@@ -2313,10 +2372,6 @@ def assortment_warning(text, plan, *, version=PREFERENCE_VERSION, budget=None, t
         if "full" in rules and plan["spend"] != terms.budget:
             return (f"该方案券费为 {plan['spend']/100:.2f} 元，未用完 {terms.budget/100:.2f} 元预算。"
                     "请改选符合要求的方案，或调整券费条件。")
-        if "base" in rules and terms.coupon:
-            return "该方案使用了通用券。请先将通用券金额调为零。"
-        if "extra" in rules and terms.extra and "B" in plan["units"]:
-            return "商品 B 使用了追加券。请将追加券金额调为零，或选择不含商品 B 的组合。"
     if version >= 26 and "spend" in plan:
         warning = _spending_warning(balance_clause(q) if version >= 27 else q, plan, budget)
         if warning:
@@ -2436,13 +2491,33 @@ def preference_guard(text, *, version=PREFERENCE_VERSION):
     hypothetical = version >= 50 and re.match(
         r"^(?:如果|假设|假如|要是|举例|比如|例如|请问|能否|是否)[^。；;!！]*[?？吗呢]$", text.strip())
     import unicodedata
+    if version >= 56:
+        # A negated veto grants no preference. Ignore only a whole instruction
+        # about a named goal, keeping other conditions on either side intact.
+        def negated_veto(clause):
+            named = _rank_language(clause)
+            match = _OPTION_NAME.match(named)
+            if not match:
+                return False
+            action = _directive(_OPTION_WORD.sub("", named[match.end():].lstrip("的")))
+            return re.fullmatch(rf"(?:不需要|不用|不要|无需|不必)(?:{_REJECTION})", action)
+
+        if _NO_BAN.search(text) and re.search(_REJECTION, text):
+            text = ",".join(c for c in re.split(r"[,，;；。]", text) if not negated_veto(c))
+        # Budget normalization can split a goal such as 券费最低 from its
+        # trailing veto. Bind goals first, remove only pure directives.
+        _, instructions = _rank_limits(text, expanded=True)
+        if instructions:
+            text = ",".join(p for p in _rank_parts(_rank_language(text)) if p and p not in instructions)
     if version >= 29:
         text = _hard_aliases(text, version)
-    if version >= 55:
+    if version >= 56 and _unclear_exclusion(text):
+        return "terms"
+    if version == 55:
         _, instructions = _rank_limits(text)
         if instructions:
             text = ",".join(p for p in _rank_parts(text) if p and p not in instructions)
-    elif version >= 54 and excluded_rankings(text, version):
+    elif version == 54 and excluded_rankings(text, version):
         # Explicit exclusions are checked against each proposed goal below.
         # Keep every other clause subject to the usual clarification guard.
         text = ",".join(p for p in _preference_parts(text) if p and not _veto(p))

@@ -50,6 +50,61 @@ class AllocationTermsTests(unittest.TestCase):
                 replay.step(turn["event"], ReplyTape(None, turn))
             self.assertEqual(replay.dump(), trial.dump())
 
+    def test_warehouse_list_binding_and_partial_clarification(self):
+        for strategy in ("dynamic", "round-robin"):
+            for text in ("华东仓刚复点，商品B和C现在分别可售53件和74件。",
+                         "刚才盘点，华东仓C、B的可售库存分别为七十四件、五十三件。"):
+                m = self.meeting("", strategy)
+                self.send(m, "message", text)
+                self.assertEqual((m.caps["B"]["free"], m.caps["C"]["free"]), (21, 74))
+                self.send(m, "choose", "profit")
+                self.send(m, "finish")
+                self.assertEqual(m.selected["units"], {"A": 300, "C": 74, "D": 26})
+            m = self.meeting("利润最高", strategy)
+            self.send(m, "message", "华东仓刚复点，商品B和C现在分别可售53件。")
+            self.assertEqual(set(m.unresolved()), {"B", "C"})
+            self.send(m, "message", "华东仓确认复点，商品B复点后可售65件。")
+            self.assertEqual(set(m.unresolved()), {"C"})
+            self.send(m, "message", "华东仓商品C复点后可售81件。")
+            self.assertFalse(m.unresolved())
+            self.send(m, "choose", "profit")
+            self.send(m, "finish")
+            self.assertLessEqual(m.selected["units"].get("B", 0), 33)
+            self.assertLessEqual(m.selected["units"].get("C", 0), 81)
+
+    def test_preserve_explicit_veto_on_agreement_and_manual_choice(self):
+        labels = {"利润最高": "profit", "分散供货": "balance", "券费最低": "saving"}
+        for name, goal in labels.items():
+            for note in (f"希望不要选{name}的方案", f"{name}的那一项请直接剔除",
+                         f"{name}这个选项请去掉", f"我不接受{name}的方案"):
+                m = self.meeting(note)
+                decision = check_allocation(m.req, m.options, dict(goal=goal, route="agreement"),
+                                            version=PREFERENCE_VERSION)
+                self.assertIsNone(decision["goal"], note)
+                self.check_choices(m, set(labels.values()) - {goal})
+            for note in (f"不要把{name}的选项去掉", f"{name}的方案不需要排除",
+                         f"{name}的那一项不需要排除",
+                         f"不选{name}，撤回这个要求"):
+                self.check_choices(self.meeting(note), set(labels.values()))
+        self.check_choices(self.meeting("既不选利润最高，也不选分散供货"), {"saving"})
+
+    def test_voucher_restrictions_and_caps_share_the_same_feasible_set(self):
+        for strategy, cap in product(("dynamic", "round-robin"), (79, 86, 98, 109)):
+            note = f"禁止使用追加券，C最多{cap}件"
+            m = self.meeting(note, strategy)
+            for p in m.options.values():
+                self.assertNotIn("B", p["units"])
+                self.assertLessEqual(p["units"].get("C", 0), cap)
+                self.assertEqual(p["spend"], 800000)
+            best = m.options["profit"]
+            self.assertEqual(best["units"], {"A": 300, "C": cap, "D": 100 - cap}
+                             if cap < 100 else {"A": 400 - cap, "C": cap})
+            self.assertEqual(best["profit"], sum(n * {"A": 2100, "C": 3700, "D": 1500}[sku]
+                                                 for sku, n in best["units"].items()))
+            self.check_choices(m, {"profit", "balance", "saving"})
+        self.check_choices(self.meeting("不发追加券，B必须参加，C最多86件"), set())
+        self.assertIn("B", self.meeting("不发追加券，C最多86件", extra=0).options["profit"]["units"])
+
     def test_warehouse_list_applies_to_every_item(self):
         for strategy in ("dynamic", "round-robin"):
             for sentence in ("华东仓刚复点，商品B可售四十七件，商品C可售六十九件。",

@@ -85,7 +85,7 @@ def qualify(text, region, claims, reports, unclear, open_cases, trace, source, p
             waiting.update(partial_counts(text, region, scoped=partial >= 2, chains=partial >= 3, details=max(0, partial - 3))[1])
         if partial >= 17:
             from .count_language import unresolved_recounts
-            waiting.update(unresolved_recounts(text, unclear, contextual=partial >= 18))
+            waiting.update(unresolved_recounts(text, unclear, contextual=partial >= 18, region=region if partial >= 49 else None))
         if partial >= 46:
             from .count_language import transaction_followup, movement_words
             waiting.update(transaction_followup(movement_words(text) if partial >= 47 else text, region, trace.records[:-1]))

@@ -457,7 +457,7 @@ def replay_chat(records, catalog, *, finished):
                         rid, "另计在途数量与复点记录不一致")
                 notice = separate_transit(notice, c.region if data["separate_transit"] >= 2 else None, details=max(0, data["separate_transit"] - 3))
             if "partial_control" in data:
-                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34, 36, 37, 38, 39, 40, 46, 47, 48)), rid, "未核实的部分库存缺少来源")
+                require("pending_stock" in data and any(same_value(data["partial_control"], v) for v in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20, 23, 24, 25, 28, 31, 34, 36, 37, 38, 39, 40, 46, 47, 48, 49)), rid, "未核实的部分库存缺少来源")
             if "pending_stock" in data:
                 from .count_language import pending_notices
                 require(data["type"] == "message", rid, "待核实库存来源错误")
@@ -470,7 +470,8 @@ def replay_chat(records, catalog, *, finished):
                     if data["partial_control"] >= 17:
                         from .count_language import unresolved_recounts
                         _, skipped = parse_message(data["text"], catalog, c.region, policy=data["partial_control"]+27, quantity=c.quantity)
-                        extra.update(unresolved_recounts(data["text"], skipped, contextual=data["partial_control"] >= 18) & set(catalog.priority))
+                        extra.update(unresolved_recounts(data["text"], skipped, contextual=data["partial_control"] >= 18,
+                                                    region=c.region if data["partial_control"] >= 49 else None) & set(catalog.priority))
                     if data["partial_control"] >= 46:
                         from .count_language import transaction_followup, movement_words
                         note = movement_words(data["text"]) if data["partial_control"] >= 47 else data["text"]

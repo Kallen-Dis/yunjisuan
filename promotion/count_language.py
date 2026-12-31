@@ -1884,15 +1884,38 @@ def sale_reports(text, region, *, contextual=False):
     return "".join(parts), holds
 
 
-def unresolved_recounts(text, unclear, *, contextual=False):
+def unresolved_recounts(text, unclear, *, contextual=False, region=None):
     """Quarantine, never infer, a named recount the parser could not use."""
     from .claims import WIDTH
-    if not unclear or not re.search(r"复点|盘点|盘库|清点|仓库确认|仓库核实|仓库反馈", text):
+    if not unclear:
         return set()
     waiting = set()
     def items(raw):
         return {s.upper() for s in re.findall(r"(?<![A-Za-z0-9])([a-zA-Z](?:\d{5})?)(?![A-Za-z0-9])",
                                               raw.translate(WIDTH))}
+    # A current physical inventory update can be unresolved even when the
+    # original parser failed to bind its warehouse or product. Only hold SKUs
+    # in this warehouse. Never treat examples or ordinary questions as counts.
+    if region and unclear:
+        raw = re.sub(r"\s+", "", text.translate(WIDTH))
+        local = not re.search("华东|华南", raw) or set(re.findall("华东|华南", raw)) == {region}
+        current = re.search(r"复点|盘点|实盘|盘库|清点|盘了|点过|刚核对|重新核实", raw)
+        if (local and current and re.search(r"可售|可卖|库存|剩余|只剩|还剩", raw)
+                and re.search(_QUANTITY + "件", raw)
+                and not re.search(r"假设|假如|如果|要是|是否|吗|例如|举例|预计|可能|昨天|明天|到货|"
+                                  r"模拟|听说|作废|撤回|取消|不属实|尚未|未确认|未核实|[?？]", raw)):
+            for row in unclear:
+                # Qualifiers and retractions have their own per-SKU handlers.
+                if row["reason"] not in ("请明确单一活动地区", "请说明这次盘点对应的商品"):
+                    continue
+                if not re.search(r"可售|可卖|库存|剩余|只剩|还剩", row["text"]):
+                    continue
+                names = items(row["text"])
+                if not names and len(items(raw)) == 1:
+                    names = items(raw)
+                waiting.update(names)
+    if not re.search(r"复点|盘点|盘库|清点|仓库确认|仓库核实|仓库反馈", text):
+        return waiting
     for row in unclear:
         part = row["text"]
         if contextual and (_NON_CURRENT.match(part.strip()) or _DISCLAIMER.match(part.strip())):
@@ -2515,7 +2538,98 @@ def settled_report(text):
     return _net_count_context(_ACCOUNTED_CLAUSE.sub(settled, text))
 
 
-def current_report(text, region):
+_LIST_JOIN = r"(?:、|[,，]|和|及|与|跟|以及|还有|/)"
+_LIST_ITEMS = rf"{_SERIES_SKU}(?:{_LIST_JOIN}{_SERIES_SKU})+"
+_REPORT_TIME = r"(?:现在|当前|目前|现有|实际|最新|刚才|刚刚|今日|今天)"
+_LOCAL_REPORT = re.compile(
+    rf"(?P<header>[^。！？;；?!A-Za-z0-9]{{0,50}}?)"
+    rf"(?P<items>{_LIST_ITEMS})(?P<metric>[^。；;!?！？]{{0,24}}?)(?P<series>分别|依次)(?P<tail>.+)"
+)
+_REPORT_HEADER = re.compile(
+    rf"{_COUNT}|{_REPORT_TIME}|实盘|已核实|核实|已确认|确认|反馈|华东|华南|仓库|仓管|仓|按|根据|的|如下|[，,:：]"
+)
+_STOCK_METRIC = r"可售件数|可售库存|可售数量|可售量|可售|库存|只剩|还剩|剩余|剩下|可卖"
+
+
+def scoped_report(text, region):
+    """Bind a whole list to one warehouse before interpreting individual clauses."""
+    from .claims import WIDTH
+    q = re.sub(r"[ \t]+", "", text.translate(WIDTH)).strip().rstrip("。！!")
+    if re.search(r"假如|假设|如果|模拟|举例|例如|昨天|昨日|预计|可能|明天|撤回|作废|听说", q):
+        return text, set()
+    series = _LOCAL_REPORT.fullmatch(q) if "分别" in q or "依次" in q else None
+    if series:
+        header = series["header"] or ""
+        areas = set(re.findall("华东|华南", header))
+        if areas and region not in areas:
+            return text, set()
+        # An action question after a fact does not qualify the count itself.
+        tail = re.sub(r"[，,。](?:请问)?(?:现在|原方案|活动)?(?:还能|能否|是否可以)(?:继续|提交|发布|满足|分配)(?:活动|方案|[0-9]+件)?吗?[？?]?$", "", series["tail"])
+        metric = re.sub(_REPORT_TIME, "", series["metric"]).strip("的")
+        stock = re.search(_STOCK_METRIC, metric + tail)
+        if not stock and not re.search(_COUNT + "|实盘", header):
+            return text, set()
+        if re.search(r"[?？]|是否|吗$|能否", metric + tail):
+            return text, set()
+        names = set(re.findall(r"[A-E]|P\d{5}", series["items"].upper()))
+        # Keep uncertain headings out of the facts. Only hold a local physical
+        # count, never a price vector, comparison, hypothetical or quotation.
+        if _REPORT_HEADER.sub("", header):
+            if (re.search(_COUNT + "|实盘|已核实", header) and stock
+                    and not re.search(r"未|否|不|问|预计|已过期|之前|比如|例子|那天|过去|曾经|上周|建议|计划|要是|错|误", header)):
+                return text, names
+            return text, set()
+        if (len(areas) > 1 or re.search(r"元|利润|限量|预算|单价", metric + tail)
+                or not re.fullmatch(rf"(?:[两二三四五2345]款)?的?(?:{_STOCK_METRIC})?", metric)):
+            return (text, names) if stock else (text, set())
+        area = region + "仓" if areas else ""
+        tail = re.sub(r"^(?:为|是)?(?:现在|目前|实际)?(?:可卖|剩下)", "可售", tail)
+        items = re.sub(_LIST_JOIN, "、", series["items"])
+        tail = re.sub(r"(?<=件)(?:跟|以及|/)(?=可售|还剩|只剩|[0-9一二三四五六七八九十百零两])", "、", tail)
+        normalized = area + "复点，" + items + "分别" + tail
+        parsed, pending = paired_report(normalized, region)
+        return (text, pending or names) if pending or parsed == normalized else (parsed, set())
+
+    # Only promote complete, explicitly counted rows, never ordinary chat claims.
+    if re.search(r"[?？]|是否|吗$|未确认|未经确认|尚未|不确定", q):
+        return text, set()
+    head = re.match(rf"(?P<area>华东|华南)?(?:仓库|仓)?(?:确认{_COUNT}|{_COUNT}|实盘|已核实|确认)[，,：:]?", q)
+    if head and (not head["area"] or head["area"] == region):
+        segment = re.sub(r"[，,](?:请)?(?:重新分配|重新计算|重算)$", "", q[head.end():])
+        fields = re.split(r"[，,。；;]", segment)
+        rows = {}
+        for field in fields:
+            row = re.fullmatch(rf"(?:商品)?([A-Ea-e])(?:款)?(?:复点后|盘点后)?"
+                               rf"(?:(?:{_STOCK_METRIC}|只有|还有)(?:为|是)?({_QUANTITY})件|(缺货|售罄))", field)
+            if not row or row[1].upper() in rows:
+                break
+            rows[row[1].upper()] = row[2] or "0"
+        else:
+            if rows and re.search(_COUNT + "|实盘", q) and (
+                    len(rows) > 1 or re.search(r"确认复点|已核实", head[0])):
+                return "；".join(f"{region}仓商品{k}复点后可售{v}件" for k,v in rows.items()), set()
+
+    # A completed deduction may precede or follow the movement it qualifies.
+    def accounted(m):
+        note = m["note"]
+        after = re.fullmatch(r"(?:其中)?(.+?)(?:已|已经)(?:扣除|扣掉|减去|扣减)了?", note)
+        before = re.fullmatch(r"(?:这是|这里是)?(?:扣除|扣掉|减去|扣减)(.+?)后(?:的)?(?:数字|数量|余量)", note)
+        if after or before:
+            canonical = "已经扣除" + (after or before)[1]
+            if _ACCOUNTED.fullmatch(canonical):
+                return "，" + canonical
+        return m[0]
+    normalized = _ACCOUNTED_CLAUSE.sub(accounted, q)
+    if normalized != q:
+        return settled_report(normalized), set()
+    return text, set()
+
+
+def current_report(text, region, *, scoped=False):
+    if scoped:
+        text, pending = scoped_report(text, region)
+        if pending:
+            return text, pending
     normalized, waiting = paired_report(settled_report(text), region)
     return report_words(normalized), waiting
 
@@ -2525,7 +2639,7 @@ def partial_counts(text, region, *, scoped=True, separate_only=False, chains=Tru
     from .claims import WIDTH
     paired_holds = set()
     if details >= 45:
-        text, paired_holds = current_report(text, region)
+        text, paired_holds = current_report(text, region, scoped=details >= 46)
     elif details >= 44:
         text = report_words(text)
     waiting_context = set()

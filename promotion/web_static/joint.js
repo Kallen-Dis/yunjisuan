@@ -307,7 +307,8 @@ function show(){
         const first=s.options[goals[0]];
         const same=goals.length===3 && goals.every(g=>{
             const o=s.options[g];
-            return units(o)===units(first) && o.spend===first.spend && o.profit===first.profit && o.peak===first.peak;
+            return s.option_warnings?.[g]===s.option_warnings?.[goals[0]] &&
+                units(o)===units(first) && o.spend===first.spend && o.profit===first.profit && o.peak===first.peak;
         });
         for(const group of same?[goals]:goals.map(g=>[g])){
             const o=s.options[group[0]];
