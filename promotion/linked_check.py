@@ -4,7 +4,7 @@ from pathlib import Path
 from .model import Model
 from .data import Catalog, read_json, same_value
 from .joint import Meeting, ReplyTape, make_parent, require
-from .joint_check import ROOT
+from .joint_check import ROOT, report_parent
 from .review_cases import OBSERVATIONS, CONTROLS
 from .stock_review import run, audit
 
@@ -23,7 +23,7 @@ def collect():
     cat = Catalog()
     rows = []
     for strategy in STRATEGIES:
-        p = parent(strategy)
+        p = report_parent(read_json(ROOT / "current" / f"{strategy}-parent.json"), strategy, 80)
         for text in OBSERVATIONS + CONTROLS:
             # An explicit saleable quantity is now treated as a stock observation.
             changed = text in OBSERVATIONS or text == "商品 B 可售库存为 40 件。"
@@ -80,11 +80,33 @@ def variations():
     return total, failures
 
 
+def current_rows(rows):
+    """One row per input and strategy, in the order used in section 9.2."""
+    return [
+        [r["strategy"], r["text"], r["status"], "重选" if r["paused"] else "保留",
+         *[str(r["units"].get(sku, 0)) for sku in "ABCD"]]
+        for r in rows
+    ]
+
+
+def audit_table(rows):
+    import csv
+
+    with (HERE / "current.csv").open(encoding="utf-8-sig", newline="") as stream:
+        require(list(csv.reader(stream))[1:] == current_rows(rows), "库存联动逐例结果不符")
+    for strategy in STRATEGIES:
+        group = [r for r in rows if r["strategy"] == strategy]
+        changed = sum(r["paused"] for r in group)
+        require(len(group) == 32 and changed == 17, "短缺与保留的数量不符")
+        print(strategy, "触发短缺", changed, "保留原分配", len(group) - changed)
+
+
 def main():
     total, failures = variations()
     require(not failures, f"库存解析不符 {failures[:3]}")
     print(total, "条商品和数量组合的解析结果符合预期。")
     rows = collect()
+    audit_table(rows)
     stored = read_json(HERE / "after.json")
     old = read_json(HERE / "before.json")
     for a, archived, b in zip(old, stored, rows, strict=True):

@@ -177,6 +177,7 @@ class ReportCases(unittest.TestCase):
                     self.assertIsNone(m.selected)
                     trial = m.trace.index[m.last]["data"]["value"]["trial"]
                     if i == 0:
+                        self.assertEqual(step["calls"], [])
                         self.assertEqual(m.last, first)
                         self.assertEqual(trial["units"], {"A": 200})
                         self.assertEqual((trial["spend"], trial["profit"]), (400000, 420000))
@@ -193,8 +194,8 @@ class ReportCases(unittest.TestCase):
             self.assertEqual(m.selected["units"], {"A": 145, "C": 110, "D": 145})
             self.assertEqual((m.selected["spend"], m.selected["profit"]), (800000, 929000))
             calls = [c for h in group["history"] for c in h["calls"]]
-            self.assertEqual([c["reply"] for c in calls], ["选择产品", "都摊", "均摊", "分散"])
-            self.assertEqual((sum(c["inputs"] for c in calls), sum(c["outputs"] for c in calls)), (530, 11))
+            self.assertEqual([c["reply"] for c in calls], ["都摊", "均摊", "分散"])
+            self.assertEqual((sum(c["inputs"] for c in calls), sum(c["outputs"] for c in calls)), (394, 8))
 
     def test_subsidy_and_stock_evidence(self):
         folder = EVIDENCE / "linked" / "confirmation"
@@ -235,3 +236,38 @@ class ReportCases(unittest.TestCase):
             self.assertEqual(answer, case["answer"])
             self.assertIn("追加5件", answer["text"])
             self.assertIn(view["stock_limits"]["B"]["event"], answer["refs"])
+
+    def test_report_costs_match_joint_and_boundary_traces(self):
+        import json
+        import re
+
+        doc = (EVIDENCE.parent / "docs" / "experiment-report.md").read_text(encoding="utf-8-sig")
+        rows = [[re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s.strip()) for s in line.split("|")[1:-1]]
+                for line in doc.splitlines() if line.startswith("|")]
+        names = {"dynamic": "动态", "round-robin": "轮询"}
+        root = EVIDENCE / "boundary-validation"
+        cases = read_json(root / "report.json")["reports"]
+        self.assertEqual({(r["case"], r["strategy"]) for r in cases},
+                         {(key, st) for key in ("X01", "X02") for st in names})
+        for r in cases:
+            records = [json.loads(s) for s in (root / r["trace"]).read_text(encoding="utf8").splitlines()]
+            self.assertTrue(r["passed"] and r["model_verified"])
+            self.assertEqual(records[-1]["id"], r["final_record"])
+            session = next(x["data"] for x in records if x["kind"] == "session")
+            calls = [x["data"] for x in records if x["kind"] == "model_call"]
+            turns = sum(x["kind"] == "dispatch" for x in records)
+            for k in ("input_tokens", "output_tokens"):
+                self.assertEqual(r[k], sum(c[k] for c in calls))
+            total = r["input_tokens"] + r["output_tokens"]
+            self.assertEqual(total, r["total_tokens"])
+            self.assertIn([r["case"], str(session["max_turns"]), names[session["strategy"]],
+                           str(turns), str(len(calls)), str(total), session["run_id"]], rows)
+
+        for strategy, label in (("dynamic", "动态调度"), ("round-robin", "固定轮询")):
+            group = read_json(EVIDENCE / "joint" / "current" / (strategy + ".json"))
+            turns = [x["data"] for x in group["records"] if x["kind"] == "dispatch"]
+            actions = sum(t["active"] for t in turns)
+            calls = [c for event in group["history"] for c in event["calls"]]
+            self.assertIn([label, str(len(turns)), str(actions), str(len(turns) - actions),
+                           str(len(calls)), str(sum(c["inputs"] for c in calls)),
+                           str(sum(c["outputs"] for c in calls))], rows)

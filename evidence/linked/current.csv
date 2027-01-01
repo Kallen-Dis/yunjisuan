@@ -1,0 +1,65 @@
+﻿调度策略,群聊消息,单品状态,组合处理,A（件）,B（件）,C（件）,D（件）
+dynamic,华东仓盘点发现商品 B 只剩下 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 刚刚盘点，只有 40 件。,blocked,重选,282,8,110,0
+dynamic,B 库存已降为 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 的可售库存现在是 40 件。,blocked,重选,282,8,110,0
+dynamic,华东仓商品 B 最新可售库存为 40 件。,blocked,重选,282,8,110,0
+dynamic,刚盘点完，B 只剩 40 件。,blocked,重选,282,8,110,0
+dynamic,华东仓刚盘点完，商品 B 只剩 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 库存从 210 件降至 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 现在只够卖 40 件。,blocked,重选,282,8,110,0
+dynamic,华东仓盘点结果显示，B 仅剩四十件。,blocked,重选,282,8,110,0
+dynamic,商品Ｂ刚盘点完，库存仅剩４０件。,blocked,重选,282,8,110,0
+dynamic,商品 B 的库存已经下降到 40 件了。,blocked,重选,282,8,110,0
+dynamic,B 目前可售 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 库存更新为 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 刚刚清点完，只剩下 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 库存只剩 40 件，商品 A 的单件利润为 21 元。,blocked,重选,282,8,110,0
+dynamic,商品 B 只剩 40 件，别用这个数字。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件，请不要采用这个数据。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件，撤回这条消息。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件，这个数不准确。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件，消息还没确认。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件吗？,ready,保留,190,100,110,0
+dynamic,如果商品 B 只剩 40 件。,ready,保留,190,100,110,0
+dynamic,华南仓盘点发现商品 B 只剩下 40 件。,ready,保留,190,100,110,0
+dynamic,商品 B 刚刚盘点，只有 40 件吗？,ready,保留,190,100,110,0
+dynamic,商品 B 可售库存现在可能是 40 件。,ready,保留,190,100,110,0
+dynamic,商品 B 的库存从 20 件降为 40 件。,ready,保留,190,100,110,0
+dynamic,B 库存已降为 4 0 件。,ready,保留,190,100,110,0
+dynamic,B 库存已降为 -40 件。,ready,保留,190,100,110,0
+dynamic,商品 B 可售库存为 40 件。,blocked,重选,282,8,110,0
+dynamic,商品 B 刚盘点完，只有 40 件，未经核实。,ready,保留,190,100,110,0
+dynamic,商品 B 只剩 40 件，刚才说错了，实际是 210 件。,ready,保留,190,100,110,0
+round-robin,华东仓盘点发现商品 B 只剩下 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 刚刚盘点，只有 40 件。,blocked,重选,282,8,110,0
+round-robin,B 库存已降为 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 的可售库存现在是 40 件。,blocked,重选,282,8,110,0
+round-robin,华东仓商品 B 最新可售库存为 40 件。,blocked,重选,282,8,110,0
+round-robin,刚盘点完，B 只剩 40 件。,blocked,重选,282,8,110,0
+round-robin,华东仓刚盘点完，商品 B 只剩 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 库存从 210 件降至 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 现在只够卖 40 件。,blocked,重选,282,8,110,0
+round-robin,华东仓盘点结果显示，B 仅剩四十件。,blocked,重选,282,8,110,0
+round-robin,商品Ｂ刚盘点完，库存仅剩４０件。,blocked,重选,282,8,110,0
+round-robin,商品 B 的库存已经下降到 40 件了。,blocked,重选,282,8,110,0
+round-robin,B 目前可售 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 库存更新为 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 刚刚清点完，只剩下 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 库存只剩 40 件，商品 A 的单件利润为 21 元。,blocked,重选,282,8,110,0
+round-robin,商品 B 只剩 40 件，别用这个数字。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件，请不要采用这个数据。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件，撤回这条消息。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件，这个数不准确。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件，消息还没确认。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件吗？,ready,保留,190,100,110,0
+round-robin,如果商品 B 只剩 40 件。,ready,保留,190,100,110,0
+round-robin,华南仓盘点发现商品 B 只剩下 40 件。,ready,保留,190,100,110,0
+round-robin,商品 B 刚刚盘点，只有 40 件吗？,ready,保留,190,100,110,0
+round-robin,商品 B 可售库存现在可能是 40 件。,ready,保留,190,100,110,0
+round-robin,商品 B 的库存从 20 件降为 40 件。,ready,保留,190,100,110,0
+round-robin,B 库存已降为 4 0 件。,ready,保留,190,100,110,0
+round-robin,B 库存已降为 -40 件。,ready,保留,190,100,110,0
+round-robin,商品 B 可售库存为 40 件。,blocked,重选,282,8,110,0
+round-robin,商品 B 刚盘点完，只有 40 件，未经核实。,ready,保留,190,100,110,0
+round-robin,商品 B 只剩 40 件，刚才说错了，实际是 210 件。,ready,保留,190,100,110,0

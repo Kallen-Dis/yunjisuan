@@ -123,7 +123,7 @@ def main():
         check(any(x["kind"] == "event" and x["data"].get("text") == text for x in records)
               and result(records, group, text, n)[-1], text)
         check((sum(c["input_tokens"] for c in calls), sum(c["output_tokens"] for c in calls))
-              == (803, 346), "归档用量与报告不符")
+              == (803, 359), "归档用量与报告不符")
         print(strategy, "归档模型调用", len(calls), "输入", sum(c["input_tokens"] for c in calls),
               "输出", sum(c["output_tokens"] for c in calls))
     if (ROOT.parents[1] / "extensions" / "workbench.py").exists():

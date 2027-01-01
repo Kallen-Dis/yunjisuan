@@ -18,11 +18,23 @@ EVENTS = [
 ]
 
 
+def report_parent(view, strategy, budget):
+    """Rebuild the workbench settings used to collect the report sessions."""
+    base = make_parent(view, view["records"][-1]["id"], strategy, budget)
+    base.update(
+        review_policy=78, capacity_version=1, confirmed_only=5,
+        comparison_version=1, allocation_check=1, trace_version=1,
+        coordination_version=1, dispute_version=3,
+    )
+    return base
+
+
 def audit(strategy):
-    p = read_json(ROOT / f"{strategy}-parent.json")
-    r = read_json(ROOT / f"{strategy}.json")
+    folder = ROOT / "current"
+    p = read_json(folder / f"{strategy}-parent.json")
+    r = read_json(folder / f"{strategy}.json")
     require(p["strategy"] == strategy and p["output"]["sku"] == "A", "来源会话错误")
-    base = make_parent(p, p["records"][-1]["id"], strategy, 60)
+    base = report_parent(p, strategy, 60)
     require(same_value(base, r["parent"]), "来源条件或产物不匹配")
     m = Meeting(Catalog(), base)
     rules = Meeting(Catalog(), base)
@@ -71,8 +83,8 @@ def audit(strategy):
         if t["kind"] == "message":
             obj = t["data"]["value"]
             if isinstance(obj, dict) and "claimed" in obj:
-                resolutions.append((obj["claimed"], obj["verified"], obj["status"]))
-    require(resolutions == [(500, 178, "拒绝"), (400, 178, "拒绝")], "两项处置不符")
+                resolutions.append((obj["metric"], obj["claimed"], obj["verified"], obj["status"]))
+    require(resolutions == [("stock", 500, 210, "拒绝"), ("quantity", 400, 178, "拒绝")], "两项处置不符")
     require(active == 27 and m.turns == (27 if strategy == "dynamic" else 45), "调度结果不符")
     final = r["records"][-1]["data"]
     require(
@@ -84,6 +96,9 @@ def audit(strategy):
         "终稿不符",
     )
     calls = [c for h in m.history for c in h["calls"]]
+    require(len(calls) == 5 and not any(c.get("failed") for c in calls)
+            and sum(c["inputs"] for c in calls) == 597 and sum(c["outputs"] for c in calls) == 12,
+            "组合模型用量与第 8.3 节不符")
     print(
         strategy,
         "组合回合",

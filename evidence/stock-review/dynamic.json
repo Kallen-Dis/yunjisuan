@@ -104,7 +104,7 @@
     "id": "r0007",
     "kind": "session",
     "data": {
-      "run_id": "26cd186f1208",
+      "run_id": "1bfe8fdc0adf",
       "strategy": "dynamic",
       "model_mode": "local-llm",
       "model_name": "qwen2.5-0.5b-instruct",
@@ -1046,10 +1046,11 @@
           "sku": "B",
           "region": "华东",
           "count": 100,
-          "recount": true
+          "recount": true,
+          "verified": true
         }
       ],
-      "claim_policy": 14
+      "claim_policy": 19
     },
     "refs": []
   },
@@ -1071,6 +1072,22 @@
     "id": "r0047",
     "kind": "dispatch",
     "data": {
+      "check_priority": {
+        "reference": "r0041",
+        "products": [
+          "B"
+        ],
+        "inventory": [
+          1,
+          1
+        ],
+        "pricing": [
+          0,
+          1
+        ],
+        "reason": "affected",
+        "first": "inventory"
+      },
       "turn": 4,
       "phase": "after_intervention",
       "strategy": "dynamic",
@@ -1282,7 +1299,7 @@
       "status": "ok",
       "checked_summary": true,
       "input_tokens": 78,
-      "output_tokens": 22
+      "output_tokens": 35
     },
     "refs": [
       "r0056"
@@ -1320,7 +1337,7 @@
     "kind": "message",
     "data": {
       "speaker": "pricing",
-      "text": "A主张利润6元，实际利润6元，主张成立",
+      "text": "A 主张利润 6.00元，实际利润 6.00元，主张成立",
       "evidence_ids": [
         "r0056"
       ],

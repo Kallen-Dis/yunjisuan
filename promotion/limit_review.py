@@ -124,7 +124,7 @@ def replay():
         else:
             require(len(calls) == 8 and all(c["status"] == "ok" and not c["missing_results"] for c in calls), name)
         totals = tuple(sum(c[k] for c in calls) for k in ("input_tokens", "output_tokens"))
-        require(totals == ((0, 0) if name == "web" else (1085, 492)), "模型用量不符")
+        require(totals == ((0, 0) if name == "web" else (1085, 506)), "模型用量不符")
         print(name, "模型归档调用数", len(calls), "输入", totals[0], "输出", totals[1], "Token", sum(totals))
 
 
