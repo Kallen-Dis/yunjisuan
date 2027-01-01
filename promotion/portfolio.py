@@ -12,7 +12,7 @@ from .trace import Trace
 from .model import response_text
 
 # Save one version per turn so recorded decisions can be replayed exactly.
-PREFERENCE_VERSION = 58
+PREFERENCE_VERSION = 59
 GOALS = {"profit": "总利润最高", "saving": "券费最低", "balance": "单款峰值最低"}
 
 
@@ -2179,6 +2179,53 @@ def _rank_limits(text, *, expanded=False, exclusive=False):
     return blocked, consumed
 
 
+def _strict_rank_parts(text):
+    """Bind alternatives and their complement within one instruction.
+
+    Operators apply to the whole named set. Keep the original clause for
+    inventory, pricing and assortment checks; a click cannot erase them.
+    """
+    parts = _rank_parts(_rank_language(text))
+    normalized = []
+    for i, clause in enumerate(parts):
+        if re.match(r"^(?:我|本次|这次)?(?:不要求|不必|无需|不用|不一定要|不强求)(?:只|仅)", clause):
+            if not re.search(r"预算|补贴|件|款数|元|库存|参与|[A-Ea-e]", clause):
+                normalized.append(clause.replace("只看", "只选").replace("仅看", "仅选"))
+                continue
+        if not _OPTION_NAME.search(clause) or _NO_BAN.search(clause):
+            normalized.append(clause)
+            continue
+        following = parts[i + 1] if i + 1 < len(parts) else ""
+        if _RETRACT.fullmatch(following):
+            normalized.append(clause)
+            continue
+        # A denial of all other alternatives makes the named set exclusive.
+        rest = re.fullmatch(rf"{_REST}(?:一律|全部|统统|都|均|一概)*"
+                            r"(?:不予?考虑|不接受|不要|不选|不采用|一律排除|排除|拒绝)", following)
+        # A change in predicate can occur without a comma. Only supersede
+        # ranking language, never a quantity, bound or price in the same clause.
+        revision = re.search(r"(?:改成|调整为|更正为|改为|换成|决定)(?=只|仅|必须|务必)", clause)
+        if revision and _OPTION_NAME.search(clause[:revision.start()]):
+            prior = clause[:revision.start()]
+            if not re.search(r"[A-Ea-e0-9元件款]|预算|补贴|追加|库存|不|别|取消|撤回", prior):
+                clause = "最终" + clause[revision.end():]
+        first = _OPTION_NAME.search(clause)
+        head, targets = clause[:first.start()], clause[first.start():]
+        if not re.search("不|别|拒绝|撤回|取消|假定|例如|原本|原来|之前|起初|先前|上次", head):
+            op = re.search(r"(?:只(?:能|许|允许|可以)?|仅(?:能|限于?|允许)?|唯一|必须|务必|一定要)"
+                           r"(?:按照|按|看|认准|认|选定|选用|采用|考虑|接受|选取|选择|选|要|以|依据|允许|比较|用|保留|关注)*$", head)
+            if op and op[0].startswith("只要") and re.search(r"就|即可|可以|也行", targets):
+                op = None
+            if op or (rest and not re.search("除|之外|以外", clause)):
+                prefix = head[:op.start()] if op else head
+                if not re.search(r"[A-Ea-e0-9元件款]|预算|补贴|追加|库存|超过|至少|至多", prefix):
+                    clause = prefix + "只选" + targets
+                    if rest:
+                        parts[i + 1] = "其他方案不选"
+        normalized.append(clause)
+    return normalized
+
+
 def _binding_goals(text):
     """Resolve hard goal sets from the original request, independent of the vote.
 
@@ -2243,10 +2290,13 @@ def _binding_goals(text):
 def _goal_limits(text, version):
     if version < 58:
         return _rank_limits(text, expanded=version >= 56, exclusive=version >= 57)
-    blocked, directives, pending = _binding_goals(text)
-    remaining = ",".join(p for p in _rank_parts(_rank_language(text)) if p not in directives)
+    original = _rank_parts(_rank_language(text))
+    parts = _strict_rank_parts(text) if version >= 59 else original
+    blocked, directives, pending = _binding_goals(",".join(parts) if version >= 59 else text)
+    remaining = ",".join(p for p in parts if p not in directives)
     other, consumed = _rank_limits(remaining, expanded=True, exclusive=True)
-    return (set(GOALS) if pending else blocked | other), directives | consumed
+    mapped = {raw for raw, part in zip(original, parts) if part in directives | consumed}
+    return (set(GOALS) if pending else blocked | other), mapped
 
 
 def excluded_rankings(text, version):

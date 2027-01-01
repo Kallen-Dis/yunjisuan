@@ -1639,6 +1639,57 @@ class Meeting:
                     "所选方案与当前经营目标不一致，请重新核对分配。")
         record["data"]["bounds"] = bounds
 
+    def verify_choice(self, goal, target):
+        """Validate a new action against recorded inputs, not a display label."""
+        warning = choice_warning(self.req, goal, target)
+        if warning:
+            raise ValueError(warning)
+        # Replay the current stock bounds in order. A resumed older discussion
+        # may have omitted a corrected count from its recorded observations.
+        # Never rewrite archived decisions or treat a model reply as stock.
+        from .receipts import read_receipt
+        from .claims import WIDTH
+        from .stock_alerts import replaces_prior
+        area = self.parent["conditions"]["region"]
+        by_event = {obs["event"]: obs for obs in self.observations}
+        missing = set()
+        for row in self.trace.records:
+            obs = by_event.get(row["id"])
+            if obs:
+                for report in obs["reports"]:
+                    sku = report["sku"]
+                    if sku in missing and report["region"] == self.req.region:
+                        snapshot = self.stock[sku]["available"]
+                        if snapshot is not None and replaces_prior(report, obs["claims"], snapshot):
+                            missing.discard(sku)
+            if row["kind"] != "input":
+                continue
+            event = row["data"]
+            if event["kind"] == "conditions":
+                area = event["value"].get("region", area)
+            if event["kind"] != "message" or area != self.req.region:
+                continue
+            text = event["value"]
+            if "件" not in text:
+                continue
+            counts, _, _, _ = read_receipt(text, area, WIDTH)
+            for sku, n in counts.items():
+                if sku not in target["units"] or n >= target["units"][sku] + (
+                        self.req.hold if sku == self.req.held_sku else 0):
+                    continue
+                if obs and any(r["sku"] == sku and r["region"] == area and r["count"] <= n
+                               for r in obs["reports"]):
+                    continue
+                # Eligibility and scope must still match the stock parser.
+                reports = []
+                parse_message(text, self.cat, area, reports=reports)
+                if any(r["sku"] == sku and r["count"] == n for r in reports):
+                    missing.add(sku)
+        require(not missing, "商品 " + "、".join(sorted(missing)) + " 的最新可售数未计入原分配，请复点后再确认。")
+        capacity.verify_limits(target, capacity.apply_limits(self.req, self.stock, self.observations))
+        require(same_value(self.options.get(goal), target),
+                "当前分配与所选方案不一致，请重新选择。")
+
     def step(self, event, tape):
         require(not self.closed and len(self.history) < 64, "当前讨论已结束或达到存档上限")
         require(isinstance(event, dict), "操作格式无效")
@@ -1674,9 +1725,7 @@ class Meeting:
             self.options.get(data) if kind=="choose" and isinstance(data,str) else None)
         if tape.saved is None and self.req and kind in ("finish", "choose"):
             if target:
-                warning = choice_warning(self.req, data if kind == "choose" else self.goal, target)
-                if warning:
-                    raise ValueError(warning)
+                self.verify_choice(data if kind == "choose" else self.goal, target)
             elif kind == "finish" and self.options and self.req.preference:
                 reasons = [choice_warning(self.req, goal, option) for goal, option in self.options.items()]
                 if all(reasons):
@@ -1688,10 +1737,6 @@ class Meeting:
                 raise ValueError(preference_hint(guard))
             if guard and kind == "finish" and not self.explicit:
                 raise ValueError("经营目标尚未确认，请先明确选择方案。")
-        if target and tape.saved is None:
-            # Rebuild current warehouse limits from the observations before a
-            # manual choice or final approval. The displayed offer may be stale.
-            capacity.verify_limits(target, capacity.apply_limits(self.req, self.stock, self.observations))
         if target:
             blocked = sorted(set(target["units"]) & set(self.unresolved()))
             if blocked:

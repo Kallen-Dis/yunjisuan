@@ -53,7 +53,7 @@ NUMBERED_QUESTION = re.compile(
 
 # The parser version is part of new session traces. Older logs are validated
 # with exactly the clause boundaries and qualifier rules used when recorded.
-CLAIM_POLICY = 78
+CLAIM_POLICY = 79
 # A report status describes its section. A warehouse heading changes location
 # only. An explicit confirmation or a blank line ends a pending section.
 HEDGED = re.compile(
@@ -502,8 +502,63 @@ def _receipt_review(text, catalog, region, quantity, reports, coupon):
     return claims, unclear
 
 
+def _current_receipt(text, catalog, region, quantity, reports, coupon):
+    """Reconcile the input against the effective limits before storing evidence."""
+    from .receipts import completed_count, read_receipt
+    found = []
+    claims, unclear = _receipt_review(text, catalog, region, quantity, found, coupon)
+    counts, pending, counted, revisions = read_receipt(text, region, WIDTH)
+    if counts and not pending and not found and completed_count(text) != text:
+        # A completed count is eligible only if the warehouse and SKU were
+        # resolved and the ordinary parser agrees on every quantity.
+        checked = []
+        normalized = _receipt_review(completed_count(text), catalog, region, quantity, checked, coupon)
+        if checked and {r["sku"]: r["count"] for r in checked} == counts and not normalized[1]:
+            claims, unclear = normalized
+            found = checked
+    # Only a scoped correction may replace a complete earlier interpretation.
+    # Otherwise keep the earlier transaction and contradictory-count evidence.
+    if (not revisions and (found or not unclear or any(x.get("pending_sku") for x in unclear))
+            or any(c["metric"] != "stock" for c in claims)):
+        if reports is not None:
+            reports.extend(found)
+        return claims, unclear
+    if revisions:
+        replace = revisions & (counts.keys() | pending) & set(catalog.priority)
+        found = [r for r in found if r["sku"] not in replace]
+        claims = [c for c in claims if c["sku"] not in replace]
+    known = set(catalog.priority)
+    pending &= known
+    for sku, n in counts.items():
+        if sku not in known or any(r["sku"] == sku for r in found):
+            continue
+        if any(c["metric"] == "stock" and c["sku"] == sku and c["claimed"] != n for c in claims):
+            pending.add(sku)
+            continue
+        # Only a physical recount may release an existing hold. A simple
+        # declaration is an upper bound, never a new source of stock.
+        entry = dict(sku=sku, region=region, count=n, recount=sku in counted)
+        if entry["recount"]:
+            entry["verified"] = True
+        found.append(entry)
+        if not any(c["metric"] == "stock" and c["sku"] == sku for c in claims):
+            claims.append(dict(sku=sku, metric="stock", claimed=n))
+    if counts and set(counts) <= known and not pending:
+        unclear = [x for x in unclear if "地区" in x["reason"] and "不一致" in x["reason"]]
+    for sku in sorted(pending):
+        found = [r for r in found if r["sku"] != sku]
+        claims = [c for c in claims if c["sku"] != sku or c["metric"] != "stock"]
+        if not any(x.get("pending_sku") == sku for x in unclear):
+            unclear.append(dict(text=text, reason=f"商品 {sku} 的可售数不一致，请复点确认", pending_sku=sku))
+    if reports is not None:
+        reports.extend(found)
+    return claims, unclear
+
+
 def parse_message(text, catalog, region, *, policy=CLAIM_POLICY, quantity=None, reports=None, coupon=None):
     """Keep the area through a coordinated list; never infer across messages."""
+    if policy >= 79:
+        return _current_receipt(text, catalog, region, quantity, reports, coupon)
     if policy >= 78:
         return _receipt_review(text, catalog, region, quantity, reports, coupon)
     if policy >= 14:

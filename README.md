@@ -169,6 +169,7 @@ E02 将券额从 20 元提高到 35 元，最终选中 B，单件利润 21 元�
 - 若 B 的库存待核实，先重选只含库存已核实商品的方案，再追问利润和券费。模拟其他商品断供时，系统也不会把 B 当作可用货源。
 - 如果单品会话已因库存不足或数量不明暂停，组合讨论中较高的复点数不会直接解除暂停。当复点数达到单品限量时，单品页会列出该数值。核对同仓可售量后，在单品页确认复点。组合活动的额外预留不从单品可售量中扣除。
 - 运行 `python -B -m promotion.joint_check`，以[动态](evidence/joint/current/dynamic.json)和[轮询](evidence/joint/current/round-robin.json)的模型原答逐步复算。该命令按报告第 8.3 节的原始请求回放，不调用模型。新会话使用当前提示，回合数和模型用量以本次记录为准。
+- 运行 `python -B -m promotion.confirmation_check`，回放[库存复点与经营目标的确认记录](evidence/confirmation-check/README.md)，核对单品暂停与恢复、组合分配及改选结果。
 - 运行 `python -B -m promotion.intent_review`，复算[连续调整条件时的经营偏好判断](evidence/intent-review/README.md)。在同一讨论中调整预算、预留量或限量，偏好和模型请求不变时可沿用原判断，分配和金额仍按新条件计算。
 
 ## 组合促销试用

@@ -156,7 +156,7 @@ class Session:
                 if missing - pending - unresolved_recounts(data["text"], unclear, contextual=True):
                     data["partial_control"] = max(49, data.get("partial_control", 0))
                 if missing - pending and any(x.get("pending_sku") for x in unclear):
-                    data["partial_control"] = 51
+                    data["partial_control"] = CLAIM_POLICY - 27
                 if missing - pending:
                     pending.update(missing)
                     data["partial_control"] = max(18, data.get("partial_control", 0))
