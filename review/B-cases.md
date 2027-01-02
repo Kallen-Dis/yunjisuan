@@ -9,7 +9,7 @@
 | 首版 B，12 月 22 日 | [2ba948c](https://github.com/Kallen-Dis/yunjisuan/archive/2ba948cd76056f960c2e3f335e87fed7e5d6143c.zip) |
 | 旧清单引用的 B，12 月 23 日 | [0971c35](https://github.com/Kallen-Dis/yunjisuan/archive/0971c35c03226ac70df273670592ce9ddd69011a.zip) |
 | 修复前，12 月 30 日 | [a4ac31f](https://github.com/Kallen-Dis/yunjisuan/archive/a4ac31f0c7c02e120f650e81b12a99fd5d8e75a0.zip) |
-| 当前 B | [74c0616](https://github.com/Kallen-Dis/yunjisuan/archive/74c0616b9dfa32a7ae2946ae328089826c4fd892.zip) |
+| 当前 B | [1844ccf](https://github.com/Kallen-Dis/yunjisuan/archive/1844ccf1028f58ee884b483b69893f165513e739.zip) |
 
 [经营目标变更与分仓复点](https://github.com/Kallen-Dis/yunjisuan/blob/59e523613bc9fe437cbb1ea136ef993d694f269d/evidence/allocation-terms/receipt-scope.csv)另列 144 条结果，未计入四版共同运行的 24 组。
 
