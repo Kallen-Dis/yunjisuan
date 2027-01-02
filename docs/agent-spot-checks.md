@@ -22,7 +22,7 @@ python -m promotion agent inventory --offline --sku B --region 华南
 
 ## 2. 定价与利润智能体
 
-**任务**是按售价、券额、成本和单件费用计算实付价及单件利润，并判断是否达标。现场可将 `--sku` 换成 A 至 E，更换 `--coupon` 或 `--min-margin`。金额支持非负数和至多两位小数。本表固定利润底线 15 元。
+**任务**是按售价、券额、成本和单件费用计算实付价及单件利润，并判断是否达标。现场可将 `--sku` 换成 A 至 E，更换 `--coupon` 或 `--min-margin`。金额须为非负数，最多保留两位小数。本表固定利润底线为 15 元。下表各字段在 `output.rows` 下对应商品的记录中。
 
 ```powershell
 python -m promotion agent pricing --offline --sku D --coupon 20.01 --min-margin 15
@@ -47,15 +47,17 @@ python -m promotion agent planner --offline --region 华东 --coupon 35 --min-ma
 | 现场输入 | 通过条件 |
 | --- | --- |
 | 210 件 | `status=ready`，`sku=B`，`quantity=210`，`margin=2100`。B 可售 210 件，利润满足下限。 |
-| 211 件 | `status=blocked`，`sku=null`。备选项为 `alternative.sku=B`、`quantity=210`、`requires_approval=true`，E 的库存仍待核实。 |
+| 211 件 | `status=blocked`，`sku=null`。备选项为 `alternative.sku=B`、`alternative.quantity=210`、`alternative.requires_approval=true`，E 的库存仍待核实。 |
 | 200 件 | `status=ready`，`sku=B`，`quantity=200`。结论引用库存与定价的输入产物。 |
 
 这条命令只调度策划角色。从策划 `artifact_id` 追踪时，能看到两份上游产物是从文件导入的。命令读取[库存产物](../evidence/real-model/independent/inventory.json)和[定价产物](../evidence/real-model/independent/pricing.json)。核对[211 件的策划记录](../evidence/scheduling/independent/90f0ca075a03.json)，再按[210 件与群聊对照](../evidence/scheduling/handoff/README.md)查看批准缩量后的选品。
 
 ## 留存抽测记录
 
-记录实际更换的输入、预先声明的通过条件、输出分值或状态、追溯日志路径、是否通过和失败原因。复制实际输出的 `trace` 路径，用下方命令从产物开始追踪，或追加一个已知的判断 ID 精确查看。
+记录抽测输入、通过条件、实际结果和日志路径。未通过时写明哪一项与预期不符。下面以定价为例，在 PowerShell 中运行后可从产物回查售价、成本、费用和券额。
 
 ```powershell
-python -m promotion trace 'runs/agents/实际运行ID/trace.jsonl'
+$result = python -B -m promotion agent pricing --offline --sku D --coupon 20.01 --min-margin 15 | ConvertFrom-Json
+$result.output.rows.D
+python -B -m promotion trace $result.trace $result.artifact_id
 ```

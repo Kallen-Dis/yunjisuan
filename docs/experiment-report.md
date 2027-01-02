@@ -103,7 +103,7 @@ E03 的群聊消息称 A 有 500 件，建议限售 400 件。库存与履约智
 
 另用华东、华南的库存数据分别抽测 A 至 E。10 次输出均列明商品编号、区域和证据，A 至 D 的可售量正确，E 在两地均标为“待核实”。在另一组跨仓会话中，10 次模型回答均通过完整性检查。
 
-[三角色日志](../evidence/scheduling/final-check/README.md) · [换输入抽测](../evidence/scheduling/input-review/README.md) · [跨仓核查](../evidence/scheduling/message-scope/README.md)
+[三角色日志](../evidence/scheduling/independent/README.md) · [换输入抽测](../evidence/scheduling/input-review/README.md) · [跨仓核查](../evidence/scheduling/message-scope/README.md)
 
 <!-- pagebreak -->
 
@@ -431,7 +431,7 @@ B 在库 250 件，扣除锁定的 30 件和安全库存 10 件，可售 210 件
 
 第 4 节的[逐例数据](../evidence/scheduling/input-review/comparison/report.csv)见 `evidence/scheduling/input-review/comparison/`。在 traces 下按运行 ID 找到 trace.jsonl，再查结论 ID。用 Python 3.11.15 重跑，8 次运行的终稿、回合、调用和 Token 用量均一致。
 
-[独立记录](../evidence/scheduling/independent/)按日志 ID 命名，[单品和组合记录](../evidence/linked/)按会话 ID 关联。第 5.1 节用量见各例的 `metrics.json`。
+[独立记录](../evidence/scheduling/independent/)按日志 ID 命名，[单品和组合记录](../evidence/linked/README.md)按会话 ID 关联。第 5.1 节用量见各例的 `metrics.json`。
 
 ### 11.2 运行方法
 

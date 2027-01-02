@@ -17,6 +17,19 @@
 
 报告第 6.4 节用同一场活动核对两项限制。用户要求不发额外补贴时，模型回答“省钱”。[组合讨论](../evidence/linked/confirmation/sessions/joint/8361eb597fdc.json)中，含 B 的方案需额外补贴 1,000 元，[改选请求被拒绝](../evidence/linked/confirmation/dynamic.json)。B 复点可售 205 件，组合预留 32 件后可分配 173 件。回到[单品会话](../evidence/linked/confirmation/sessions/8361eb597fdc.json)时仍按 205 件核对，限量 200 件可以提交。
 
+## 从单品终稿回查两份产物
+
+报告第 2.2 节用 [E02 动态调度日志](../evidence/scheduling/input-review/comparison/traces/9e5fa75f1ab3/trace.jsonl)说明改券后的选品。以下命令在项目根目录运行，编号只对应这次归档。
+
+```powershell
+python -B -m promotion trace evidence/scheduling/input-review/comparison/traces/9e5fa75f1ab3/trace.jsonl r0065
+```
+
+终稿 `r0065` 选 B，限量 200 件。查看策划产物 `r0062` 的 `refs`，可分别查到两项依据。
+
+- 库存产物 `r0020` 沿用初稿。判断 `r0012` 引用 `stock:B:华东`，可售 250 − 30 − 10 = 210 件。
+- 定价产物 `r0056` 取代初稿的 `r0035`。判断 `r0051` 引用 `product:B` 和新券额，单件利润为 129 − 35 − 65 − 8 = 21 元。
+
 ## 容易被抽问的三个问题
 
 1. **改券后的调度顺序。** 券额是定价与策划的依赖。券额变化使这两份产物过期，库存依赖地区与商品，库存产物 ID 仍有效。
