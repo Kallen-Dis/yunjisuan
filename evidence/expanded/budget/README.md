@@ -29,4 +29,8 @@
 
 在项目根目录执行 `python -m extensions.budget`，用已保存的模型回复重新运行三个阶段，逐条比对模型请求、完整轨迹和统计结果。执行 `python -m extensions.budget --local-model $promoModelDir --out runs/budget-new` 可用配置好的本地模型实测当前版本，输出路径须为新目录。
 
-另用[原混合消息案例](../mixed/final/)检查提示调整是否影响先前结果。原记录为8次说明完整、1,512个 Token，[当前提示下重新运行](mixed/)仍为8次完整、1,484个 Token。两次均选 P00002，四条主张的处理一致。原报告附录 B.3 引用的仍是调整提示前的记录。
+## 长编号商品的混合消息
+
+同一条消息共含四项主张。[调整定价提示前](../mixed/final/7430c9f2cd5e/trace.jsonl)用 1,512 Token，[调整后](mixed/b47c78fff535/trace.jsonl)用 1,484 Token。两次运行的 8 次模型说明均完整，四项核查结果一致，最终选中 P00002，限量 200 件。
+
+在项目根目录运行 `python -m extensions.mixed --inspect evidence/expanded/budget/mixed`。从终稿 `r0092` 回查策划产物 `r0089`，再看纠偏判断 `r0087` 引用的四项处置。逐次用量见[模型请求和回复](mixed/responses.jsonl)。

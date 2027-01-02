@@ -1,6 +1,6 @@
 # 十分钟答辩演示脚本
 
-答辩前准备[正式报告](../output/pdf/experiment-report.pdf)第 4 节、第 11.1 节的主实验记录索引和[四案例实测](../evidence/scheduling/input-review/README.md)。主讲操作网页并讲业务与证据，组员演示历史复用并讲实验。老师抽测时可任选角色与输入。
+答辩前准备[正式报告](../output/pdf/experiment-report.pdf)第 4 节、第 11.1 节的主实验记录索引和[四案例逐例结果](../evidence/scheduling/input-review/comparison/report.csv)。主讲操作网页并讲业务与证据，组员演示历史复用并讲实验。老师抽测时可任选角色与输入。
 
 现场网页使用 `--offline` 运行实际的业务、调度与证据逻辑，页面标为“离线规则”。讲到模型调用和 Token 时，打开右栏已归档的 Qwen2.5 真实模型结果。各环节时间供演练参考。老师临时更换输入时，先核对实际结果，再继续下一步。
 
@@ -49,10 +49,11 @@ python -m promotion.web --offline --out $demoOut
 
 **主讲**：“券额从 20 元提高到 35 元后，A 每件利润只剩 6 元，低于 15 元的底线。定价重算后，策划改选 B。群聊里有人说 B 有 500 件，可以卖 400 件。库存助手核查了华东仓的记录，B 可售 210 件，两条主张都被拒绝，正式限量仍是 200 件。”
 
-若网页演示受阻，可用同一流程的终端入口。每次等助手输出后再录入下一行。
+若网页演示受阻，可用同一流程的终端入口。每次等助手输出后再录入下一行。演示结束后保留当前终端，以便回查本次日志。
 
 ```powershell
-python -m promotion chat --offline --strategy dynamic --interactive --out runs/defense/chat
+$chatOut = "runs/defense/chat-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+python -m promotion chat --offline --strategy dynamic --interactive --out $chatOut
 ```
 
 在 `群聊>` 依次输入三行。
@@ -67,14 +68,16 @@ B 有 500 件，活动可以卖 400 件。
 
 右侧点**证据链**，再点终稿的**库存依据**。追溯页应显示业务判断、可回查的原始记录 `stock:B:华东`，以及可售量计算 `250 − 30 − 10 = 210`。这里可看到库存与履约产物、定价与利润产物都接到了策划产物上。
 
-点**返回概览**，在**复核记录**中依次打开 B 的库存和限量主张，核对所报数值、核实结果和处置状态。也可从**纠偏依据**查看对应的业务判断及直接引用。使用终端时，可用刚生成的日志执行同样的追溯。
+点**返回概览**，在**复核记录**中依次打开 B 的库存和限量主张，核对所报数值、核实结果和处置状态。也可从**纠偏依据**查看对应的业务判断及直接引用。使用终端时，输入 `/finish` 后在同一 PowerShell 窗口运行下列命令，只查看刚才的会话。
 
 ```powershell
-$trace = Get-ChildItem -LiteralPath 'runs/defense/chat' -Filter 'trace.jsonl' -File -Recurse |
-    Sort-Object LastWriteTimeUtc -Descending |
-    Select-Object -First 1 -ExpandProperty FullName
+if (-not $chatOut) { throw '请先在本窗口运行终端群聊。' }
+$logs = @(Get-ChildItem -LiteralPath $chatOut -Filter 'trace.jsonl' -File -Recurse -ErrorAction Stop)
+if ($logs.Count -ne 1) { throw '本次目录中没有唯一的群聊日志，请核对运行目录。' }
+$trace = $logs[0].FullName
 $records = Get-Content -LiteralPath $trace -Encoding UTF8 | ForEach-Object { $_ | ConvertFrom-Json }
 $final = $records | Where-Object kind -eq 'final' | Select-Object -Last 1
+if (-not $final) { throw '本次会话尚未生成终稿，请先提交方案。' }
 $inventory = $final.data.artifact_ids.inventory
 $plan = $records | Where-Object id -eq $final.data.artifact_ids.planner
 [pscustomobject]@{
@@ -91,19 +94,21 @@ python -m promotion trace $trace $final.data.judgments.stock
 
 组员点右上**设置**，选择**动态调度＋历史复用**，保存后点**新建会话**。在新会话中用**调整优惠券**先改到 35 元，再改回 20 元，展示 A → B → A。右栏的**本轮看点**应显示 1 次历史复用。打开复用记录，核对原定价产物编号、券额、利润底线和重新选品的结果。
 
-**组员**：“同一次会话恢复到 20 元时，已有定价可以通过输入和快照校验。系统恢复该产物，再调策划。本例归档实测少一次模型调用、少 314 Token。” [改券对照原始日志](../evidence/scheduling/README.md)
+**组员**：“恢复到 20 元券时，利润底线和商品数据都没变，策划可以直接用初稿的定价结果。报告第 5.4 节的 R01 中，模型调用从 7 次减到 6 次，用量从 1,629 降到 1,357 Token，少了 272 Token。”
+
+[历史复用的四个案例](../evidence/scheduling/current/README.md) · R01 [不复用](../evidence/scheduling/current/dynamic/03bb7265384d/trace.jsonl) · [复用定价](../evidence/scheduling/current/reuse/f7457a70cf7d/trace.jsonl)。在复用记录中查找 `r0069`，它引用了初稿的定价产物 `r0035`。
 
 ## 07:35–08:30 · 真实模型对照结果
 
 组员在右栏点**策略对照**，核对“主实验 · 报告第 4 节”。展开 E02，点动态调度旁的**查看记录**，展示改券后的调度与终稿。两种策略对四个案例各跑一次，同一案例使用相同模型、输入、干预顺序和 9 回合预算。
 
-**组员**：“八次运行全部通过，每种策略各核验了 13 项关键判断。动态调度用 18 回合，固定轮询用 21 回合。轮询多出的 3 回合没有任务，也不请求模型，所以两组都调用模型 18 次，各用 4,212 Token。” [逐例记录](../evidence/scheduling/input-review/comparison/report.csv)
+**组员**：“八次运行全部通过，每种策略各核验了 13 项关键判断。动态调度用 18 回合，固定轮询用 21 回合。轮询多出的 3 回合没有任务，也不请求模型，所以两组都调用模型 18 次，各用 4,212 Token。” [第 4 节逐例数据](../evidence/scheduling/input-review/comparison/report.csv) · E02 [动态调度](../evidence/scheduling/input-review/comparison/traces/9e5fa75f1ab3/trace.jsonl) · [固定轮询](../evidence/scheduling/input-review/comparison/traces/c184fdedc656/trace.jsonl)
 
 ## 08:30–09:10 · 扩展商品的纠偏验证
 
-组员打开[长编号商品测试记录](../evidence/expanded/README.md)。终端运行 `python -m extensions.mixed --inspect evidence/expanded/mixed/final`，展示真实模型归档的复核结果。现场不重新加载模型。
+组员打开[长编号商品群聊](../evidence/expanded/budget/mixed/b47c78fff535/trace.jsonl)，在终端运行 `python -m extensions.mixed --inspect evidence/expanded/budget/mixed`，核对四条主张的处理结果。此命令读取归档，不重新加载模型。
 
-**组员**：“把商品编号换成字母加五位数字，系统逐项核对库存、限量和利润。可售 210 件属实，211 件限量超过库存，利润少报了一分钱，另一款商品的库存缺失也不能当成零。8 次模型说明均通过完整性检查，限量仍为 200 件。” [原始记录与复测](../evidence/expanded/README.md)
+**组员**：“把商品编号换成字母加五位数字，系统逐项核对库存、限量和利润。可售 210 件属实，211 件限量超过库存，利润少报了一分钱，另一款商品的库存缺失也不能当成零。8 次模型说明均通过完整性检查，限量仍为 200 件。” [模型请求与回复](../evidence/expanded/budget/mixed/responses.jsonl) · [核验说明](../evidence/expanded/budget/README.md)
 
 ## 09:10–10:00 · 总结与追问
 
@@ -120,7 +125,7 @@ python -m promotion trace $trace $final.data.judgments.stock
 ## 现场追问
 
 - **模型的作用。** 单品群聊中，模型根据已核验摘要生成带引用的说明。组合讨论还可以由模型判断用户更重视利润、券费还是分散供货。即使模型给出了建议，程序也会核对库存、利润和预算，最后由用户确认组合。
-- **调度与模型用量。** 报告第 4 节比较同一版本的调度策略，第 5.4 节单独比较历史复用。早期记录每种策略 5,492 Token，与主实验的 4,212 Token 相差 23.3%，这部分来自版本变化，不能计入动态调度相对轮询的收益。
+- **调度与模型用量。** 第 4 节的固定轮询多出 3 个空转回合，空转时不请求模型，所以两组各用 4,212 Token。第 5.4 节的 R01 恢复了原券额，复用初稿定价才省下一次调用。该节四个案例合计从 6,557 降至 5,712 Token，节省 845 Token。
 - **不同案例的选品。** 现场群聊先改券，再核查库存，终稿选 B。主实验 E03 直接核查错误库存，券额仍然是 20 元，终稿选 A。两者的限量都是 200 件。
 - **商品 E 的库存。** 库存表缺少记录时只能标为待核实。切换地区后，旧记录保留在日志里，当前选品以新地区的库存证据为准。
 
@@ -138,16 +143,18 @@ python -m promotion trace $trace $final.data.judgments.stock
 - 07:35–07:55　展示报告第 4 节，单品主对照共少 3 个空转回合，两边模型用量相同。
 - 07:55–08:20　从默认单品初稿点“组合协作”。目标改为 400 件，最多 3 款，B 追加券 10 元，券费预算 9,000 元，预留商品选 B，预留 32 件。策划初稿给 B 分配 210 件，超出可供量 32 件，券费超支 1,100 元。展示库存和定价的复核意见，核对利润最高方案中 B 的分配量已降至 100 件。
 - 08:20–08:40　发送“仓库说B还剩五百件，先按四百件卖吧”。可用量只有 178 件，两项主张各自留下处置记录。
-- 08:40–09:10　换华南并取消额外预留，展示暂停结果。将上架款数上限改为 4，预算不变。选择**券费最低**，核对 400 件、8,400 元券费和 9,580 元预计利润，点**确认组合**。切回单品会话。模型偏好分流可用[实测记录](../evidence/joint/dynamic.json)说明。
+- 08:40–09:10　换华南并取消额外预留，展示暂停结果。将上架款数上限改为 4，预算不变。选择**券费最低**，核对 400 件、8,400 元券费和 9,580 元预计利润，点**确认组合**。切回单品会话。
 
-报告第 8.3 节的完整流程还包含两次经营偏好输入，组合回合上限设为 60。动态调度用 27 回合，固定轮询用 45 回合。现场省略这两次输入时，按实际记录说明回合数。
+报告第 8.3 节的组合讨论上限为 60 回合。选定方案前还依次输入了“想尽可能多挣点”和“希望这批货匀着卖”。[动态调度](../evidence/joint/current/dynamic.json)中，`r0092` 和 `r0101` 分别记录了利润优先、分散供货两项建议。完整讨论用 27 回合，[固定轮询](../evidence/joint/current/round-robin.json)用 45 回合。现场省略这两次输入时，按实际回合数说明。
 
 ### 复点操作备查
+
+[报告第 6.2 节与第 9.1 节的复点记录](../evidence/stock-review/recount.json.gz)为压缩文件，下载解压后查看。
 
 在基础五款场景新建会话，使用华东仓、限量 200 件、最低单件利润 15 元和 24 回合。将优惠券由 20 元调到 35 元，选品应从 A 变为 B。
 
 1. 发送“华东仓刚盘点完，商品 B 只剩 100 件。”此时暂停发布。保留当前会话，先不要点“结束并保存”。
-2. 在暂停提示下核对华东仓和商品 B，填入 205，点击“确认复点”。也可以发送“华东仓商品 B 复点后可售 205 件。”两种操作都由库存助手核查。此时 200 件的方案恢复可提交，库存表仍为 210 件。
+2. 在暂停提示下核对华东仓和商品 B，填入 205，点击“确认复点”。也可以发送“华东仓商品 B 复点后可售 205 件。”两种操作都由库存助手核查。复点上限为 205 件，200 件的方案可以提交。库存表仍保留账面数 210 件。
 3. 将限量提高到 206 件，核对缺口为 1 件。再改为 211 件，确认备选限量为 205 件。批准缩量并提交，重新打开归档核对结果。
 
 仅填写已经核实的可售件数。复点数低于活动限量时继续暂停，超过账面上限时先核对库存记录。回合耗尽后需保存并新建会话。

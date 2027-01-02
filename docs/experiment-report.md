@@ -408,7 +408,7 @@ B 在库 250 件，扣除锁定的 30 件和安全库存 10 件，可售 210 件
 | 协作身份 | 贡献与证据 |
 | --- | --- |
 | Kallen-Dis | 系统与网页演示、启动说明、独立抽测与对照实验、报告整合、答辩脚本和演示验证。 |
-| ctasr | 在另一台设备上独立验收，完善历史复用、群聊核查、模型回答校验、会话恢复和界面交互，整理对照实验与运行日志。[独立验收](https://github.com/Kallen-Dis/yunjisuan/pull/1) · [调度实验记录](../evidence/scheduling/README.md) |
+| ctasr | 在另一台设备上独立验收，完善历史复用、群聊核查、模型回答校验、会话恢复和界面交互，整理对照实验与运行日志。[独立验收](https://github.com/Kallen-Dis/yunjisuan/pull/1) · [调度实验记录](../evidence/scheduling/current/README.md) |
 
 场景设计和评测依据课程《期末大作业任务书》。模型见 [Qwen 官方模型卡](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)，使用 PyTorch 和 Transformers 在本地推理。模拟数据、测试案例、调度器和界面均随项目提供。
 

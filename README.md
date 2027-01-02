@@ -59,7 +59,7 @@ python -B -m promotion compare --offline
 
 四个案例分别运行动态调度和固定轮询，共 8 次。打开 `runs/experiments/` 下本次生成的目录，查看 `report.csv` 的 `passed` 列。E01 正常选 A，E02 改券后选 B，E03 驳回错误库存后保留 A，E04 换仓后因供货不足暂停。E04 按预期暂停也算通过。
 
-离线模式不调用模型，不能用它测量 Token。网页的策略对照显示[已保存的实验结果](evidence/final-submission/README.md)。[进阶运行示例](docs/advanced-examples.md)列出了各实验的起始条件、操作、预期结果和原始记录。
+离线模式不调用模型，不能用它测量 Token。网页的策略对照显示[报告第 4 节的四案例实测结果](evidence/scheduling/input-review/comparison/report.csv)。[进阶运行示例](docs/advanced-examples.md)列出了各实验的起始条件、操作、预期结果和原始记录。
 
 ## 接入大模型
 
