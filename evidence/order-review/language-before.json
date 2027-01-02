@@ -1,0 +1,322 @@
+[
+ {
+  "input": "华东仓反馈，商品 B 的库存只剩下 40 件了。",
+  "expected": [
+   40
+  ],
+  "actual": [
+   40
+  ],
+  "matches": true,
+  "reasons": []
+ },
+ {
+  "input": "华东仓刚查了一下，B 还剩 40 件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚查过，B 目前只剩四十件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "刚问了华东仓，B 现在只有 40 件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓说，B 还能卖 40 件。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚确认，B 库存只剩 40 件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓回复：B 实际可售 40 件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓反馈，商品 B 的库存只剩 40 件，刚才报错了。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "原值已撤回，更正内容不明确，请补充商品、指标和数值"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，先别按这个数算。",
+  "expected": [],
+  "actual": [
+   40
+  ],
+  "matches": false,
+  "reasons": []
+ },
+ {
+  "input": "华东仓说，B 只剩 40 件吗？",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，消息还没确认。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "消息注明尚未核实，未作为事实采纳"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，先不要采纳。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "用户已撤回该数值，未将其用于分配"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，预计明天到货 200 件。",
+  "expected": [
+   40
+  ],
+  "actual": [
+   40
+  ],
+  "matches": true,
+  "reasons": [
+   "消息注明尚未核实，未作为事实采纳"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，我说错了，是 80 件。",
+  "expected": [
+   80
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "原值已撤回，更正内容不明确，请补充商品、指标和数值",
+   "请用肯定陈述写明商品、指标和数值"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，具体数量待确认。",
+  "expected": [],
+  "actual": [
+   40
+  ],
+  "matches": false,
+  "reasons": []
+ },
+ {
+  "input": "B 现在剩 40 件左右。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请用肯定陈述写明商品、指标和数值"
+  ]
+ },
+ {
+  "input": "B 只剩40件，应该吧。",
+  "expected": [],
+  "actual": [
+   40
+  ],
+  "matches": false,
+  "reasons": []
+ },
+ {
+  "input": "华东仓反馈，B库存40件，华南仓反馈，B库存80件。",
+  "expected": [
+   40
+  ],
+  "actual": [
+   40
+  ],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓回复，B 库存四十件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓反馈，商品 B 有四十件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": []
+ },
+ {
+  "input": "华东仓反馈，B 只剩 40 件，我说错了，是 80 件，具体数量待确认。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "原值已撤回，更正内容不明确，请补充商品、指标和数值",
+   "请用肯定陈述写明商品、指标和数值"
+  ]
+ },
+ {
+  "input": "华东仓确认，商品 B 可售四十件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华南仓确认，商品 B 可售四十件。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓说，B 现在只有 40 件，不过我不太确定。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓说，商品 B 的库存是 40 件。",
+  "expected": [
+   40
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚查过，B只剩40件，实际数量还没核实。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚确认，B库存40件，是不是？",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓回复，B 只剩40件，具体数量待核实。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚查过，B 只剩 0 件。",
+  "expected": [
+   0
+  ],
+  "actual": [],
+  "matches": false,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓刚查过，B 库存 40 件，先不要按这个数来分配。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ },
+ {
+  "input": "华东仓反馈，B 库存 40 件，可能记错了。",
+  "expected": [],
+  "actual": [
+   40
+  ],
+  "matches": false,
+  "reasons": []
+ },
+ {
+  "input": "华东仓回复，B 库存尚不确定。",
+  "expected": [],
+  "actual": [],
+  "matches": true,
+  "reasons": [
+   "请明确单一活动地区"
+  ]
+ }
+]

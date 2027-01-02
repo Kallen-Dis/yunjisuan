@@ -1,0 +1,512 @@
+[
+  {
+    "case": "R03",
+    "strategy": "round-robin",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "region": "华南",
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "region": "华东",
+          "coupon": 2000
+        }
+      }
+    ],
+    "winners": "A-A",
+    "resolutions": []
+  },
+  {
+    "case": "R03",
+    "strategy": "dynamic",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "region": "华南",
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "region": "华东",
+          "coupon": 2000
+        }
+      }
+    ],
+    "winners": "A-A",
+    "resolutions": []
+  },
+  {
+    "case": "R03",
+    "strategy": "rotation-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "region": "华南",
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "region": "华东",
+          "coupon": 2000
+        }
+      }
+    ],
+    "winners": "A-A",
+    "resolutions": []
+  },
+  {
+    "case": "R03",
+    "strategy": "dynamic-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "region": "华南",
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "region": "华东",
+          "coupon": 2000
+        }
+      }
+    ],
+    "winners": "A-A",
+    "resolutions": []
+  },
+  {
+    "case": "R03",
+    "strategy": "reuse",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "region": "华南",
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "region": "华东",
+          "coupon": 2000
+        }
+      }
+    ],
+    "winners": "A-A",
+    "resolutions": []
+  },
+  {
+    "case": "R05",
+    "strategy": "round-robin",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2200
+        }
+      }
+    ],
+    "winners": "ABB",
+    "resolutions": []
+  },
+  {
+    "case": "R05",
+    "strategy": "dynamic",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2200
+        }
+      }
+    ],
+    "winners": "ABB",
+    "resolutions": []
+  },
+  {
+    "case": "R05",
+    "strategy": "rotation-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2200
+        }
+      }
+    ],
+    "winners": "ABB",
+    "resolutions": []
+  },
+  {
+    "case": "R05",
+    "strategy": "dynamic-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2200
+        }
+      }
+    ],
+    "winners": "ABB",
+    "resolutions": []
+  },
+  {
+    "case": "R05",
+    "strategy": "reuse",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2200
+        }
+      }
+    ],
+    "winners": "ABB",
+    "resolutions": []
+  },
+  {
+    "case": "R08",
+    "strategy": "round-robin",
+    "budget": 15,
+    "events": [
+      {
+        "type": "message",
+        "message": "A 有 300 件，活动可以卖 400 件。"
+      }
+    ],
+    "winners": "AA",
+    "resolutions": [
+      [
+        "A",
+        "stock",
+        300,
+        300,
+        "verified"
+      ],
+      [
+        "A",
+        "quantity",
+        400,
+        300,
+        "rejected"
+      ]
+    ]
+  },
+  {
+    "case": "R08",
+    "strategy": "dynamic",
+    "budget": 15,
+    "events": [
+      {
+        "type": "message",
+        "message": "A 有 300 件，活动可以卖 400 件。"
+      }
+    ],
+    "winners": "AA",
+    "resolutions": [
+      [
+        "A",
+        "stock",
+        300,
+        300,
+        "verified"
+      ],
+      [
+        "A",
+        "quantity",
+        400,
+        300,
+        "rejected"
+      ]
+    ]
+  },
+  {
+    "case": "R08",
+    "strategy": "rotation-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "message",
+        "message": "A 有 300 件，活动可以卖 400 件。"
+      }
+    ],
+    "winners": "AA",
+    "resolutions": [
+      [
+        "A",
+        "stock",
+        300,
+        300,
+        "verified"
+      ],
+      [
+        "A",
+        "quantity",
+        400,
+        300,
+        "rejected"
+      ]
+    ]
+  },
+  {
+    "case": "R08",
+    "strategy": "dynamic-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "message",
+        "message": "A 有 300 件，活动可以卖 400 件。"
+      }
+    ],
+    "winners": "AA",
+    "resolutions": [
+      [
+        "A",
+        "stock",
+        300,
+        300,
+        "verified"
+      ],
+      [
+        "A",
+        "quantity",
+        400,
+        300,
+        "rejected"
+      ]
+    ]
+  },
+  {
+    "case": "R08",
+    "strategy": "reuse",
+    "budget": 15,
+    "events": [
+      {
+        "type": "message",
+        "message": "A 有 300 件，活动可以卖 400 件。"
+      }
+    ],
+    "winners": "AA",
+    "resolutions": [
+      [
+        "A",
+        "stock",
+        300,
+        300,
+        "verified"
+      ],
+      [
+        "A",
+        "quantity",
+        400,
+        300,
+        "rejected"
+      ]
+    ]
+  },
+  {
+    "case": "F01",
+    "strategy": "round-robin",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2101,
+          "quantity": 211
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "min_margin": 2100
+        }
+      }
+    ],
+    "winners": "AB-A",
+    "resolutions": []
+  },
+  {
+    "case": "F01",
+    "strategy": "dynamic",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2101,
+          "quantity": 211
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "min_margin": 2100
+        }
+      }
+    ],
+    "winners": "AB-A",
+    "resolutions": []
+  },
+  {
+    "case": "F01",
+    "strategy": "rotation-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2101,
+          "quantity": 211
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "min_margin": 2100
+        }
+      }
+    ],
+    "winners": "AB-A",
+    "resolutions": []
+  },
+  {
+    "case": "F01",
+    "strategy": "dynamic-history",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2101,
+          "quantity": 211
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "min_margin": 2100
+        }
+      }
+    ],
+    "winners": "AB-A",
+    "resolutions": []
+  },
+  {
+    "case": "F01",
+    "strategy": "reuse",
+    "budget": 15,
+    "events": [
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 3500
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "coupon": 2000,
+          "min_margin": 2101,
+          "quantity": 211
+        }
+      },
+      {
+        "type": "update",
+        "changes": {
+          "min_margin": 2100
+        }
+      }
+    ],
+    "winners": "AB-A",
+    "resolutions": []
+  }
+]

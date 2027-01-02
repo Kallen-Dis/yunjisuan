@@ -1,0 +1,5696 @@
+[
+ {
+  "index": 0,
+  "quantity": 1,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "plan": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 0,
+  "quantity": 1,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "plan": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 1,
+  "quantity": 1,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "plan": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 1,
+  "quantity": 1,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "plan": {
+   "units": {
+    "C": 1
+   },
+   "quantity": 1,
+   "profit": 3700,
+   "spend": 2000,
+   "peak": 1
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 2,
+  "quantity": 2,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 2
+   },
+   "quantity": 2,
+   "profit": 7400,
+   "spend": 4000,
+   "peak": 2
+  },
+  "plan": {
+   "units": {
+    "C": 2
+   },
+   "quantity": 2,
+   "profit": 7400,
+   "spend": 4000,
+   "peak": 2
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 2,
+  "quantity": 2,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 2
+   },
+   "quantity": 2,
+   "profit": 7400,
+   "spend": 4000,
+   "peak": 2
+  },
+  "plan": {
+   "units": {
+    "C": 2
+   },
+   "quantity": 2,
+   "profit": 7400,
+   "spend": 4000,
+   "peak": 2
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 3,
+  "quantity": 4,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 4
+   },
+   "quantity": 4,
+   "profit": 14800,
+   "spend": 8000,
+   "peak": 4
+  },
+  "plan": {
+   "units": {
+    "C": 4
+   },
+   "quantity": 4,
+   "profit": 14800,
+   "spend": 8000,
+   "peak": 4
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 3,
+  "quantity": 4,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 4
+   },
+   "quantity": 4,
+   "profit": 14800,
+   "spend": 8000,
+   "peak": 4
+  },
+  "plan": {
+   "units": {
+    "C": 4
+   },
+   "quantity": 4,
+   "profit": 14800,
+   "spend": 8000,
+   "peak": 4
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 4,
+  "quantity": 6,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 6
+   },
+   "quantity": 6,
+   "profit": 22200,
+   "spend": 12000,
+   "peak": 6
+  },
+  "plan": {
+   "units": {
+    "C": 6
+   },
+   "quantity": 6,
+   "profit": 22200,
+   "spend": 12000,
+   "peak": 6
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 4,
+  "quantity": 6,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 6
+   },
+   "quantity": 6,
+   "profit": 22200,
+   "spend": 12000,
+   "peak": 6
+  },
+  "plan": {
+   "units": {
+    "C": 6
+   },
+   "quantity": 6,
+   "profit": 22200,
+   "spend": 12000,
+   "peak": 6
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 5,
+  "quantity": 9,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 9
+   },
+   "quantity": 9,
+   "profit": 33300,
+   "spend": 18000,
+   "peak": 9
+  },
+  "plan": {
+   "units": {
+    "C": 9
+   },
+   "quantity": 9,
+   "profit": 33300,
+   "spend": 18000,
+   "peak": 9
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 5,
+  "quantity": 9,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 9
+   },
+   "quantity": 9,
+   "profit": 33300,
+   "spend": 18000,
+   "peak": 9
+  },
+  "plan": {
+   "units": {
+    "C": 9
+   },
+   "quantity": 9,
+   "profit": 33300,
+   "spend": 18000,
+   "peak": 9
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 6,
+  "quantity": 12,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 12
+   },
+   "quantity": 12,
+   "profit": 44400,
+   "spend": 24000,
+   "peak": 12
+  },
+  "plan": {
+   "units": {
+    "C": 12
+   },
+   "quantity": 12,
+   "profit": 44400,
+   "spend": 24000,
+   "peak": 12
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 6,
+  "quantity": 12,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 12
+   },
+   "quantity": 12,
+   "profit": 44400,
+   "spend": 24000,
+   "peak": 12
+  },
+  "plan": {
+   "units": {
+    "C": 12
+   },
+   "quantity": 12,
+   "profit": 44400,
+   "spend": 24000,
+   "peak": 12
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 7,
+  "quantity": 14,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 14
+   },
+   "quantity": 14,
+   "profit": 51800,
+   "spend": 28000,
+   "peak": 14
+  },
+  "plan": {
+   "units": {
+    "C": 14
+   },
+   "quantity": 14,
+   "profit": 51800,
+   "spend": 28000,
+   "peak": 14
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 7,
+  "quantity": 14,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 14
+   },
+   "quantity": 14,
+   "profit": 51800,
+   "spend": 28000,
+   "peak": 14
+  },
+  "plan": {
+   "units": {
+    "C": 14
+   },
+   "quantity": 14,
+   "profit": 51800,
+   "spend": 28000,
+   "peak": 14
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 8,
+  "quantity": 18,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 18
+   },
+   "quantity": 18,
+   "profit": 66600,
+   "spend": 36000,
+   "peak": 18
+  },
+  "plan": {
+   "units": {
+    "C": 18
+   },
+   "quantity": 18,
+   "profit": 66600,
+   "spend": 36000,
+   "peak": 18
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 8,
+  "quantity": 18,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 18
+   },
+   "quantity": 18,
+   "profit": 66600,
+   "spend": 36000,
+   "peak": 18
+  },
+  "plan": {
+   "units": {
+    "C": 18
+   },
+   "quantity": 18,
+   "profit": 66600,
+   "spend": 36000,
+   "peak": 18
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 9,
+  "quantity": 21,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 21
+   },
+   "quantity": 21,
+   "profit": 77700,
+   "spend": 42000,
+   "peak": 21
+  },
+  "plan": {
+   "units": {
+    "C": 21
+   },
+   "quantity": 21,
+   "profit": 77700,
+   "spend": 42000,
+   "peak": 21
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 9,
+  "quantity": 21,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 21
+   },
+   "quantity": 21,
+   "profit": 77700,
+   "spend": 42000,
+   "peak": 21
+  },
+  "plan": {
+   "units": {
+    "C": 21
+   },
+   "quantity": 21,
+   "profit": 77700,
+   "spend": 42000,
+   "peak": 21
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 10,
+  "quantity": 24,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 24
+   },
+   "quantity": 24,
+   "profit": 88800,
+   "spend": 48000,
+   "peak": 24
+  },
+  "plan": {
+   "units": {
+    "C": 24
+   },
+   "quantity": 24,
+   "profit": 88800,
+   "spend": 48000,
+   "peak": 24
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 10,
+  "quantity": 24,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 24
+   },
+   "quantity": 24,
+   "profit": 88800,
+   "spend": 48000,
+   "peak": 24
+  },
+  "plan": {
+   "units": {
+    "C": 24
+   },
+   "quantity": 24,
+   "profit": 88800,
+   "spend": 48000,
+   "peak": 24
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 11,
+  "quantity": 27,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 27
+   },
+   "quantity": 27,
+   "profit": 99900,
+   "spend": 54000,
+   "peak": 27
+  },
+  "plan": {
+   "units": {
+    "C": 27
+   },
+   "quantity": 27,
+   "profit": 99900,
+   "spend": 54000,
+   "peak": 27
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 11,
+  "quantity": 27,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 27
+   },
+   "quantity": 27,
+   "profit": 99900,
+   "spend": 54000,
+   "peak": 27
+  },
+  "plan": {
+   "units": {
+    "C": 27
+   },
+   "quantity": 27,
+   "profit": 99900,
+   "spend": 54000,
+   "peak": 27
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 12,
+  "quantity": 31,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 31
+   },
+   "quantity": 31,
+   "profit": 114700,
+   "spend": 62000,
+   "peak": 31
+  },
+  "plan": {
+   "units": {
+    "C": 31
+   },
+   "quantity": 31,
+   "profit": 114700,
+   "spend": 62000,
+   "peak": 31
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 12,
+  "quantity": 31,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 31
+   },
+   "quantity": 31,
+   "profit": 114700,
+   "spend": 62000,
+   "peak": 31
+  },
+  "plan": {
+   "units": {
+    "C": 31
+   },
+   "quantity": 31,
+   "profit": 114700,
+   "spend": 62000,
+   "peak": 31
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 13,
+  "quantity": 34,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 34
+   },
+   "quantity": 34,
+   "profit": 125800,
+   "spend": 68000,
+   "peak": 34
+  },
+  "plan": {
+   "units": {
+    "C": 34
+   },
+   "quantity": 34,
+   "profit": 125800,
+   "spend": 68000,
+   "peak": 34
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 13,
+  "quantity": 34,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 34
+   },
+   "quantity": 34,
+   "profit": 125800,
+   "spend": 68000,
+   "peak": 34
+  },
+  "plan": {
+   "units": {
+    "C": 34
+   },
+   "quantity": 34,
+   "profit": 125800,
+   "spend": 68000,
+   "peak": 34
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 14,
+  "quantity": 37,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 37
+   },
+   "quantity": 37,
+   "profit": 136900,
+   "spend": 74000,
+   "peak": 37
+  },
+  "plan": {
+   "units": {
+    "C": 37
+   },
+   "quantity": 37,
+   "profit": 136900,
+   "spend": 74000,
+   "peak": 37
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 14,
+  "quantity": 37,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 37
+   },
+   "quantity": 37,
+   "profit": 136900,
+   "spend": 74000,
+   "peak": 37
+  },
+  "plan": {
+   "units": {
+    "C": 37
+   },
+   "quantity": 37,
+   "profit": 136900,
+   "spend": 74000,
+   "peak": 37
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 15,
+  "quantity": 41,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 41
+   },
+   "quantity": 41,
+   "profit": 151700,
+   "spend": 82000,
+   "peak": 41
+  },
+  "plan": {
+   "units": {
+    "C": 41
+   },
+   "quantity": 41,
+   "profit": 151700,
+   "spend": 82000,
+   "peak": 41
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 15,
+  "quantity": 41,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 41
+   },
+   "quantity": 41,
+   "profit": 151700,
+   "spend": 82000,
+   "peak": 41
+  },
+  "plan": {
+   "units": {
+    "C": 41
+   },
+   "quantity": 41,
+   "profit": 151700,
+   "spend": 82000,
+   "peak": 41
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 16,
+  "quantity": 45,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 45
+   },
+   "quantity": 45,
+   "profit": 166500,
+   "spend": 90000,
+   "peak": 45
+  },
+  "plan": {
+   "units": {
+    "C": 45
+   },
+   "quantity": 45,
+   "profit": 166500,
+   "spend": 90000,
+   "peak": 45
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 16,
+  "quantity": 45,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 45
+   },
+   "quantity": 45,
+   "profit": 166500,
+   "spend": 90000,
+   "peak": 45
+  },
+  "plan": {
+   "units": {
+    "C": 45
+   },
+   "quantity": 45,
+   "profit": 166500,
+   "spend": 90000,
+   "peak": 45
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 17,
+  "quantity": 48,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 48
+   },
+   "quantity": 48,
+   "profit": 177600,
+   "spend": 96000,
+   "peak": 48
+  },
+  "plan": {
+   "units": {
+    "C": 48
+   },
+   "quantity": 48,
+   "profit": 177600,
+   "spend": 96000,
+   "peak": 48
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 17,
+  "quantity": 48,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 48
+   },
+   "quantity": 48,
+   "profit": 177600,
+   "spend": 96000,
+   "peak": 48
+  },
+  "plan": {
+   "units": {
+    "C": 48
+   },
+   "quantity": 48,
+   "profit": 177600,
+   "spend": 96000,
+   "peak": 48
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 18,
+  "quantity": 50,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 50
+   },
+   "quantity": 50,
+   "profit": 185000,
+   "spend": 100000,
+   "peak": 50
+  },
+  "plan": {
+   "units": {
+    "C": 50
+   },
+   "quantity": 50,
+   "profit": 185000,
+   "spend": 100000,
+   "peak": 50
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 18,
+  "quantity": 50,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 50
+   },
+   "quantity": 50,
+   "profit": 185000,
+   "spend": 100000,
+   "peak": 50
+  },
+  "plan": {
+   "units": {
+    "C": 50
+   },
+   "quantity": 50,
+   "profit": 185000,
+   "spend": 100000,
+   "peak": 50
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 19,
+  "quantity": 53,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 53
+   },
+   "quantity": 53,
+   "profit": 196100,
+   "spend": 106000,
+   "peak": 53
+  },
+  "plan": {
+   "units": {
+    "C": 53
+   },
+   "quantity": 53,
+   "profit": 196100,
+   "spend": 106000,
+   "peak": 53
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 19,
+  "quantity": 53,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 53
+   },
+   "quantity": 53,
+   "profit": 196100,
+   "spend": 106000,
+   "peak": 53
+  },
+  "plan": {
+   "units": {
+    "C": 53
+   },
+   "quantity": 53,
+   "profit": 196100,
+   "spend": 106000,
+   "peak": 53
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 20,
+  "quantity": 56,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 56
+   },
+   "quantity": 56,
+   "profit": 207200,
+   "spend": 112000,
+   "peak": 56
+  },
+  "plan": {
+   "units": {
+    "C": 56
+   },
+   "quantity": 56,
+   "profit": 207200,
+   "spend": 112000,
+   "peak": 56
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 20,
+  "quantity": 56,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 56
+   },
+   "quantity": 56,
+   "profit": 207200,
+   "spend": 112000,
+   "peak": 56
+  },
+  "plan": {
+   "units": {
+    "C": 56
+   },
+   "quantity": 56,
+   "profit": 207200,
+   "spend": 112000,
+   "peak": 56
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 21,
+  "quantity": 60,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 60
+   },
+   "quantity": 60,
+   "profit": 222000,
+   "spend": 120000,
+   "peak": 60
+  },
+  "plan": {
+   "units": {
+    "C": 60
+   },
+   "quantity": 60,
+   "profit": 222000,
+   "spend": 120000,
+   "peak": 60
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 21,
+  "quantity": 60,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 60
+   },
+   "quantity": 60,
+   "profit": 222000,
+   "spend": 120000,
+   "peak": 60
+  },
+  "plan": {
+   "units": {
+    "C": 60
+   },
+   "quantity": 60,
+   "profit": 222000,
+   "spend": 120000,
+   "peak": 60
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 22,
+  "quantity": 62,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 62
+   },
+   "quantity": 62,
+   "profit": 229400,
+   "spend": 124000,
+   "peak": 62
+  },
+  "plan": {
+   "units": {
+    "C": 62
+   },
+   "quantity": 62,
+   "profit": 229400,
+   "spend": 124000,
+   "peak": 62
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 22,
+  "quantity": 62,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 62
+   },
+   "quantity": 62,
+   "profit": 229400,
+   "spend": 124000,
+   "peak": 62
+  },
+  "plan": {
+   "units": {
+    "C": 62
+   },
+   "quantity": 62,
+   "profit": 229400,
+   "spend": 124000,
+   "peak": 62
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 23,
+  "quantity": 65,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 65
+   },
+   "quantity": 65,
+   "profit": 240500,
+   "spend": 130000,
+   "peak": 65
+  },
+  "plan": {
+   "units": {
+    "C": 65
+   },
+   "quantity": 65,
+   "profit": 240500,
+   "spend": 130000,
+   "peak": 65
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 23,
+  "quantity": 65,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 65
+   },
+   "quantity": 65,
+   "profit": 240500,
+   "spend": 130000,
+   "peak": 65
+  },
+  "plan": {
+   "units": {
+    "C": 65
+   },
+   "quantity": 65,
+   "profit": 240500,
+   "spend": 130000,
+   "peak": 65
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 24,
+  "quantity": 68,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 68
+   },
+   "quantity": 68,
+   "profit": 251600,
+   "spend": 136000,
+   "peak": 68
+  },
+  "plan": {
+   "units": {
+    "C": 68
+   },
+   "quantity": 68,
+   "profit": 251600,
+   "spend": 136000,
+   "peak": 68
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 24,
+  "quantity": 68,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 68
+   },
+   "quantity": 68,
+   "profit": 251600,
+   "spend": 136000,
+   "peak": 68
+  },
+  "plan": {
+   "units": {
+    "C": 68
+   },
+   "quantity": 68,
+   "profit": 251600,
+   "spend": 136000,
+   "peak": 68
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 25,
+  "quantity": 71,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 71
+   },
+   "quantity": 71,
+   "profit": 262700,
+   "spend": 142000,
+   "peak": 71
+  },
+  "plan": {
+   "units": {
+    "C": 71
+   },
+   "quantity": 71,
+   "profit": 262700,
+   "spend": 142000,
+   "peak": 71
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 25,
+  "quantity": 71,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 71
+   },
+   "quantity": 71,
+   "profit": 262700,
+   "spend": 142000,
+   "peak": 71
+  },
+  "plan": {
+   "units": {
+    "C": 71
+   },
+   "quantity": 71,
+   "profit": 262700,
+   "spend": 142000,
+   "peak": 71
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 26,
+  "quantity": 73,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 73
+   },
+   "quantity": 73,
+   "profit": 270100,
+   "spend": 146000,
+   "peak": 73
+  },
+  "plan": {
+   "units": {
+    "C": 73
+   },
+   "quantity": 73,
+   "profit": 270100,
+   "spend": 146000,
+   "peak": 73
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 26,
+  "quantity": 73,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 73
+   },
+   "quantity": 73,
+   "profit": 270100,
+   "spend": 146000,
+   "peak": 73
+  },
+  "plan": {
+   "units": {
+    "C": 73
+   },
+   "quantity": 73,
+   "profit": 270100,
+   "spend": 146000,
+   "peak": 73
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 27,
+  "quantity": 76,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 76
+   },
+   "quantity": 76,
+   "profit": 281200,
+   "spend": 152000,
+   "peak": 76
+  },
+  "plan": {
+   "units": {
+    "C": 76
+   },
+   "quantity": 76,
+   "profit": 281200,
+   "spend": 152000,
+   "peak": 76
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 27,
+  "quantity": 76,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 76
+   },
+   "quantity": 76,
+   "profit": 281200,
+   "spend": 152000,
+   "peak": 76
+  },
+  "plan": {
+   "units": {
+    "C": 76
+   },
+   "quantity": 76,
+   "profit": 281200,
+   "spend": 152000,
+   "peak": 76
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 28,
+  "quantity": 79,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 79
+   },
+   "quantity": 79,
+   "profit": 292300,
+   "spend": 158000,
+   "peak": 79
+  },
+  "plan": {
+   "units": {
+    "C": 79
+   },
+   "quantity": 79,
+   "profit": 292300,
+   "spend": 158000,
+   "peak": 79
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 28,
+  "quantity": 79,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 79
+   },
+   "quantity": 79,
+   "profit": 292300,
+   "spend": 158000,
+   "peak": 79
+  },
+  "plan": {
+   "units": {
+    "C": 79
+   },
+   "quantity": 79,
+   "profit": 292300,
+   "spend": 158000,
+   "peak": 79
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 29,
+  "quantity": 83,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 83
+   },
+   "quantity": 83,
+   "profit": 307100,
+   "spend": 166000,
+   "peak": 83
+  },
+  "plan": {
+   "units": {
+    "C": 83
+   },
+   "quantity": 83,
+   "profit": 307100,
+   "spend": 166000,
+   "peak": 83
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 29,
+  "quantity": 83,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 83
+   },
+   "quantity": 83,
+   "profit": 307100,
+   "spend": 166000,
+   "peak": 83
+  },
+  "plan": {
+   "units": {
+    "C": 83
+   },
+   "quantity": 83,
+   "profit": 307100,
+   "spend": 166000,
+   "peak": 83
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 30,
+  "quantity": 86,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 86
+   },
+   "quantity": 86,
+   "profit": 318200,
+   "spend": 172000,
+   "peak": 86
+  },
+  "plan": {
+   "units": {
+    "C": 86
+   },
+   "quantity": 86,
+   "profit": 318200,
+   "spend": 172000,
+   "peak": 86
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 30,
+  "quantity": 86,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 86
+   },
+   "quantity": 86,
+   "profit": 318200,
+   "spend": 172000,
+   "peak": 86
+  },
+  "plan": {
+   "units": {
+    "C": 86
+   },
+   "quantity": 86,
+   "profit": 318200,
+   "spend": 172000,
+   "peak": 86
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 31,
+  "quantity": 89,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 89
+   },
+   "quantity": 89,
+   "profit": 329300,
+   "spend": 178000,
+   "peak": 89
+  },
+  "plan": {
+   "units": {
+    "C": 89
+   },
+   "quantity": 89,
+   "profit": 329300,
+   "spend": 178000,
+   "peak": 89
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 31,
+  "quantity": 89,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 89
+   },
+   "quantity": 89,
+   "profit": 329300,
+   "spend": 178000,
+   "peak": 89
+  },
+  "plan": {
+   "units": {
+    "C": 89
+   },
+   "quantity": 89,
+   "profit": 329300,
+   "spend": 178000,
+   "peak": 89
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 32,
+  "quantity": 92,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 92
+   },
+   "quantity": 92,
+   "profit": 340400,
+   "spend": 184000,
+   "peak": 92
+  },
+  "plan": {
+   "units": {
+    "C": 92
+   },
+   "quantity": 92,
+   "profit": 340400,
+   "spend": 184000,
+   "peak": 92
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 32,
+  "quantity": 92,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 92
+   },
+   "quantity": 92,
+   "profit": 340400,
+   "spend": 184000,
+   "peak": 92
+  },
+  "plan": {
+   "units": {
+    "C": 92
+   },
+   "quantity": 92,
+   "profit": 340400,
+   "spend": 184000,
+   "peak": 92
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 33,
+  "quantity": 95,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 95
+   },
+   "quantity": 95,
+   "profit": 351500,
+   "spend": 190000,
+   "peak": 95
+  },
+  "plan": {
+   "units": {
+    "C": 95
+   },
+   "quantity": 95,
+   "profit": 351500,
+   "spend": 190000,
+   "peak": 95
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 33,
+  "quantity": 95,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 95
+   },
+   "quantity": 95,
+   "profit": 351500,
+   "spend": 190000,
+   "peak": 95
+  },
+  "plan": {
+   "units": {
+    "C": 95
+   },
+   "quantity": 95,
+   "profit": 351500,
+   "spend": 190000,
+   "peak": 95
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 34,
+  "quantity": 97,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 97
+   },
+   "quantity": 97,
+   "profit": 358900,
+   "spend": 194000,
+   "peak": 97
+  },
+  "plan": {
+   "units": {
+    "C": 97
+   },
+   "quantity": 97,
+   "profit": 358900,
+   "spend": 194000,
+   "peak": 97
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 34,
+  "quantity": 97,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 97
+   },
+   "quantity": 97,
+   "profit": 358900,
+   "spend": 194000,
+   "peak": 97
+  },
+  "plan": {
+   "units": {
+    "C": 97
+   },
+   "quantity": 97,
+   "profit": 358900,
+   "spend": 194000,
+   "peak": 97
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 35,
+  "quantity": 100,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 100
+   },
+   "quantity": 100,
+   "profit": 370000,
+   "spend": 200000,
+   "peak": 100
+  },
+  "plan": {
+   "units": {
+    "C": 100
+   },
+   "quantity": 100,
+   "profit": 370000,
+   "spend": 200000,
+   "peak": 100
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 35,
+  "quantity": 100,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 100
+   },
+   "quantity": 100,
+   "profit": 370000,
+   "spend": 200000,
+   "peak": 100
+  },
+  "plan": {
+   "units": {
+    "C": 100
+   },
+   "quantity": 100,
+   "profit": 370000,
+   "spend": 200000,
+   "peak": 100
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 36,
+  "quantity": 104,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 104
+   },
+   "quantity": 104,
+   "profit": 384800,
+   "spend": 208000,
+   "peak": 104
+  },
+  "plan": {
+   "units": {
+    "C": 104
+   },
+   "quantity": 104,
+   "profit": 384800,
+   "spend": 208000,
+   "peak": 104
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 36,
+  "quantity": 104,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 104
+   },
+   "quantity": 104,
+   "profit": 384800,
+   "spend": 208000,
+   "peak": 104
+  },
+  "plan": {
+   "units": {
+    "C": 104
+   },
+   "quantity": 104,
+   "profit": 384800,
+   "spend": 208000,
+   "peak": 104
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 37,
+  "quantity": 107,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 107
+   },
+   "quantity": 107,
+   "profit": 395900,
+   "spend": 214000,
+   "peak": 107
+  },
+  "plan": {
+   "units": {
+    "C": 107
+   },
+   "quantity": 107,
+   "profit": 395900,
+   "spend": 214000,
+   "peak": 107
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 37,
+  "quantity": 107,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 107
+   },
+   "quantity": 107,
+   "profit": 395900,
+   "spend": 214000,
+   "peak": 107
+  },
+  "plan": {
+   "units": {
+    "C": 107
+   },
+   "quantity": 107,
+   "profit": 395900,
+   "spend": 214000,
+   "peak": 107
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 38,
+  "quantity": 110,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110
+   },
+   "quantity": 110,
+   "profit": 407000,
+   "spend": 220000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110
+   },
+   "quantity": 110,
+   "profit": 407000,
+   "spend": 220000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 38,
+  "quantity": 110,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110
+   },
+   "quantity": 110,
+   "profit": 407000,
+   "spend": 220000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110
+   },
+   "quantity": 110,
+   "profit": 407000,
+   "spend": 220000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 39,
+  "quantity": 114,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 4
+   },
+   "quantity": 114,
+   "profit": 417400,
+   "spend": 232000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 4
+   },
+   "quantity": 114,
+   "profit": 417400,
+   "spend": 232000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 39,
+  "quantity": 114,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 4
+   },
+   "quantity": 114,
+   "profit": 417400,
+   "spend": 232000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 4
+   },
+   "quantity": 114,
+   "profit": 417400,
+   "spend": 232000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 40,
+  "quantity": 117,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 7
+   },
+   "quantity": 117,
+   "profit": 425200,
+   "spend": 241000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 7
+   },
+   "quantity": 117,
+   "profit": 425200,
+   "spend": 241000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 8,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 40,
+  "quantity": 117,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 7
+   },
+   "quantity": 117,
+   "profit": 425200,
+   "spend": 241000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 7
+   },
+   "quantity": 117,
+   "profit": 425200,
+   "spend": 241000,
+   "peak": 110
+  },
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 41,
+  "quantity": 120,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 10
+   },
+   "quantity": 120,
+   "profit": 433000,
+   "spend": 250000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 2
+   },
+   "quantity": 120,
+   "profit": 432000,
+   "spend": 248000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 41,
+  "quantity": 120,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 10
+   },
+   "quantity": 120,
+   "profit": 433000,
+   "spend": 250000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 2
+   },
+   "quantity": 120,
+   "profit": 432000,
+   "spend": 248000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 42,
+  "quantity": 124,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 14
+   },
+   "quantity": 124,
+   "profit": 443400,
+   "spend": 262000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 6
+   },
+   "quantity": 124,
+   "profit": 440400,
+   "spend": 256000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 42,
+  "quantity": 124,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 14
+   },
+   "quantity": 124,
+   "profit": 443400,
+   "spend": 262000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 6
+   },
+   "quantity": 124,
+   "profit": 440400,
+   "spend": 256000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 43,
+  "quantity": 128,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 18
+   },
+   "quantity": 128,
+   "profit": 453800,
+   "spend": 274000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 10
+   },
+   "quantity": 128,
+   "profit": 448800,
+   "spend": 264000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 43,
+  "quantity": 128,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 18
+   },
+   "quantity": 128,
+   "profit": 453800,
+   "spend": 274000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 10
+   },
+   "quantity": 128,
+   "profit": 448800,
+   "spend": 264000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 44,
+  "quantity": 131,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 21
+   },
+   "quantity": 131,
+   "profit": 461600,
+   "spend": 283000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 13
+   },
+   "quantity": 131,
+   "profit": 455100,
+   "spend": 270000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 44,
+  "quantity": 131,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 21
+   },
+   "quantity": 131,
+   "profit": 461600,
+   "spend": 283000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 13
+   },
+   "quantity": 131,
+   "profit": 455100,
+   "spend": 270000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 45,
+  "quantity": 135,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 25
+   },
+   "quantity": 135,
+   "profit": 472000,
+   "spend": 295000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 17
+   },
+   "quantity": 135,
+   "profit": 463500,
+   "spend": 278000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 45,
+  "quantity": 135,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 25
+   },
+   "quantity": 135,
+   "profit": 472000,
+   "spend": 295000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 17
+   },
+   "quantity": 135,
+   "profit": 463500,
+   "spend": 278000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 46,
+  "quantity": 139,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 29
+   },
+   "quantity": 139,
+   "profit": 482400,
+   "spend": 307000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 21
+   },
+   "quantity": 139,
+   "profit": 471900,
+   "spend": 286000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 46,
+  "quantity": 139,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 29
+   },
+   "quantity": 139,
+   "profit": 482400,
+   "spend": 307000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 21
+   },
+   "quantity": 139,
+   "profit": 471900,
+   "spend": 286000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 47,
+  "quantity": 143,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 33
+   },
+   "quantity": 143,
+   "profit": 492800,
+   "spend": 319000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 25
+   },
+   "quantity": 143,
+   "profit": 480300,
+   "spend": 294000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 47,
+  "quantity": 143,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 33
+   },
+   "quantity": 143,
+   "profit": 492800,
+   "spend": 319000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 25
+   },
+   "quantity": 143,
+   "profit": 480300,
+   "spend": 294000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 48,
+  "quantity": 146,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 36
+   },
+   "quantity": 146,
+   "profit": 500600,
+   "spend": 328000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 28
+   },
+   "quantity": 146,
+   "profit": 486600,
+   "spend": 300000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 48,
+  "quantity": 146,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 36
+   },
+   "quantity": 146,
+   "profit": 500600,
+   "spend": 328000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 28
+   },
+   "quantity": 146,
+   "profit": 486600,
+   "spend": 300000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 49,
+  "quantity": 150,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 40
+   },
+   "quantity": 150,
+   "profit": 511000,
+   "spend": 340000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 32
+   },
+   "quantity": 150,
+   "profit": 495000,
+   "spend": 308000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 49,
+  "quantity": 150,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 40
+   },
+   "quantity": 150,
+   "profit": 511000,
+   "spend": 340000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 32
+   },
+   "quantity": 150,
+   "profit": 495000,
+   "spend": 308000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 50,
+  "quantity": 154,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 44
+   },
+   "quantity": 154,
+   "profit": 521400,
+   "spend": 352000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 36
+   },
+   "quantity": 154,
+   "profit": 503400,
+   "spend": 316000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 50,
+  "quantity": 154,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 44
+   },
+   "quantity": 154,
+   "profit": 521400,
+   "spend": 352000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 36
+   },
+   "quantity": 154,
+   "profit": 503400,
+   "spend": 316000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 51,
+  "quantity": 158,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 48
+   },
+   "quantity": 158,
+   "profit": 531800,
+   "spend": 364000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 40
+   },
+   "quantity": 158,
+   "profit": 511800,
+   "spend": 324000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 51,
+  "quantity": 158,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 48
+   },
+   "quantity": 158,
+   "profit": 531800,
+   "spend": 364000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 40
+   },
+   "quantity": 158,
+   "profit": 511800,
+   "spend": 324000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 52,
+  "quantity": 162,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 52
+   },
+   "quantity": 162,
+   "profit": 542200,
+   "spend": 376000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 44
+   },
+   "quantity": 162,
+   "profit": 520200,
+   "spend": 332000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 52,
+  "quantity": 162,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 52
+   },
+   "quantity": 162,
+   "profit": 542200,
+   "spend": 376000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 44
+   },
+   "quantity": 162,
+   "profit": 520200,
+   "spend": 332000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 53,
+  "quantity": 167,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 57
+   },
+   "quantity": 167,
+   "profit": 555200,
+   "spend": 391000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 49
+   },
+   "quantity": 167,
+   "profit": 530700,
+   "spend": 342000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 53,
+  "quantity": 167,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 57
+   },
+   "quantity": 167,
+   "profit": 555200,
+   "spend": 391000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 49
+   },
+   "quantity": 167,
+   "profit": 530700,
+   "spend": 342000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 54,
+  "quantity": 172,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 62
+   },
+   "quantity": 172,
+   "profit": 568200,
+   "spend": 406000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 54
+   },
+   "quantity": 172,
+   "profit": 541200,
+   "spend": 352000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 54,
+  "quantity": 172,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 62
+   },
+   "quantity": 172,
+   "profit": 568200,
+   "spend": 406000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 54
+   },
+   "quantity": 172,
+   "profit": 541200,
+   "spend": 352000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 55,
+  "quantity": 176,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 66
+   },
+   "quantity": 176,
+   "profit": 578600,
+   "spend": 418000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 58
+   },
+   "quantity": 176,
+   "profit": 549600,
+   "spend": 360000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 55,
+  "quantity": 176,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 66
+   },
+   "quantity": 176,
+   "profit": 578600,
+   "spend": 418000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 58
+   },
+   "quantity": 176,
+   "profit": 549600,
+   "spend": 360000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 56,
+  "quantity": 181,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 71
+   },
+   "quantity": 181,
+   "profit": 591600,
+   "spend": 433000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 63
+   },
+   "quantity": 181,
+   "profit": 560100,
+   "spend": 370000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 56,
+  "quantity": 181,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 71
+   },
+   "quantity": 181,
+   "profit": 591600,
+   "spend": 433000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 63
+   },
+   "quantity": 181,
+   "profit": 560100,
+   "spend": 370000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 57,
+  "quantity": 186,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 76
+   },
+   "quantity": 186,
+   "profit": 604600,
+   "spend": 448000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 68
+   },
+   "quantity": 186,
+   "profit": 570600,
+   "spend": 380000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 57,
+  "quantity": 186,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 76
+   },
+   "quantity": 186,
+   "profit": 604600,
+   "spend": 448000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 68
+   },
+   "quantity": 186,
+   "profit": 570600,
+   "spend": 380000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 58,
+  "quantity": 191,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 81
+   },
+   "quantity": 191,
+   "profit": 617600,
+   "spend": 463000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 73
+   },
+   "quantity": 191,
+   "profit": 581100,
+   "spend": 390000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 58,
+  "quantity": 191,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 81
+   },
+   "quantity": 191,
+   "profit": 617600,
+   "spend": 463000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 73
+   },
+   "quantity": 191,
+   "profit": 581100,
+   "spend": 390000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 59,
+  "quantity": 195,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 85
+   },
+   "quantity": 195,
+   "profit": 628000,
+   "spend": 475000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 77
+   },
+   "quantity": 195,
+   "profit": 589500,
+   "spend": 398000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 59,
+  "quantity": 195,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 85
+   },
+   "quantity": 195,
+   "profit": 628000,
+   "spend": 475000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 77
+   },
+   "quantity": 195,
+   "profit": 589500,
+   "spend": 398000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 60,
+  "quantity": 200,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 90
+   },
+   "quantity": 200,
+   "profit": 641000,
+   "spend": 490000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 82
+   },
+   "quantity": 200,
+   "profit": 600000,
+   "spend": 408000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 60,
+  "quantity": 200,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 90
+   },
+   "quantity": 200,
+   "profit": 641000,
+   "spend": 490000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 82
+   },
+   "quantity": 200,
+   "profit": 600000,
+   "spend": 408000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 61,
+  "quantity": 204,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 94
+   },
+   "quantity": 204,
+   "profit": 651400,
+   "spend": 502000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 86
+   },
+   "quantity": 204,
+   "profit": 608400,
+   "spend": 416000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 61,
+  "quantity": 204,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 94
+   },
+   "quantity": 204,
+   "profit": 651400,
+   "spend": 502000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 86
+   },
+   "quantity": 204,
+   "profit": 608400,
+   "spend": 416000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 62,
+  "quantity": 210,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 100
+   },
+   "quantity": 210,
+   "profit": 667000,
+   "spend": 520000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 92
+   },
+   "quantity": 210,
+   "profit": 621000,
+   "spend": 428000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 62,
+  "quantity": 210,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 100
+   },
+   "quantity": 210,
+   "profit": 667000,
+   "spend": 520000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 92
+   },
+   "quantity": 210,
+   "profit": 621000,
+   "spend": 428000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 63,
+  "quantity": 215,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 105
+   },
+   "quantity": 215,
+   "profit": 680000,
+   "spend": 535000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 97
+   },
+   "quantity": 215,
+   "profit": 631500,
+   "spend": 438000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 63,
+  "quantity": 215,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 105
+   },
+   "quantity": 215,
+   "profit": 680000,
+   "spend": 535000,
+   "peak": 110
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 97
+   },
+   "quantity": 215,
+   "profit": 631500,
+   "spend": 438000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 64,
+  "quantity": 221,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 111
+   },
+   "quantity": 221,
+   "profit": 695600,
+   "spend": 553000,
+   "peak": 111
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 103
+   },
+   "quantity": 221,
+   "profit": 644100,
+   "spend": 450000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 64,
+  "quantity": 221,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 111
+   },
+   "quantity": 221,
+   "profit": 695600,
+   "spend": 553000,
+   "peak": 111
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 103
+   },
+   "quantity": 221,
+   "profit": 644100,
+   "spend": 450000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 65,
+  "quantity": 226,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 116
+   },
+   "quantity": 226,
+   "profit": 708600,
+   "spend": 568000,
+   "peak": 116
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 108
+   },
+   "quantity": 226,
+   "profit": 654600,
+   "spend": 460000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 65,
+  "quantity": 226,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 116
+   },
+   "quantity": 226,
+   "profit": 708600,
+   "spend": 568000,
+   "peak": 116
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 108
+   },
+   "quantity": 226,
+   "profit": 654600,
+   "spend": 460000,
+   "peak": 110
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 66,
+  "quantity": 233,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 123
+   },
+   "quantity": 233,
+   "profit": 726800,
+   "spend": 589000,
+   "peak": 123
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 115
+   },
+   "quantity": 233,
+   "profit": 669300,
+   "spend": 474000,
+   "peak": 115
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 66,
+  "quantity": 233,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 123
+   },
+   "quantity": 233,
+   "profit": 726800,
+   "spend": 589000,
+   "peak": 123
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 115
+   },
+   "quantity": 233,
+   "profit": 669300,
+   "spend": 474000,
+   "peak": 115
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 67,
+  "quantity": 239,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 129
+   },
+   "quantity": 239,
+   "profit": 742400,
+   "spend": 607000,
+   "peak": 129
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 121
+   },
+   "quantity": 239,
+   "profit": 681900,
+   "spend": 486000,
+   "peak": 121
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 67,
+  "quantity": 239,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 129
+   },
+   "quantity": 239,
+   "profit": 742400,
+   "spend": 607000,
+   "peak": 129
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 121
+   },
+   "quantity": 239,
+   "profit": 681900,
+   "spend": 486000,
+   "peak": 121
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 68,
+  "quantity": 246,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 136
+   },
+   "quantity": 246,
+   "profit": 760600,
+   "spend": 628000,
+   "peak": 136
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 128
+   },
+   "quantity": 246,
+   "profit": 696600,
+   "spend": 500000,
+   "peak": 128
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 68,
+  "quantity": 246,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 136
+   },
+   "quantity": 246,
+   "profit": 760600,
+   "spend": 628000,
+   "peak": 136
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 128
+   },
+   "quantity": 246,
+   "profit": 696600,
+   "spend": 500000,
+   "peak": 128
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 69,
+  "quantity": 253,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 143
+   },
+   "quantity": 253,
+   "profit": 778800,
+   "spend": 649000,
+   "peak": 143
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 135
+   },
+   "quantity": 253,
+   "profit": 711300,
+   "spend": 514000,
+   "peak": 135
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 69,
+  "quantity": 253,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 143
+   },
+   "quantity": 253,
+   "profit": 778800,
+   "spend": 649000,
+   "peak": 143
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 135
+   },
+   "quantity": 253,
+   "profit": 711300,
+   "spend": 514000,
+   "peak": 135
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 70,
+  "quantity": 260,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 150
+   },
+   "quantity": 260,
+   "profit": 797000,
+   "spend": 670000,
+   "peak": 150
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 142
+   },
+   "quantity": 260,
+   "profit": 726000,
+   "spend": 528000,
+   "peak": 142
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 70,
+  "quantity": 260,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 150
+   },
+   "quantity": 260,
+   "profit": 797000,
+   "spend": 670000,
+   "peak": 150
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 142
+   },
+   "quantity": 260,
+   "profit": 726000,
+   "spend": 528000,
+   "peak": 142
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 71,
+  "quantity": 266,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 156
+   },
+   "quantity": 266,
+   "profit": 812600,
+   "spend": 688000,
+   "peak": 156
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 148
+   },
+   "quantity": 266,
+   "profit": 738600,
+   "spend": 540000,
+   "peak": 148
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 71,
+  "quantity": 266,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 156
+   },
+   "quantity": 266,
+   "profit": 812600,
+   "spend": 688000,
+   "peak": 156
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 148
+   },
+   "quantity": 266,
+   "profit": 738600,
+   "spend": 540000,
+   "peak": 148
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 72,
+  "quantity": 274,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 164
+   },
+   "quantity": 274,
+   "profit": 833400,
+   "spend": 712000,
+   "peak": 164
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 156
+   },
+   "quantity": 274,
+   "profit": 755400,
+   "spend": 556000,
+   "peak": 156
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 72,
+  "quantity": 274,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 164
+   },
+   "quantity": 274,
+   "profit": 833400,
+   "spend": 712000,
+   "peak": 164
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 156
+   },
+   "quantity": 274,
+   "profit": 755400,
+   "spend": 556000,
+   "peak": 156
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 73,
+  "quantity": 284,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 174
+   },
+   "quantity": 284,
+   "profit": 859400,
+   "spend": 742000,
+   "peak": 174
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 166
+   },
+   "quantity": 284,
+   "profit": 776400,
+   "spend": 576000,
+   "peak": 166
+  },
+  "reselect": true,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 73,
+  "quantity": 284,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 174
+   },
+   "quantity": 284,
+   "profit": 859400,
+   "spend": 742000,
+   "peak": 174
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 166
+   },
+   "quantity": 284,
+   "profit": 776400,
+   "spend": 576000,
+   "peak": 166
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 74,
+  "quantity": 292,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 4
+   },
+   "quantity": 292,
+   "profit": 878200,
+   "spend": 762000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 174
+   },
+   "quantity": 292,
+   "profit": 793200,
+   "spend": 592000,
+   "peak": 174
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 74,
+  "quantity": 292,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 4
+   },
+   "quantity": 292,
+   "profit": 878200,
+   "spend": 762000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 174
+   },
+   "quantity": 292,
+   "profit": 793200,
+   "spend": 592000,
+   "peak": 174
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 75,
+  "quantity": 301,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 13
+   },
+   "quantity": 301,
+   "profit": 897100,
+   "spend": 780000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 183
+   },
+   "quantity": 301,
+   "profit": 812100,
+   "spend": 610000,
+   "peak": 183
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 75,
+  "quantity": 301,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 13
+   },
+   "quantity": 301,
+   "profit": 897100,
+   "spend": 780000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 183
+   },
+   "quantity": 301,
+   "profit": 812100,
+   "spend": 610000,
+   "peak": 183
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 76,
+  "quantity": 312,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 24
+   },
+   "quantity": 312,
+   "profit": 920200,
+   "spend": 802000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 194
+   },
+   "quantity": 312,
+   "profit": 835200,
+   "spend": 632000,
+   "peak": 194
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 76,
+  "quantity": 312,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 24
+   },
+   "quantity": 312,
+   "profit": 920200,
+   "spend": 802000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 194
+   },
+   "quantity": 312,
+   "profit": 835200,
+   "spend": 632000,
+   "peak": 194
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 77,
+  "quantity": 321,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 33
+   },
+   "quantity": 321,
+   "profit": 939100,
+   "spend": 820000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 203
+   },
+   "quantity": 321,
+   "profit": 854100,
+   "spend": 650000,
+   "peak": 203
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 77,
+  "quantity": 321,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 33
+   },
+   "quantity": 321,
+   "profit": 939100,
+   "spend": 820000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 203
+   },
+   "quantity": 321,
+   "profit": 854100,
+   "spend": 650000,
+   "peak": 203
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 78,
+  "quantity": 332,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 44
+   },
+   "quantity": 332,
+   "profit": 962200,
+   "spend": 842000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 214
+   },
+   "quantity": 332,
+   "profit": 877200,
+   "spend": 672000,
+   "peak": 214
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 78,
+  "quantity": 332,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 44
+   },
+   "quantity": 332,
+   "profit": 962200,
+   "spend": 842000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 214
+   },
+   "quantity": 332,
+   "profit": 877200,
+   "spend": 672000,
+   "peak": 214
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 79,
+  "quantity": 342,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 54
+   },
+   "quantity": 342,
+   "profit": 983200,
+   "spend": 862000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 224
+   },
+   "quantity": 342,
+   "profit": 898200,
+   "spend": 692000,
+   "peak": 224
+  },
+  "reselect": true,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 79,
+  "quantity": 342,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 54
+   },
+   "quantity": 342,
+   "profit": 983200,
+   "spend": 862000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 224
+   },
+   "quantity": 342,
+   "profit": 898200,
+   "spend": 692000,
+   "peak": 224
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 80,
+  "quantity": 355,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 67
+   },
+   "quantity": 355,
+   "profit": 1010500,
+   "spend": 888000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 237
+   },
+   "quantity": 355,
+   "profit": 925500,
+   "spend": 718000,
+   "peak": 237
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 80,
+  "quantity": 355,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 178,
+    "A": 67
+   },
+   "quantity": 355,
+   "profit": 1010500,
+   "spend": 888000,
+   "peak": 178
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 237
+   },
+   "quantity": 355,
+   "profit": 925500,
+   "spend": 718000,
+   "peak": 237
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 81,
+  "quantity": 367,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 166,
+    "A": 91
+   },
+   "quantity": 367,
+   "profit": 1029700,
+   "spend": 900000,
+   "peak": 166
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 249
+   },
+   "quantity": 367,
+   "profit": 950700,
+   "spend": 742000,
+   "peak": 249
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 81,
+  "quantity": 367,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 166,
+    "A": 91
+   },
+   "quantity": 367,
+   "profit": 1029700,
+   "spend": 900000,
+   "peak": 166
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 249
+   },
+   "quantity": 367,
+   "profit": 950700,
+   "spend": 742000,
+   "peak": 249
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 82,
+  "quantity": 380,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 140,
+    "A": 130
+   },
+   "quantity": 380,
+   "profit": 1044000,
+   "spend": 900000,
+   "peak": 140
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 262
+   },
+   "quantity": 380,
+   "profit": 978000,
+   "spend": 768000,
+   "peak": 262
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 82,
+  "quantity": 380,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 140,
+    "A": 130
+   },
+   "quantity": 380,
+   "profit": 1044000,
+   "spend": 900000,
+   "peak": 140
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 262
+   },
+   "quantity": 380,
+   "profit": 978000,
+   "spend": 768000,
+   "peak": 262
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 83,
+  "quantity": 394,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 112,
+    "A": 172
+   },
+   "quantity": 394,
+   "profit": 1059400,
+   "spend": 900000,
+   "peak": 172
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 276
+   },
+   "quantity": 394,
+   "profit": 1007400,
+   "spend": 796000,
+   "peak": 276
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 83,
+  "quantity": 394,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 112,
+    "A": 172
+   },
+   "quantity": 394,
+   "profit": 1059400,
+   "spend": 900000,
+   "peak": 172
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 276
+   },
+   "quantity": 394,
+   "profit": 1007400,
+   "spend": 796000,
+   "peak": 276
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 84,
+  "quantity": 409,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 82,
+    "A": 217
+   },
+   "quantity": 409,
+   "profit": 1075900,
+   "spend": 900000,
+   "peak": 217
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 291
+   },
+   "quantity": 409,
+   "profit": 1038900,
+   "spend": 826000,
+   "peak": 291
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 84,
+  "quantity": 409,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 82,
+    "A": 217
+   },
+   "quantity": 409,
+   "profit": 1075900,
+   "spend": 900000,
+   "peak": 217
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "B": 8,
+    "A": 291
+   },
+   "quantity": 409,
+   "profit": 1038900,
+   "spend": 826000,
+   "peak": 291
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 85,
+  "quantity": 426,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 48,
+    "A": 268
+   },
+   "quantity": 426,
+   "profit": 1094600,
+   "spend": 900000,
+   "peak": 268
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 16
+   },
+   "quantity": 426,
+   "profit": 1061000,
+   "spend": 852000,
+   "peak": 300
+  },
+  "reselect": true,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 85,
+  "quantity": 426,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "B": 48,
+    "A": 268
+   },
+   "quantity": 426,
+   "profit": 1094600,
+   "spend": 900000,
+   "peak": 268
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 16
+   },
+   "quantity": 426,
+   "profit": 1061000,
+   "spend": 852000,
+   "peak": 300
+  },
+  "reselect": true,
+  "turns": 15,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 86,
+  "quantity": 447,
+  "strategy": "dynamic",
+  "old": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 37
+   },
+   "quantity": 447,
+   "profit": 1092500,
+   "spend": 894000,
+   "peak": 300
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 37
+   },
+   "quantity": 447,
+   "profit": 1092500,
+   "spend": 894000,
+   "peak": 300
+  },
+  "reselect": false,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 86,
+  "quantity": 447,
+  "strategy": "round-robin",
+  "old": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 37
+   },
+   "quantity": 447,
+   "profit": 1092500,
+   "spend": 894000,
+   "peak": 300
+  },
+  "plan": {
+   "units": {
+    "C": 110,
+    "A": 300,
+    "D": 37
+   },
+   "quantity": 447,
+   "profit": 1092500,
+   "spend": 894000,
+   "peak": 300
+  },
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": true,
+  "matches": true
+ },
+ {
+  "index": 87,
+  "quantity": 466,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 87,
+  "quantity": 466,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 88,
+  "quantity": 490,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 88,
+  "quantity": 490,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 89,
+  "quantity": 515,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 89,
+  "quantity": 515,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 90,
+  "quantity": 549,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 90,
+  "quantity": 549,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 91,
+  "quantity": 582,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 91,
+  "quantity": 582,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 92,
+  "quantity": 626,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 10,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 92,
+  "quantity": 626,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 93,
+  "quantity": 684,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 93,
+  "quantity": 684,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 94,
+  "quantity": 759,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 11,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 94,
+  "quantity": 759,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 12,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 95,
+  "quantity": 867,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 95,
+  "quantity": 867,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 96,
+  "quantity": 1012,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 96,
+  "quantity": 1012,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 97,
+  "quantity": 1270,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 97,
+  "quantity": 1270,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 98,
+  "quantity": 1728,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 98,
+  "quantity": 1728,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 99,
+  "quantity": 3600,
+  "strategy": "dynamic",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ },
+ {
+  "index": 99,
+  "quantity": 3600,
+  "strategy": "round-robin",
+  "old": null,
+  "plan": null,
+  "reselect": false,
+  "turns": 9,
+  "model_calls": 0,
+  "tokens": 0,
+  "approved": false,
+  "matches": true
+ }
+]

@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-19T07:57:02.589022+00:00",
+  "time": "2027-01-01T01:59:24.519349+00:00",
   "dataset": "SIM-001",
   "model": "qwen2.5-0.5b-instruct",
   "model_mode": "local-llm",
@@ -66,12 +66,14 @@
     {
       "case": "X01",
       "strategy": "dynamic",
-      "run_id": "0518b763825a",
+      "run_id": "0a58134c57a6",
       "budget": 15,
       "final_record": "r0111",
       "final_status": "blocked",
       "finish_reason": "no_eligible_product",
       "passed": true,
+      "complete_model_calls": 9,
+      "incomplete_model_calls": 0,
       "model_verified": true,
       "checks": [
         {
@@ -640,21 +642,23 @@
       "model_calls": 9,
       "failed_model_calls": 0,
       "successful_model_calls": 9,
-      "input_tokens": 1851,
-      "output_tokens": 765,
-      "total_tokens": 2616,
-      "elapsed_ms": 120497.67,
-      "trace": "traces/0518b763825a/trace.jsonl"
+      "input_tokens": 1330,
+      "output_tokens": 610,
+      "total_tokens": 1940,
+      "elapsed_ms": 161269.07,
+      "trace": "traces/0a58134c57a6/trace.jsonl"
     },
     {
       "case": "X01",
       "strategy": "round-robin",
-      "run_id": "638d893a4aa1",
+      "run_id": "5640f29c54b2",
       "budget": 15,
       "final_record": "r0117",
       "final_status": "blocked",
       "finish_reason": "no_eligible_product",
       "passed": true,
+      "complete_model_calls": 9,
+      "incomplete_model_calls": 0,
       "model_verified": true,
       "checks": [
         {
@@ -1226,21 +1230,23 @@
       "model_calls": 9,
       "failed_model_calls": 0,
       "successful_model_calls": 9,
-      "input_tokens": 1851,
-      "output_tokens": 765,
-      "total_tokens": 2616,
-      "elapsed_ms": 119075.55,
-      "trace": "traces/638d893a4aa1/trace.jsonl"
+      "input_tokens": 1330,
+      "output_tokens": 610,
+      "total_tokens": 1940,
+      "elapsed_ms": 209502.13,
+      "trace": "traces/5640f29c54b2/trace.jsonl"
     },
     {
       "case": "X02",
       "strategy": "dynamic",
-      "run_id": "0209730d8dc2",
+      "run_id": "91d63cbc91ab",
       "budget": 3,
       "final_record": "r0050",
       "final_status": "blocked",
       "finish_reason": "turn_budget_exhausted",
       "passed": true,
+      "complete_model_calls": 3,
+      "incomplete_model_calls": 0,
       "model_verified": true,
       "checks": [
         {
@@ -1337,21 +1343,23 @@
       "model_calls": 3,
       "failed_model_calls": 0,
       "successful_model_calls": 3,
-      "input_tokens": 656,
-      "output_tokens": 253,
-      "total_tokens": 909,
-      "elapsed_ms": 40588.43,
-      "trace": "traces/0209730d8dc2/trace.jsonl"
+      "input_tokens": 497,
+      "output_tokens": 248,
+      "total_tokens": 745,
+      "elapsed_ms": 68961.88,
+      "trace": "traces/91d63cbc91ab/trace.jsonl"
     },
     {
       "case": "X02",
       "strategy": "round-robin",
-      "run_id": "2544996da32a",
+      "run_id": "c7b9e6d30f9f",
       "budget": 3,
       "final_record": "r0050",
       "final_status": "blocked",
       "finish_reason": "turn_budget_exhausted",
       "passed": true,
+      "complete_model_calls": 3,
+      "incomplete_model_calls": 0,
       "model_verified": true,
       "checks": [
         {
@@ -1448,11 +1456,11 @@
       "model_calls": 3,
       "failed_model_calls": 0,
       "successful_model_calls": 3,
-      "input_tokens": 656,
-      "output_tokens": 253,
-      "total_tokens": 909,
-      "elapsed_ms": 40940.69,
-      "trace": "traces/2544996da32a/trace.jsonl"
+      "input_tokens": 497,
+      "output_tokens": 248,
+      "total_tokens": 745,
+      "elapsed_ms": 63690.05,
+      "trace": "traces/c7b9e6d30f9f/trace.jsonl"
     }
   ]
 }

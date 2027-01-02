@@ -1,0 +1,23 @@
+{
+  "case": "R05",
+  "strategy": "dynamic",
+  "sequence": "ABB",
+  "checks": [],
+  "history": [],
+  "rescreen": [],
+  "turns": 7,
+  "turns_after_intervention": 4,
+  "role_actions": 7,
+  "noop_turns": 0,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 1,
+  "model_calls": 7,
+  "failed_model_calls": 0,
+  "successful_model_calls": 7,
+  "input_tokens": 1087,
+  "output_tokens": 546,
+  "total_tokens": 1633,
+  "complete_model_calls": 7,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

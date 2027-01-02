@@ -1,0 +1,950 @@
+{
+  "request": {
+    "region": "华东",
+    "quantity": 400,
+    "coupon": 2000,
+    "extra": 1000,
+    "budget": 900000,
+    "floor": 1500,
+    "slots": 3,
+    "held_sku": "A",
+    "hold": 0,
+    "preference": ""
+  },
+  "rows": {
+    "A": {
+      "name": "无线鼠标",
+      "available": 300,
+      "held": 0,
+      "free": 300,
+      "coupon": 2000,
+      "margin": 2100,
+      "eligible": true,
+      "stock_ref": "r0005",
+      "price_ref": "r0007"
+    },
+    "B": {
+      "name": "USB 扩展坞",
+      "available": 210,
+      "held": 0,
+      "free": 210,
+      "coupon": 3000,
+      "margin": 2600,
+      "eligible": true,
+      "stock_ref": "r0010",
+      "price_ref": "r0012"
+    },
+    "C": {
+      "name": "桌面音箱",
+      "available": 110,
+      "held": 0,
+      "free": 110,
+      "coupon": 2000,
+      "margin": 3700,
+      "eligible": true,
+      "stock_ref": "r0015",
+      "price_ref": "r0017"
+    },
+    "D": {
+      "name": "笔记本支架",
+      "available": 250,
+      "held": 0,
+      "free": 250,
+      "coupon": 2000,
+      "margin": 1500,
+      "eligible": true,
+      "stock_ref": "r0020",
+      "price_ref": "r0022"
+    },
+    "E": {
+      "name": "移动硬盘盒",
+      "available": null,
+      "held": 0,
+      "free": null,
+      "coupon": 2000,
+      "margin": 5100,
+      "eligible": true,
+      "stock_ref": "r0025",
+      "price_ref": "r0027"
+    }
+  },
+  "pending": [
+    "E"
+  ],
+  "draft": {
+    "units": {
+      "C": 110,
+      "B": 210,
+      "A": 80
+    },
+    "quantity": 400,
+    "profit": 1121000,
+    "spend": 1010000,
+    "peak": 210
+  },
+  "stock_issues": [],
+  "price_issues": [
+    "券费超出 1100.00 元"
+  ],
+  "extra_limit": 100,
+  "options": {
+    "profit": {
+      "units": {
+        "C": 110,
+        "B": 100,
+        "A": 190
+      },
+      "quantity": 400,
+      "profit": 1066000,
+      "spend": 900000,
+      "peak": 190
+    },
+    "saving": {
+      "units": {
+        "C": 110,
+        "A": 290
+      },
+      "quantity": 400,
+      "profit": 1016000,
+      "spend": 800000,
+      "peak": 290
+    },
+    "balance": {
+      "units": {
+        "C": 110,
+        "A": 145,
+        "D": 145
+      },
+      "quantity": 400,
+      "profit": 929000,
+      "spend": 800000,
+      "peak": 145
+    }
+  },
+  "single": null,
+  "outages": [
+    {
+      "sku": "A",
+      "loss": 190,
+      "capacity_without": 400,
+      "backup": {
+        "units": {
+          "C": 110,
+          "B": 100,
+          "D": 190
+        },
+        "quantity": 400,
+        "profit": 952000,
+        "spend": 900000,
+        "peak": 190
+      }
+    },
+    {
+      "sku": "C",
+      "loss": 110,
+      "capacity_without": 400,
+      "backup": {
+        "units": {
+          "B": 100,
+          "A": 300
+        },
+        "quantity": 400,
+        "profit": 890000,
+        "spend": 900000,
+        "peak": 300
+      }
+    },
+    {
+      "sku": "B",
+      "loss": 100,
+      "capacity_without": 400,
+      "backup": {
+        "units": {
+          "C": 110,
+          "A": 290
+        },
+        "quantity": 400,
+        "profit": 1016000,
+        "spend": 800000,
+        "peak": 290
+      }
+    }
+  ],
+  "adjustments": [],
+  "maximum": 400,
+  "reduced": null,
+  "decision": {
+    "route": "default",
+    "goal": "profit"
+  },
+  "stress": {
+    "role": "inventory",
+    "sku": "A",
+    "loss": 190,
+    "capacity_without": 400
+  },
+  "status": "proposed",
+  "final": "r0035",
+  "records": [
+    {
+      "seq": 1,
+      "id": "rules",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "rules",
+        "json_pointer": "/rules",
+        "snapshot": "SIM-001",
+        "value": {
+          "regions": [
+            "华东",
+            "华南"
+          ],
+          "priority": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "defaults": {
+            "region": "华东",
+            "quantity": 200,
+            "coupon": 2000,
+            "min_margin": 1500
+          }
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 2,
+      "id": "r0002",
+      "kind": "request",
+      "data": {
+        "region": "华东",
+        "quantity": 400,
+        "coupon": 2000,
+        "extra": 1000,
+        "budget": 900000,
+        "floor": 1500,
+        "slots": 3,
+        "held_sku": "A",
+        "hold": 0,
+        "preference": ""
+      },
+      "refs": [
+        "rules"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "r0003",
+      "kind": "coupon",
+      "data": {
+        "sku": "A",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 4,
+      "id": "stock:A:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:A:华东",
+        "json_pointer": "/stock/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 360,
+          "reserved": 40,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 5,
+      "id": "r0005",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 300,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:A:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 6,
+      "id": "product:A",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:A",
+        "json_pointer": "/products/0",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "A",
+          "name": "无线鼠标",
+          "price": 9900,
+          "cost": 5000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 7,
+      "id": "r0007",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 7900,
+          "margin": 2100,
+          "formula": [
+            9900,
+            2000,
+            5000,
+            800
+          ],
+          "max_coupon": 2600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:A",
+        "r0003",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 8,
+      "id": "r0008",
+      "kind": "coupon",
+      "data": {
+        "sku": "B",
+        "coupon": 3000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 9,
+      "id": "stock:B:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:B:华东",
+        "json_pointer": "/stock/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 250,
+          "reserved": 30,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 10,
+      "id": "r0010",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 210,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:B:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 11,
+      "id": "product:B",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:B",
+        "json_pointer": "/products/1",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "B",
+          "name": "USB 扩展坞",
+          "price": 12900,
+          "cost": 6500,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 12,
+      "id": "r0012",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 2600,
+          "formula": [
+            12900,
+            3000,
+            6500,
+            800
+          ],
+          "max_coupon": 4100,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:B",
+        "r0008",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 13,
+      "id": "r0013",
+      "kind": "coupon",
+      "data": {
+        "sku": "C",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 14,
+      "id": "stock:C:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:C:华东",
+        "json_pointer": "/stock/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 140,
+          "reserved": 20,
+          "safety": 10
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 15,
+      "id": "r0015",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 110,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:C:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 16,
+      "id": "product:C",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:C",
+        "json_pointer": "/products/2",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "C",
+          "name": "桌面音箱",
+          "price": 11900,
+          "cost": 5400,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 17,
+      "id": "r0017",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 9900,
+          "margin": 3700,
+          "formula": [
+            11900,
+            2000,
+            5400,
+            800
+          ],
+          "max_coupon": 4200,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:C",
+        "r0013",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 18,
+      "id": "r0018",
+      "kind": "coupon",
+      "data": {
+        "sku": "D",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 19,
+      "id": "stock:D:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "stock:D:华东",
+        "json_pointer": "/stock/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "region": "华东",
+          "warehouse": "EC",
+          "on_hand": 300,
+          "reserved": 30,
+          "safety": 20
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 20,
+      "id": "r0020",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": 250,
+        "status": "verified"
+      },
+      "refs": [
+        "stock:D:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 21,
+      "id": "product:D",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:D",
+        "json_pointer": "/products/3",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "D",
+          "name": "笔记本支架",
+          "price": 8500,
+          "cost": 4200,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 22,
+      "id": "r0022",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 6500,
+          "margin": 1500,
+          "formula": [
+            8500,
+            2000,
+            4200,
+            800
+          ],
+          "max_coupon": 2000,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:D",
+        "r0018",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 23,
+      "id": "r0023",
+      "kind": "coupon",
+      "data": {
+        "sku": "E",
+        "coupon": 2000
+      },
+      "refs": [
+        "r0002"
+      ]
+    },
+    {
+      "seq": 24,
+      "id": "missing:E:华东",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "missing:E:华东",
+        "json_pointer": null,
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "region": "华东",
+          "found": false
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 25,
+      "id": "r0025",
+      "kind": "judgment",
+      "data": {
+        "judgment": "available_stock",
+        "value": null,
+        "status": "pending"
+      },
+      "refs": [
+        "missing:E:华东",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 26,
+      "id": "product:E",
+      "kind": "evidence",
+      "data": {
+        "source": "catalog.json",
+        "locator": "product:E",
+        "json_pointer": "/products/4",
+        "snapshot": "SIM-001",
+        "value": {
+          "sku": "E",
+          "name": "移动硬盘盒",
+          "price": 14900,
+          "cost": 7000,
+          "fee": 800
+        }
+      },
+      "refs": []
+    },
+    {
+      "seq": 27,
+      "id": "r0027",
+      "kind": "judgment",
+      "data": {
+        "judgment": "unit_economics",
+        "value": {
+          "pay_price": 12900,
+          "margin": 5100,
+          "formula": [
+            14900,
+            2000,
+            7000,
+            800
+          ],
+          "max_coupon": 5600,
+          "eligible": true
+        },
+        "status": "verified"
+      },
+      "refs": [
+        "product:E",
+        "r0023",
+        "r0002"
+      ]
+    },
+    {
+      "seq": 28,
+      "id": "r0028",
+      "kind": "planner_draft",
+      "data": {
+        "plan": {
+          "units": {
+            "C": 110,
+            "B": 210,
+            "A": 80
+          },
+          "quantity": 400,
+          "profit": 1121000,
+          "spend": 1010000,
+          "peak": 210
+        },
+        "scope": "库存快照与单品底线"
+      },
+      "refs": [
+        "r0002",
+        "r0005",
+        "r0010",
+        "r0015",
+        "r0020",
+        "r0025",
+        "r0007",
+        "r0012",
+        "r0017",
+        "r0022",
+        "r0027"
+      ]
+    },
+    {
+      "seq": 29,
+      "id": "r0029",
+      "kind": "peer_review",
+      "data": {
+        "role": "inventory",
+        "issues": [],
+        "caps": {
+          "A": 300,
+          "B": 210,
+          "C": 110,
+          "D": 250,
+          "E": null
+        }
+      },
+      "refs": [
+        "r0028",
+        "r0002",
+        "r0005",
+        "r0010",
+        "r0015",
+        "r0020",
+        "r0025"
+      ]
+    },
+    {
+      "seq": 30,
+      "id": "r0030",
+      "kind": "peer_review",
+      "data": {
+        "role": "pricing",
+        "issues": [
+          "券费超出 1100.00 元"
+        ],
+        "base_spend": 800000,
+        "budget_left": 100000,
+        "extra_limit": 100
+      },
+      "refs": [
+        "r0028",
+        "r0002",
+        "r0007",
+        "r0012",
+        "r0017",
+        "r0022",
+        "r0027"
+      ]
+    },
+    {
+      "seq": 31,
+      "id": "r0031",
+      "kind": "planner_revision",
+      "data": {
+        "options": {
+          "profit": {
+            "units": {
+              "C": 110,
+              "B": 100,
+              "A": 190
+            },
+            "quantity": 400,
+            "profit": 1066000,
+            "spend": 900000,
+            "peak": 190
+          },
+          "saving": {
+            "units": {
+              "C": 110,
+              "A": 290
+            },
+            "quantity": 400,
+            "profit": 1016000,
+            "spend": 800000,
+            "peak": 290
+          },
+          "balance": {
+            "units": {
+              "C": 110,
+              "A": 145,
+              "D": 145
+            },
+            "quantity": 400,
+            "profit": 929000,
+            "spend": 800000,
+            "peak": 145
+          }
+        },
+        "maximum": 400,
+        "reduced": null,
+        "unresolved": [
+          "E"
+        ]
+      },
+      "refs": [
+        "r0028",
+        "r0029",
+        "r0030"
+      ]
+    },
+    {
+      "seq": 32,
+      "id": "r0032",
+      "kind": "preference",
+      "data": {
+        "route": "default",
+        "goal": "profit"
+      },
+      "refs": [
+        "r0002",
+        "r0031"
+      ]
+    },
+    {
+      "seq": 33,
+      "id": "r0033",
+      "kind": "stress",
+      "data": {
+        "role": "inventory",
+        "sku": "A",
+        "loss": 190,
+        "capacity_without": 400
+      },
+      "refs": [
+        "r0032",
+        "r0031",
+        "r0005",
+        "r0010",
+        "r0015",
+        "r0020",
+        "r0025"
+      ]
+    },
+    {
+      "seq": 34,
+      "id": "r0034",
+      "kind": "single_outages",
+      "data": {
+        "cases": [
+          {
+            "sku": "A",
+            "loss": 190,
+            "capacity_without": 400,
+            "backup": {
+              "units": {
+                "C": 110,
+                "B": 100,
+                "D": 190
+              },
+              "quantity": 400,
+              "profit": 952000,
+              "spend": 900000,
+              "peak": 190
+            }
+          },
+          {
+            "sku": "C",
+            "loss": 110,
+            "capacity_without": 400,
+            "backup": {
+              "units": {
+                "B": 100,
+                "A": 300
+              },
+              "quantity": 400,
+              "profit": 890000,
+              "spend": 900000,
+              "peak": 300
+            }
+          },
+          {
+            "sku": "B",
+            "loss": 100,
+            "capacity_without": 400,
+            "backup": {
+              "units": {
+                "C": 110,
+                "A": 290
+              },
+              "quantity": 400,
+              "profit": 1016000,
+              "spend": 800000,
+              "peak": 290
+            }
+          }
+        ]
+      },
+      "refs": [
+        "r0031",
+        "r0032",
+        "r0005",
+        "r0010",
+        "r0015",
+        "r0020",
+        "r0025",
+        "r0007",
+        "r0012",
+        "r0017",
+        "r0022",
+        "r0027"
+      ]
+    },
+    {
+      "seq": 35,
+      "id": "r0035",
+      "kind": "recommendation",
+      "data": {
+        "status": "proposed",
+        "plan": {
+          "units": {
+            "C": 110,
+            "B": 100,
+            "A": 190
+          },
+          "quantity": 400,
+          "profit": 1066000,
+          "spend": 900000,
+          "peak": 190
+        }
+      },
+      "refs": [
+        "r0031",
+        "r0033",
+        "r0034"
+      ]
+    }
+  ]
+}

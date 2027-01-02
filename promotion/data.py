@@ -1,11 +1,26 @@
+from contextlib import contextmanager, suppress
+from tempfile import TemporaryDirectory
 from copy import deepcopy
 from dataclasses import dataclass, replace
+from hashlib import sha256
 import json
 import re
 from pathlib import Path
 
 
 FIXTURES = Path(__file__).with_name("fixtures")
+
+
+@contextmanager
+def staging_directory(parent):
+    """A cleanup error after replacement cannot undo a committed write."""
+    stage = TemporaryDirectory(dir=parent)
+    try:
+        yield stage.name
+    finally:
+        # Only cleanup is best effort. The write and replacement must propagate errors.
+        with suppress(OSError):
+            stage.cleanup()
 
 
 def unique_fields(pairs):
@@ -74,7 +89,9 @@ class Constraints:
 class Catalog:
     def __init__(self, path=FIXTURES / "catalog.json"):
         self.path = Path(path)
-        data = read_json(path)
+        raw = self.path.read_bytes()
+        self._digest = sha256(raw).digest()
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
         self.dataset = data["dataset"]
         self.rules = data["rules"]
         self.regions = self.rules["regions"]
@@ -101,6 +118,15 @@ class Catalog:
                 require_integer(field, row[field])
             self.stock[key] = row
             self.pointers[f"stock:{key[0]}:{key[1]}"] = f"/stock/{index}"
+
+    def check_source(self):
+        """A workspace may outlive the files from which it read its inventory."""
+        try:
+            current = sha256(self.path.read_bytes()).digest()
+        except OSError as exc:
+            raise ValueError("无法读取商品快照，已停止操作。请恢复原文件或重新加载工作台。") from exc
+        if current != self._digest:
+            raise ValueError("商品快照已变化，未采用旧库存或价格。请重新启动工作台并新建会话。")
 
     def validate_skus(self, skus):
         for sku in skus:

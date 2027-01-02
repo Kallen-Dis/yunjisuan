@@ -1,0 +1,39 @@
+{
+  "case": "N02",
+  "strategy": "rotation-history",
+  "sequence": "AABB",
+  "checks": [
+    [
+      "clarification_required",
+      "pending"
+    ]
+  ],
+  "judgments": [
+    "r0010",
+    "r0025",
+    "r0039",
+    "r0046",
+    "r0012",
+    "r0055",
+    "r0064",
+    "r0012",
+    "r0076",
+    "r0086"
+  ],
+  "final": "r0091",
+  "turns": 9,
+  "turns_after_intervention": 6,
+  "role_actions": 6,
+  "noop_turns": 3,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 2,
+  "model_calls": 6,
+  "failed_model_calls": 0,
+  "successful_model_calls": 6,
+  "input_tokens": 706,
+  "output_tokens": 352,
+  "total_tokens": 1058,
+  "complete_model_calls": 6,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

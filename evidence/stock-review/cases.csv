@@ -1,0 +1,97 @@
+﻿版本,策略,类型,原始消息,实际核查项数,终稿原因,符合预期
+上版,dynamic,限量,建议把商品 B 的活动限量从 200 件改成 230 件吧，商品 A 的单件利润为 6 元。,1,constraints_evaluated,0
+上版,dynamic,限量,把商品 B 的限量改成 218 件试试。,0,constraints_evaluated,0
+上版,dynamic,限量,建议把 B 的限量从 200 件提高到 225 件吧。,0,constraints_evaluated,0
+上版,dynamic,限量,商品 B 的活动限量多加 13 件。,0,constraints_evaluated,0
+上版,dynamic,限量,商品 B 的限量从 200 件调整至 209 件吧。,0,constraints_evaluated,0
+上版,dynamic,限量,商品Ｂ的活动限量改成２３５件好了。,0,constraints_evaluated,0
+上版,dynamic,盘点,商品 B 的库存只有 100 件了。,0,constraints_evaluated,0
+上版,dynamic,盘点,华东仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,0
+上版,dynamic,盘点,商品 B 可售库存从 210 件降到 100 件。,0,constraints_evaluated,0
+上版,dynamic,盘点,商品 B 的库存已从 210 件降至 158 件。,0,constraints_evaluated,0
+上版,dynamic,盘点,B 库存只剩 0 件。,1,constraints_evaluated,0
+上版,dynamic,盘点,华东仓盘点结果：商品 B 可售 199 件。,0,constraints_evaluated,0
+上版,dynamic,盘点,商品 B 目前仅剩一百件。,1,constraints_evaluated,0
+上版,dynamic,盘点,商品 B 的库存现在只有 167 件了，商品 A 的单件利润为 6 元。,1,constraints_evaluated,0
+上版,dynamic,盘点,华东仓刚盘点完，商品 B 只剩 100 件，商品 A 的单件利润为 6 元。,0,constraints_evaluated,0
+上版,dynamic,盘点,商品Ｂ的库存更新为１５０件。,0,constraints_evaluated,0
+上版,dynamic,暂缓,商品 B 只剩 100 件吗？,0,constraints_evaluated,1
+上版,dynamic,暂缓,商品 B 只剩 100 件，尚未核实。,0,constraints_evaluated,1
+上版,dynamic,暂缓,商品 B 的库存从 80 件下降到 130 件。,0,constraints_evaluated,1
+上版,dynamic,暂缓,商品 B 的库存只剩 1 2 件。,0,constraints_evaluated,1
+上版,dynamic,暂缓,华南仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,1
+上版,dynamic,暂缓,商品 B 的库存可能只剩 80 件。,0,constraints_evaluated,1
+上版,dynamic,暂缓,商品 B 预计补货 30 件，尚未核实。,0,constraints_evaluated,1
+上版,dynamic,暂缓,不要把商品 B 的限量改成 230 件。,0,constraints_evaluated,1
+上版,round-robin,限量,建议把商品 B 的活动限量从 200 件改成 230 件吧，商品 A 的单件利润为 6 元。,1,constraints_evaluated,0
+上版,round-robin,限量,把商品 B 的限量改成 218 件试试。,0,constraints_evaluated,0
+上版,round-robin,限量,建议把 B 的限量从 200 件提高到 225 件吧。,0,constraints_evaluated,0
+上版,round-robin,限量,商品 B 的活动限量多加 13 件。,0,constraints_evaluated,0
+上版,round-robin,限量,商品 B 的限量从 200 件调整至 209 件吧。,0,constraints_evaluated,0
+上版,round-robin,限量,商品Ｂ的活动限量改成２３５件好了。,0,constraints_evaluated,0
+上版,round-robin,盘点,商品 B 的库存只有 100 件了。,0,constraints_evaluated,0
+上版,round-robin,盘点,华东仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,0
+上版,round-robin,盘点,商品 B 可售库存从 210 件降到 100 件。,0,constraints_evaluated,0
+上版,round-robin,盘点,商品 B 的库存已从 210 件降至 158 件。,0,constraints_evaluated,0
+上版,round-robin,盘点,B 库存只剩 0 件。,1,constraints_evaluated,0
+上版,round-robin,盘点,华东仓盘点结果：商品 B 可售 199 件。,0,constraints_evaluated,0
+上版,round-robin,盘点,商品 B 目前仅剩一百件。,1,constraints_evaluated,0
+上版,round-robin,盘点,商品 B 的库存现在只有 167 件了，商品 A 的单件利润为 6 元。,1,constraints_evaluated,0
+上版,round-robin,盘点,华东仓刚盘点完，商品 B 只剩 100 件，商品 A 的单件利润为 6 元。,0,constraints_evaluated,0
+上版,round-robin,盘点,商品Ｂ的库存更新为１５０件。,0,constraints_evaluated,0
+上版,round-robin,暂缓,商品 B 只剩 100 件吗？,0,constraints_evaluated,1
+上版,round-robin,暂缓,商品 B 只剩 100 件，尚未核实。,0,constraints_evaluated,1
+上版,round-robin,暂缓,商品 B 的库存从 80 件下降到 130 件。,0,constraints_evaluated,1
+上版,round-robin,暂缓,商品 B 的库存只剩 1 2 件。,0,constraints_evaluated,1
+上版,round-robin,暂缓,华南仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,1
+上版,round-robin,暂缓,商品 B 的库存可能只剩 80 件。,0,constraints_evaluated,1
+上版,round-robin,暂缓,商品 B 预计补货 30 件，尚未核实。,0,constraints_evaluated,1
+上版,round-robin,暂缓,不要把商品 B 的限量改成 230 件。,0,constraints_evaluated,1
+本版,dynamic,限量,建议把商品 B 的活动限量从 200 件改成 230 件吧，商品 A 的单件利润为 6 元。,2,constraints_evaluated,1
+本版,dynamic,限量,把商品 B 的限量改成 218 件试试。,1,constraints_evaluated,1
+本版,dynamic,限量,建议把 B 的限量从 200 件提高到 225 件吧。,1,constraints_evaluated,1
+本版,dynamic,限量,商品 B 的活动限量多加 13 件。,1,constraints_evaluated,1
+本版,dynamic,限量,商品 B 的限量从 200 件调整至 209 件吧。,1,constraints_evaluated,1
+本版,dynamic,限量,商品Ｂ的活动限量改成２３５件好了。,1,constraints_evaluated,1
+本版,dynamic,盘点,商品 B 的库存只有 100 件了。,1,stock_conflict,1
+本版,dynamic,盘点,华东仓刚盘点完，商品 B 只剩 100 件。,1,stock_conflict,1
+本版,dynamic,盘点,商品 B 可售库存从 210 件降到 100 件。,1,stock_conflict,1
+本版,dynamic,盘点,商品 B 的库存已从 210 件降至 158 件。,1,stock_conflict,1
+本版,dynamic,盘点,B 库存只剩 0 件。,1,stock_conflict,1
+本版,dynamic,盘点,华东仓盘点结果：商品 B 可售 199 件。,1,stock_conflict,1
+本版,dynamic,盘点,商品 B 目前仅剩一百件。,1,stock_conflict,1
+本版,dynamic,盘点,商品 B 的库存现在只有 167 件了，商品 A 的单件利润为 6 元。,2,stock_conflict,1
+本版,dynamic,盘点,华东仓刚盘点完，商品 B 只剩 100 件，商品 A 的单件利润为 6 元。,2,stock_conflict,1
+本版,dynamic,盘点,商品Ｂ的库存更新为１５０件。,1,stock_conflict,1
+本版,dynamic,暂缓,商品 B 只剩 100 件吗？,0,constraints_evaluated,1
+本版,dynamic,暂缓,商品 B 只剩 100 件，尚未核实。,0,constraints_evaluated,1
+本版,dynamic,暂缓,商品 B 的库存从 80 件下降到 130 件。,0,constraints_evaluated,1
+本版,dynamic,暂缓,商品 B 的库存只剩 1 2 件。,0,constraints_evaluated,1
+本版,dynamic,暂缓,华南仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,1
+本版,dynamic,暂缓,商品 B 的库存可能只剩 80 件。,0,constraints_evaluated,1
+本版,dynamic,暂缓,商品 B 预计补货 30 件，尚未核实。,0,constraints_evaluated,1
+本版,dynamic,暂缓,不要把商品 B 的限量改成 230 件。,0,constraints_evaluated,1
+本版,round-robin,限量,建议把商品 B 的活动限量从 200 件改成 230 件吧，商品 A 的单件利润为 6 元。,2,constraints_evaluated,1
+本版,round-robin,限量,把商品 B 的限量改成 218 件试试。,1,constraints_evaluated,1
+本版,round-robin,限量,建议把 B 的限量从 200 件提高到 225 件吧。,1,constraints_evaluated,1
+本版,round-robin,限量,商品 B 的活动限量多加 13 件。,1,constraints_evaluated,1
+本版,round-robin,限量,商品 B 的限量从 200 件调整至 209 件吧。,1,constraints_evaluated,1
+本版,round-robin,限量,商品Ｂ的活动限量改成２３５件好了。,1,constraints_evaluated,1
+本版,round-robin,盘点,商品 B 的库存只有 100 件了。,1,stock_conflict,1
+本版,round-robin,盘点,华东仓刚盘点完，商品 B 只剩 100 件。,1,stock_conflict,1
+本版,round-robin,盘点,商品 B 可售库存从 210 件降到 100 件。,1,stock_conflict,1
+本版,round-robin,盘点,商品 B 的库存已从 210 件降至 158 件。,1,stock_conflict,1
+本版,round-robin,盘点,B 库存只剩 0 件。,1,stock_conflict,1
+本版,round-robin,盘点,华东仓盘点结果：商品 B 可售 199 件。,1,stock_conflict,1
+本版,round-robin,盘点,商品 B 目前仅剩一百件。,1,stock_conflict,1
+本版,round-robin,盘点,商品 B 的库存现在只有 167 件了，商品 A 的单件利润为 6 元。,2,stock_conflict,1
+本版,round-robin,盘点,华东仓刚盘点完，商品 B 只剩 100 件，商品 A 的单件利润为 6 元。,2,stock_conflict,1
+本版,round-robin,盘点,商品Ｂ的库存更新为１５０件。,1,stock_conflict,1
+本版,round-robin,暂缓,商品 B 只剩 100 件吗？,0,constraints_evaluated,1
+本版,round-robin,暂缓,商品 B 只剩 100 件，尚未核实。,0,constraints_evaluated,1
+本版,round-robin,暂缓,商品 B 的库存从 80 件下降到 130 件。,0,constraints_evaluated,1
+本版,round-robin,暂缓,商品 B 的库存只剩 1 2 件。,0,constraints_evaluated,1
+本版,round-robin,暂缓,华南仓刚盘点完，商品 B 只剩 100 件。,0,constraints_evaluated,1
+本版,round-robin,暂缓,商品 B 的库存可能只剩 80 件。,0,constraints_evaluated,1
+本版,round-robin,暂缓,商品 B 预计补货 30 件，尚未核实。,0,constraints_evaluated,1
+本版,round-robin,暂缓,不要把商品 B 的限量改成 230 件。,0,constraints_evaluated,1

@@ -1,0 +1,22 @@
+{
+  "strategy": "round-robin",
+  "turns_for_unconfirmed": 0,
+  "coupon_applied": true,
+  "sku": "P00002",
+  "success": true,
+  "turns": 6,
+  "turns_after_intervention": 3,
+  "role_actions": 5,
+  "noop_turns": 1,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 2,
+  "model_calls": 5,
+  "failed_model_calls": 0,
+  "successful_model_calls": 5,
+  "input_tokens": 612,
+  "output_tokens": 371,
+  "total_tokens": 983,
+  "complete_model_calls": 5,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

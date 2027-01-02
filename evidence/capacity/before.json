@@ -1,0 +1,842 @@
+[
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 0 件。",
+    "count": 0,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 1 件。",
+    "count": 1,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 31 件。",
+    "count": 31,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 32 件。",
+    "count": 32,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 33 件。",
+    "count": 33,
+    "limit": 1,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 40 件。",
+    "count": 40,
+    "limit": 8,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1020000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 50 件。",
+    "count": 50,
+    "limit": 18,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1025000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 99 件。",
+    "count": 99,
+    "limit": 67,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1049500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 100 件。",
+    "count": 100,
+    "limit": 68,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1050000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 101 件。",
+    "count": 101,
+    "limit": 69,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1050500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 131 件。",
+    "count": 131,
+    "limit": 99,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1065500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 132 件。",
+    "count": 132,
+    "limit": 100,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 133 件。",
+    "count": 133,
+    "limit": 101,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 178 件。",
+    "count": 178,
+    "limit": 146,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 199 件。",
+    "count": 199,
+    "limit": 167,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 209 件。",
+    "count": 209,
+    "limit": 177,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华东仓刚盘点完，商品 B 只剩 210 件。",
+    "count": 210,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "华南仓刚盘点完，商品 B 只剩 40 件。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件吗？",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "商品 B 只剩 40 件，尚未核实。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "dynamic",
+    "text": "如果商品 B 只剩 40 件。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 0 件。",
+    "count": 0,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 1 件。",
+    "count": 1,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 31 件。",
+    "count": 31,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 32 件。",
+    "count": 32,
+    "limit": 0,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 33 件。",
+    "count": 33,
+    "limit": 1,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1016500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 40 件。",
+    "count": 40,
+    "limit": 8,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1020000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 50 件。",
+    "count": 50,
+    "limit": 18,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1025000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 99 件。",
+    "count": 99,
+    "limit": 67,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1049500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 100 件。",
+    "count": 100,
+    "limit": 68,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1050000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 101 件。",
+    "count": 101,
+    "limit": 69,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1050500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 131 件。",
+    "count": 131,
+    "limit": 99,
+    "assigned": 100,
+    "selected": true,
+    "feasible": false,
+    "expected": [
+      1065500,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": false
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 132 件。",
+    "count": 132,
+    "limit": 100,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 133 件。",
+    "count": 133,
+    "limit": 101,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 178 件。",
+    "count": 178,
+    "limit": 146,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 199 件。",
+    "count": 199,
+    "limit": 167,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 209 件。",
+    "count": 209,
+    "limit": 177,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华东仓刚盘点完，商品 B 只剩 210 件。",
+    "count": 210,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "华南仓刚盘点完，商品 B 只剩 40 件。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件吗？",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "商品 B 只剩 40 件，尚未核实。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  },
+  {
+    "strategy": "round-robin",
+    "text": "如果商品 B 只剩 40 件。",
+    "count": null,
+    "limit": 178,
+    "assigned": 100,
+    "selected": true,
+    "feasible": true,
+    "expected": [
+      1066000,
+      800000,
+      145
+    ],
+    "actual": [
+      1066000,
+      800000,
+      145
+    ],
+    "passed": true
+  }
+]

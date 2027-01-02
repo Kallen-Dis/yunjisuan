@@ -14,6 +14,23 @@ class WebWorkspaceTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.workspace = Workspace(Catalog(), Model(), self.directory.name)
 
+    def test_recount_replaces_pause_without_changing_ledger_or_history(self):
+        session = self.workspace.create_chat({"max_turns": 24})
+        key = session["id"]
+        self.workspace.apply(key, {"action": "coupon", "coupon": "35"})
+        for count, status in ((100, "blocked"), (205, "ready")):
+            view = self.workspace.apply(key, {"action": "message", "text": f"华东仓B复点后确认可售{count}件"})
+            self.assertEqual(view["output"]["status"], status)
+        self.assertEqual(view["stock_limits"]["B"]["count"], 205)
+        self.assertEqual(view["output"]["available"], 210)
+        final = self.workspace.apply(key, {"action": "finish"})
+        before = self.workspace.history()
+        self.assertEqual((before[0]["coupon"], before[0]["sku"]), (3500, "B"))
+        response = self.workspace.ask(key, {"text": "现有库存有多少？", "sku": "B", "last": final["final_id"]})
+        for term in ("账面可售 210 件", "盘点上限为 205 件", "追加5件"):
+            self.assertIn(term, response["text"])
+        self.assertEqual(before, self.workspace.history())
+
     def test_live_flow_persists_auditable_history(self):
         view = self.workspace.create_chat({})
         self.assertEqual(view["output"]["sku"], "A")

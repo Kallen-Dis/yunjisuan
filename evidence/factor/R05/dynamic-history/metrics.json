@@ -1,0 +1,27 @@
+{
+  "case": "R05",
+  "strategy": "dynamic-history",
+  "sequence": "ABB",
+  "checks": [],
+  "history": [
+    "r0070"
+  ],
+  "rescreen": [
+    "r0070"
+  ],
+  "turns": 6,
+  "turns_after_intervention": 3,
+  "role_actions": 6,
+  "noop_turns": 0,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 1,
+  "model_calls": 6,
+  "failed_model_calls": 0,
+  "successful_model_calls": 6,
+  "input_tokens": 916,
+  "output_tokens": 441,
+  "total_tokens": 1357,
+  "complete_model_calls": 6,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

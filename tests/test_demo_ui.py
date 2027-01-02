@@ -29,7 +29,7 @@ class DemoUiContractTests(unittest.TestCase):
                        "function renderCompare(container)"):
             self.assertIn(marker, self.script)
         for text in ("答辩主线", "本轮看点", "只比较同一版本", "不是模型调用或 Token", "跨版本差异",
-                     "切回首轮归档（原版）", "查看提交版复测（优化版）"):
+                     "主实验 · 报告第 4 节", "查看早期记录", "查看主实验"):
             self.assertIn(text, self.script)
 
     def test_finished_records_collapse_the_unused_composer_into_a_status_bar(self):

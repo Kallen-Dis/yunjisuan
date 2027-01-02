@@ -1,5 +1,7 @@
 # 组员执行清单
 
+合并后复查可在仓库根目录运行 `python -m extensions.verify`，核对[八次复测和扩展样本](../evidence/expanded/README.md)。答辩按[十分钟脚本](defense-demo.md)操作。以下保留原阶段任务。
+
 负责人为组员。用自己的电脑从仓库重新克隆，独立验证系统、复跑对照实验，并提交实验报告初稿。以下命令适用于 Windows PowerShell。日期按北京时间。
 
 | 截止时间 | 交付物 |

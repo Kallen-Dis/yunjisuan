@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>组合促销 · 促销决策工作台</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#162540;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+h1,h2,p{margin:0}h1{font-size:24px}h2{font-size:17px}header{background:#17253e;color:white}
+header div,main{max-width:1250px;margin:auto;padding:18px 24px}
+header div,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+a{color:inherit}main{display:grid;grid-template-columns:302px minmax(0,1fr);gap:20px;align-items:start}
+section,form{padding:19px;background:#fff;border:1px solid #dce3ee;border-radius:10px;min-width:0}
+section+section{margin-top:14px}
+input,select,button,textarea{font:inherit;color:inherit;border:1px solid #bfcbdb;border-radius:6px;padding:7px 9px;background:white;max-width:100%}
+input,select,textarea{width:100%;display:block;margin-top:3px}
+textarea{resize:vertical}button{cursor:pointer}button:hover{border-color:#2d57b2}button:disabled{opacity:.6}
+label,small,.dim{color:#4a5c75;font-size:14px}label{display:block;margin-top:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{width:100%;margin:14px 0 6px;background:#2456ac;color:white;border-color:#2456ac;font-weight:600}
+table{font-size:14px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 7px;border-bottom:1px solid #e4e9f3}th{color:#52627a;background:#f6f8fb}td:first-child,th:first-child{text-align:left}
+table{min-width:590px}.scroll{overflow:auto;margin:10px 0}tr.chosen{background:#ebf3ff;color:#174083}
+#summary{font-size:20px;font-weight:650;margin:7px 0}.warn,#error{color:#943d12}.ok{color:#155846}
+p,li,#dialog{overflow-wrap:anywhere}p{margin-top:7px}ol{margin:8px 0 0;padding-left:23px}li+li{margin-top:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f6f8fb;padding:12px;max-height:360px;overflow:auto}
+summary{cursor:pointer;color:#294e96}details{margin-top:10px}#right{min-width:0}
+#previous{padding-top:10px;border-top:1px solid #dce3ee;margin-top:12px}
+@media(max-width:900px){main{display:block}form{margin-bottom:14px}#fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.wide{grid-column:1/-1}}
+@media(max-width:610px){header div,main{padding:12px}#fields{display:block}h1{font-size:20px}section,form{padding:13px}#summary{font-size:17px}}
+.proof{padding:2px 5px;color:#214e96;border:1px solid #c2d3ef}
+#source{padding:8px 12px;border-left:3px solid #2456ac;background:#f4f7fd;margin:12px 0}
+@media(max-width:640px){
+table{min-width:0;width:100%}tr:first-child{display:none}
+tr{display:block;border:1px solid #dce3ee;border-radius:6px;margin-bottom:8px;padding:6px 10px}
+td,td:first-child{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;border:0;padding:2px 0;text-align:right}
+td::before{content:attr(data-label);color:#596d85;text-align:left}
+}
+</style>
+<header><div><h1>组合促销</h1><span>SIM-001　按全部售出估算　 <a href="/" id="back">返回工作台</a></span></div></header>
+<main>
+<form>
+<div class="bar"><h2>活动条件</h2><button type="reset">恢复默认</button></div>
+<div id="fields">
+<div class="pair">
+<label>活动地区<select name="region"><option>华东</option><option>华南</option></select></label>
+<label>目标件数<input required type="number" min="1" max="100000" name="quantity" value="400"></label>
+</div>
+<div class="pair">
+<label>通用券（元）<input required type="number" min="0" max="10000" step="0.01" name="coupon" value="20"></label>
+<label>商品 B 追加券（元）<input required type="number" min="0" max="10000" step="0.01" name="extra" value="10"></label>
+</div>
+<div class="pair">
+<label>券费预算（元）<input required type="number" min="0" step="0.01" max="1000000000" name="budget" value="9000"></label>
+<label>最低单件利润（元）<input required type="number" min="0" step="0.01" max="10000" name="floor" value="15"></label>
+</div>
+<label>最多上架款数<input required type="number" name="slots" min="1" max="5" value="3"></label>
+<div class="pair">
+<label>额外预留商品<select name="held_sku"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+<label>预留件数<input required type="number" min="0" max="100000" name="hold" value="0"></label>
+</div>
+<label class="wide">经营偏好（可选）<textarea name="preference" rows="2" maxlength="100" placeholder="例如，尽量降低发券成本"></textarea></label>
+</div>
+<button class="primary">计算并复核</button>
+<small>每件使用一张通用券，B 另叠加专属券。额外预留从可售库存中扣除。未填写偏好时优先比较总利润。</small>
+<p role="alert" id="error"></p>
+</form>
+<div id="right">
+<section><div class="bar"><h2>组合比较</h2><button id="export" disabled>导出本次记录</button></div>
+<p id="status" class="dim" role="status"></p>
+<div id="results" hidden>
+<p id="summary"></p>
+<p id="decision"></p>
+<div id="plans" class="scroll"></div>
+<p id="explain" class="dim"></p>
+<div id="alternatives" hidden>
+<h2 id="scenario"></h2>
+<p id="premise" class="dim"></p>
+<div id="changes" class="scroll"></div>
+</div>
+<p id="previous" hidden></p>
+</div></section>
+<section><h2>协商记录</h2><ol id="dialog"></ol></section>
+<section><h2>库存与定价依据</h2><div class="scroll" id="facts"></div>
+<small>金额单位为元。缺少库存记录的商品不参与分配。可用件数已扣除额外预留。</small>
+<div id="source" hidden><p id="arithmetic"></p><pre id="basis"></pre></div>
+<details><summary>查看原始记录与引用编号（金额单位为分）</summary><pre id="trace"></pre></details></section>
+</div></main>
+<script src="/portfolio.js"></script>
+</html>

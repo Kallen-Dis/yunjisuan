@@ -1,0 +1,82 @@
+[
+  {
+    "strategy": "dynamic",
+    "mode": "local-llm",
+    "checks": {
+      "initial": true,
+      "stale_choice_removed": true,
+      "cross_review": true,
+      "price_corrections": true,
+      "replacement": true,
+      "partial_reuse": true,
+      "one_cent_short": true,
+      "reuse_after_budget": true,
+      "draft_uses_count": true,
+      "unaffected_plan": true,
+      "final": true,
+      "replay": true,
+      "inference": true
+    },
+    "session": "4f2a55261dff",
+    "turns": 24,
+    "waits": 0,
+    "model_calls": 2,
+    "input_tokens": 245,
+    "output_tokens": 5,
+    "parent_metrics": {
+      "turns": 3,
+      "turns_after_intervention": 0,
+      "role_actions": 3,
+      "noop_turns": 0,
+      "first_action_after_intervention": null,
+      "turns_to_first_action": null,
+      "model_calls": 3,
+      "failed_model_calls": 0,
+      "successful_model_calls": 3,
+      "input_tokens": 346,
+      "output_tokens": 190,
+      "total_tokens": 536,
+      "elapsed_ms": 33765.92
+    }
+  },
+  {
+    "strategy": "round-robin",
+    "mode": "local-llm",
+    "checks": {
+      "initial": true,
+      "stale_choice_removed": true,
+      "cross_review": true,
+      "price_corrections": true,
+      "replacement": true,
+      "partial_reuse": true,
+      "one_cent_short": true,
+      "reuse_after_budget": true,
+      "draft_uses_count": true,
+      "unaffected_plan": true,
+      "final": true,
+      "replay": true,
+      "inference": true
+    },
+    "session": "b6956d1a9cc2",
+    "turns": 36,
+    "waits": 12,
+    "model_calls": 2,
+    "input_tokens": 245,
+    "output_tokens": 5,
+    "parent_metrics": {
+      "turns": 3,
+      "turns_after_intervention": 0,
+      "role_actions": 3,
+      "noop_turns": 0,
+      "first_action_after_intervention": null,
+      "turns_to_first_action": null,
+      "model_calls": 3,
+      "failed_model_calls": 0,
+      "successful_model_calls": 3,
+      "input_tokens": 346,
+      "output_tokens": 190,
+      "total_tokens": 536,
+      "elapsed_ms": 42625.45
+    }
+  }
+]

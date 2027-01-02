@@ -1,0 +1,27 @@
+{
+  "case": "F01",
+  "strategy": "reuse",
+  "sequence": "AB-A",
+  "checks": [],
+  "history": [
+    "r0093"
+  ],
+  "rescreen": [
+    "r0093"
+  ],
+  "turns": 8,
+  "turns_after_intervention": 5,
+  "role_actions": 8,
+  "noop_turns": 0,
+  "first_action_after_intervention": "pricing",
+  "turns_to_first_action": 1,
+  "model_calls": 8,
+  "failed_model_calls": 0,
+  "successful_model_calls": 8,
+  "input_tokens": 1202,
+  "output_tokens": 581,
+  "total_tokens": 1783,
+  "complete_model_calls": 8,
+  "incomplete_model_calls": 0,
+  "model_verified": true
+}

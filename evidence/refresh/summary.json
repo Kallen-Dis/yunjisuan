@@ -1,0 +1,286 @@
+[
+  {
+    "revision": "base",
+    "strategy": "dynamic",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 210,
+    "correction": null,
+    "correction_ref": null,
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0060",
+    "turns": 5,
+    "run": "54b6db3dc0ca"
+  },
+  {
+    "revision": "base",
+    "strategy": "round-robin",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 210,
+    "correction": null,
+    "correction_ref": null,
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0062",
+    "turns": 6,
+    "run": "25a882e9e08f"
+  },
+  {
+    "revision": "reserve-ten",
+    "strategy": "dynamic",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 200,
+    "correction": "rejected",
+    "correction_ref": "r0064",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0074",
+    "turns": 7,
+    "run": "05b317d99e22",
+    "quoted_from": {
+      "run": "54b6db3dc0ca",
+      "final": "r0060",
+      "available": 210
+    }
+  },
+  {
+    "revision": "reserve-ten",
+    "strategy": "round-robin",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 200,
+    "correction": "rejected",
+    "correction_ref": "r0066",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0078",
+    "turns": 9,
+    "run": "e1571aef2551",
+    "quoted_from": {
+      "run": "25a882e9e08f",
+      "final": "r0062",
+      "available": 210
+    }
+  },
+  {
+    "revision": "reserve-eleven",
+    "strategy": "dynamic",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 199,
+    "correction": "rejected",
+    "correction_ref": "r0066",
+    "selected": null,
+    "pending": [
+      "E"
+    ],
+    "alternative": {
+      "sku": "B",
+      "quantity": 199,
+      "requires_approval": true
+    },
+    "limit": 200,
+    "final": "r0078",
+    "turns": 7,
+    "run": "eafc946aed2a",
+    "quoted_from": {
+      "run": "54b6db3dc0ca",
+      "final": "r0060",
+      "available": 210
+    }
+  },
+  {
+    "revision": "reserve-eleven",
+    "strategy": "round-robin",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 199,
+    "correction": "rejected",
+    "correction_ref": "r0068",
+    "selected": null,
+    "pending": [
+      "E"
+    ],
+    "alternative": {
+      "sku": "B",
+      "quantity": 199,
+      "requires_approval": true
+    },
+    "limit": 200,
+    "final": "r0082",
+    "turns": 9,
+    "run": "82ae4519db48",
+    "quoted_from": {
+      "run": "25a882e9e08f",
+      "final": "r0062",
+      "available": 210
+    }
+  },
+  {
+    "revision": "not-reported",
+    "strategy": "dynamic",
+    "stock_source": "missing:B:华东",
+    "stock_judgment": "r0012",
+    "available": null,
+    "correction": "pending",
+    "correction_ref": "r0066",
+    "selected": null,
+    "pending": [
+      "B",
+      "E"
+    ],
+    "alternative": {
+      "sku": "C",
+      "quantity": 110,
+      "requires_approval": true
+    },
+    "limit": 200,
+    "final": "r0078",
+    "turns": 7,
+    "run": "53faecbe82d8",
+    "quoted_from": {
+      "run": "54b6db3dc0ca",
+      "final": "r0060",
+      "available": 210
+    }
+  },
+  {
+    "revision": "not-reported",
+    "strategy": "round-robin",
+    "stock_source": "missing:B:华东",
+    "stock_judgment": "r0012",
+    "available": null,
+    "correction": "pending",
+    "correction_ref": "r0068",
+    "selected": null,
+    "pending": [
+      "B",
+      "E"
+    ],
+    "alternative": {
+      "sku": "C",
+      "quantity": 110,
+      "requires_approval": true
+    },
+    "limit": 200,
+    "final": "r0082",
+    "turns": 9,
+    "run": "54830e151a60",
+    "quoted_from": {
+      "run": "25a882e9e08f",
+      "final": "r0062",
+      "available": 210
+    }
+  },
+  {
+    "revision": "release-one",
+    "strategy": "dynamic",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 200,
+    "correction": "rejected",
+    "correction_ref": "r0064",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0074",
+    "turns": 7,
+    "run": "25c4d935ff57",
+    "quoted_from": {
+      "run": "54b6db3dc0ca",
+      "final": "r0060",
+      "available": 210
+    }
+  },
+  {
+    "revision": "release-one",
+    "strategy": "round-robin",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 200,
+    "correction": "rejected",
+    "correction_ref": "r0066",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0078",
+    "turns": 9,
+    "run": "4df148d60dfa",
+    "quoted_from": {
+      "run": "25a882e9e08f",
+      "final": "r0062",
+      "available": 210
+    }
+  },
+  {
+    "revision": "restored",
+    "strategy": "dynamic",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 210,
+    "correction": "verified",
+    "correction_ref": "r0064",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0074",
+    "turns": 7,
+    "run": "3f09e842787e",
+    "quoted_from": {
+      "run": "54b6db3dc0ca",
+      "final": "r0060",
+      "available": 210
+    }
+  },
+  {
+    "revision": "restored",
+    "strategy": "round-robin",
+    "stock_source": "stock:B:华东",
+    "stock_judgment": "r0012",
+    "available": 210,
+    "correction": "verified",
+    "correction_ref": "r0066",
+    "selected": "B",
+    "pending": [
+      "E"
+    ],
+    "alternative": null,
+    "limit": 200,
+    "final": "r0078",
+    "turns": 9,
+    "run": "1308e4c4057d",
+    "quoted_from": {
+      "run": "25a882e9e08f",
+      "final": "r0062",
+      "available": 210
+    }
+  }
+]
