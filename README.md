@@ -1,6 +1,6 @@
 # 电商促销决策系统 · 单品与组合促销
 
-[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [报告源稿](docs/experiment-report.md) · [智能体抽测](docs/agent-spot-checks.md) · [十分钟演示](docs/defense-demo.md) · [答辩证据](docs/defense-evidence-map.md)
+[设计与实验报告 PDF](output/pdf/experiment-report.pdf) · [答辩PPT](output/pptx/多智能体电商促销决策系统.pptx) · [PPT预览](output/pdf/defense-slides.pdf) · [报告源稿](docs/experiment-report.md) · [智能体抽测](docs/agent-spot-checks.md) · [十分钟演示](docs/defense-demo.md) · [答辩证据](docs/defense-evidence-map.md)
 
 库存与履约智能体核对可售量，定价与利润智能体核算券后利润，活动策划智能体据此选品。单品活动选择一款库存和利润均达标的商品，组合活动可在库存和券费预算内将活动限量分配给多款商品。
 
